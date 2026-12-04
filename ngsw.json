@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796421569381,
+  "timestamp": 1796422616717,
   "index": "/kakebo/index.html",
   "assetGroups": [
     {
@@ -13,9 +13,9 @@
       "urls": [
         "/kakebo/favicon.ico",
         "/kakebo/index.html",
-        "/kakebo/main-MYIQHWBF.js",
+        "/kakebo/main-KJXJIX36.js",
         "/kakebo/manifest.webmanifest",
-        "/kakebo/styles-A4Y3OT7Q.css"
+        "/kakebo/styles-57I3OQSG.css"
       ],
       "patterns": []
     },
@@ -34,7 +34,13 @@
         "/kakebo/icons/icon-384x384.png",
         "/kakebo/icons/icon-512x512.png",
         "/kakebo/icons/icon-72x72.png",
-        "/kakebo/icons/icon-96x96.png"
+        "/kakebo/icons/icon-96x96.png",
+        "/kakebo/media/zen-kaku-gothic-new-latin-400-normal-3FAC6OSI.woff",
+        "/kakebo/media/zen-kaku-gothic-new-latin-400-normal-Z26WSK6E.woff2",
+        "/kakebo/media/zen-kaku-gothic-new-latin-500-normal-4C4YPALW.woff2",
+        "/kakebo/media/zen-kaku-gothic-new-latin-500-normal-ZVLTGMEV.woff",
+        "/kakebo/media/zen-kaku-gothic-new-latin-700-normal-KARI5RWP.woff",
+        "/kakebo/media/zen-kaku-gothic-new-latin-700-normal-XFVM2OH3.woff2"
       ],
       "patterns": []
     }
@@ -50,10 +56,16 @@
     "/kakebo/icons/icon-512x512.png": "1de182f76f7329dfa8f9fcdd1fdcdd695bea6a99",
     "/kakebo/icons/icon-72x72.png": "aa88a6096bd973be7f6d7a5489bfa6bc2463f8c4",
     "/kakebo/icons/icon-96x96.png": "7fb8f59c30ce2ff12c700321a0b39e14b3dc8f95",
-    "/kakebo/index.html": "67ad4e633b5485b2d3f403047eaeba58d45867f2",
-    "/kakebo/main-MYIQHWBF.js": "5e23910a94ad9926361c87e36f6ac005c5401935",
+    "/kakebo/index.html": "d8cb007e98646b31580e0448f31bb6f42cb83f57",
+    "/kakebo/main-KJXJIX36.js": "82348899b33413cd071628539fe1417338fcc77d",
     "/kakebo/manifest.webmanifest": "3e936affd540b4b2b30ccb8c334d32351a32951f",
-    "/kakebo/styles-A4Y3OT7Q.css": "024469863248dbb2d8edaf3a294e158d10e3482c"
+    "/kakebo/media/zen-kaku-gothic-new-latin-400-normal-3FAC6OSI.woff": "131bccb96d96e60c4927e8dfb1a12f394b3aa391",
+    "/kakebo/media/zen-kaku-gothic-new-latin-400-normal-Z26WSK6E.woff2": "303a74633805592b3fe499534d4e1de408d5e360",
+    "/kakebo/media/zen-kaku-gothic-new-latin-500-normal-4C4YPALW.woff2": "dd62539de7e27f2ec6cad7b17968b6e1948f5d2f",
+    "/kakebo/media/zen-kaku-gothic-new-latin-500-normal-ZVLTGMEV.woff": "50d3f1d9a2c4bde0c85ea0cc649aadbf70a7bd93",
+    "/kakebo/media/zen-kaku-gothic-new-latin-700-normal-KARI5RWP.woff": "f1e9f5412e35e02c815b9a65749f04fc7ccf576e",
+    "/kakebo/media/zen-kaku-gothic-new-latin-700-normal-XFVM2OH3.woff2": "3b4ec72f3a4f323bdccbc4bb75530715eaaef406",
+    "/kakebo/styles-57I3OQSG.css": "88fd885686c1b94830d933f5972e4ebdc46e77fe"
   },
   "navigationUrls": [
     {

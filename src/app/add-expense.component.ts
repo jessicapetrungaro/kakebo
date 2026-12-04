@@ -1,48 +1,131 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { db } from './db';
-import { CATEGORIE, Categoria, oggi } from './models';
+import { oggi } from './models';
+import { CategorieService } from './categorie.service';
+import { CategorieComponent } from './categorie.component';
 
 @Component({
   selector: 'app-add-expense',
   standalone: true,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatButtonToggleModule, MatSnackBarModule],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSnackBarModule, CategorieComponent],
   template: `
-    <form [formGroup]="form" (ngSubmit)="salva()" class="box">
-      <mat-form-field appearance="outline">
-        <mat-label>Importo (€)</mat-label>
-        <input matInput type="number" inputmode="decimal" step="0.01" formControlName="importo" />
-      </mat-form-field>
-      <mat-button-toggle-group formControlName="categoria" class="cat">
-        @for (c of categorie; track c) { <mat-button-toggle [value]="c">{{ c }}</mat-button-toggle> }
-      </mat-button-toggle-group>
-      <mat-form-field appearance="outline">
-        <mat-label>Nota (facoltativa)</mat-label>
-        <input matInput formControlName="nota" />
-      </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="form.invalid">Aggiungi spesa</button>
+    <form [formGroup]="form" (ngSubmit)="salva()" class="page">
+      <label class="importo">
+        <span class="label">Importo</span>
+        <span class="campo"><span class="eur">€</span>
+          <input type="number" inputmode="decimal" step="0.01" placeholder="0,00" formControlName="importo" class="num" />
+        </span>
+      </label>
+
+      <div class="section">
+        <div class="testa">
+          <span class="label">Categoria</span>
+          <button type="button" class="link" (click)="gestione.set(!gestione())">{{ gestione() ? 'Fine' : 'Gestisci' }}</button>
+        </div>
+
+        @if (gestione()) {
+          <app-categorie />
+        } @else {
+        @if (cat.scorciatoie().length) {
+          <div class="cat">
+            @for (c of cat.scorciatoie(); track c.id) {
+              <button type="button" class="chip" [class.on]="scelta() === c.id" [style.--c]="c.colore"
+                      (click)="scegli(c.id)"><i class="dot"></i>{{ c.nome }}</button>
+            }
+          </div>
+        }
+
+        @if (cat.altre().length) {
+          @if (cat.scorciatoie().length) {
+            <button type="button" class="altre" (click)="mostraAltre.set(!mostraAltre())">
+              <span>Altre categorie
+                @if (!mostraAltre() && sceltaTraAltre()) { · <b>{{ cat.get(scelta())?.nome }}</b> }
+              </span>
+              <span class="freccia" [class.su]="mostraAltre()">⌄</span>
+            </button>
+          }
+          @if (mostraAltre() || !cat.scorciatoie().length) {
+            <div class="list">
+              @for (c of cat.altre(); track c.id) {
+                <button type="button" class="row opz" [class.on]="scelta() === c.id" [style.--c]="c.colore" (click)="scegli(c.id)">
+                  <span class="n"><i class="dot"></i>{{ c.nome }}</span>
+                  @if (scelta() === c.id) { <span class="ok">✓</span> }
+                </button>
+              }
+            </div>
+          }
+        }
+        }
+      </div>
+
+      <!-- Durante la gestione delle categorie restano nascosti: si torna con "Fine" -->
+      @if (!gestione()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nota (facoltativa)</mat-label>
+          <input matInput formControlName="nota" />
+        </mat-form-field>
+
+        <button mat-flat-button type="submit" class="btn-ink" [disabled]="form.invalid">Aggiungi spesa</button>
+      }
     </form>`,
-  styles: [`.box{display:flex;flex-direction:column;gap:12px;padding:16px}
-            .cat{display:grid;grid-template-columns:1fr 1fr}`],
+  styles: [`
+    .importo{display:flex;flex-direction:column;gap:6px;padding:12px 0 18px;border-bottom:1px solid var(--line)}
+    .campo{display:flex;align-items:baseline;gap:8px}
+    .eur{font-size:28px;font-weight:300;color:var(--muted)}
+    .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:44px;font-weight:300;letter-spacing:-.02em;color:var(--ink);padding:0}
+    .campo input::placeholder{color:#d0d0d0}
+    .testa{display:flex;justify-content:space-between;align-items:baseline}
+    .link{background:none;border:none;padding:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;border-bottom:1px solid var(--line)}
+    .cat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .chip{display:flex;align-items:center;padding:13px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+          font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;transition:background .2s,border-color .2s;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chip.on,.opz.on{background:color-mix(in srgb,var(--c) 10%,#fff);border-color:var(--c);font-weight:500}
+    .altre{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:6px 2px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+    .altre b{color:var(--ink);font-weight:500}
+    .freccia{transition:transform .2s;font-size:18px;line-height:1}
+    .freccia.su{transform:rotate(180deg)}
+    .opz{width:100%;background:none;border-left:none;border-right:none;border-top:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+    .opz.on{background:none}
+    .n{display:flex;align-items:center}
+    .ok{color:var(--c);font-weight:600}
+  `],
 })
 export class AddExpenseComponent {
   private fb = inject(FormBuilder);
   private snack = inject(MatSnackBar);
-  categorie = CATEGORIE;
-  form = this.fb.group({
+  cat = inject(CategorieService);
+  gestione = signal(false);
+  mostraAltre = signal(false);
+
+  form = this.fb.nonNullable.group({
     importo: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    categoria: ['Sopravvivenza' as Categoria],
+    categoria: ['', Validators.required],
     nota: [''],
   });
+  scelta = toSignal(this.form.controls.categoria.valueChanges, { initialValue: '' });
+  sceltaTraAltre = computed(() => this.cat.altre().some(c => c.id === this.scelta()));
+
+  constructor() {
+    // Seleziona la prima scorciatoia, e riseleziona se la categoria scelta sparisce
+    effect(() => {
+      const attive = this.cat.attive();
+      if (!attive.some(c => c.id === this.scelta())) {
+        this.form.controls.categoria.setValue((this.cat.scorciatoie()[0] ?? attive[0])?.id ?? '');
+      }
+    });
+  }
+
+  scegli(id: string) { this.form.controls.categoria.setValue(id); }
 
   async salva() {
     const v = this.form.getRawValue();
-    await db.spese.add({ data: oggi(), importo: Number(v.importo), categoria: v.categoria!, nota: v.nota || undefined });
+    await db.spese.add({ data: oggi(), importo: Number(v.importo), categoria: v.categoria, nota: v.nota || undefined });
     this.form.patchValue({ importo: null, nota: '' });
     this.snack.open('Spesa aggiunta', undefined, { duration: 1500 });
   }

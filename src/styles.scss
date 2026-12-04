@@ -1,8 +1,3 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
 html {
@@ -11,29 +6,50 @@ html {
     (
       color: (
         primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      typography: (plain-family: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+                   brand-family: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'),
       density: 0,
     )
   );
+  // Neutralizza il colore primario: focus dei campi, snackbar, ecc. in inchiostro scuro
+  --mat-sys-primary: #1d1d1f;
+  --mat-sys-on-primary: #ffffff;
+}
+
+:root {
+  --ink: #1d1d1f;
+  --muted: #8a8a8e;
+  --line: #ececec;
+  --bg: #fafaf8;
+  --card: #ffffff;
+  --pos: #3f7d5c;
+  --neg: #b4544b;
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+/* Elementi condivisi */
+.page { display: flex; flex-direction: column; gap: 28px; padding: 28px 22px 40px; max-width: 560px; margin: 0 auto; }
+.label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.num { font-variant-numeric: tabular-nums; }
+.section { display: flex; flex-direction: column; gap: 12px; }
+.list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; }
+.list .row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.list .row:last-child { border-bottom: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; margin-right: 10px; flex: none; }
+.track { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.track > div { height: 100%; background: var(--c); transition: width .5s ease; }
+.btn-ink { --mat-button-filled-container-color: var(--ink); --mat-button-filled-label-text-color: #fff;
+           --mat-button-filled-container-shape: 12px; height: 48px !important; letter-spacing: .02em; }
+.fade { animation: fade .7s ease-out both; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fade, .fade * { animation: none !important; } }

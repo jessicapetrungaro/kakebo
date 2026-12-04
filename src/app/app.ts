@@ -39,7 +39,10 @@ import { InsiemeComponent } from './insieme.component';
     </main>`,
   styles: [`
     :host{display:block;padding-top:env(safe-area-inset-top)}
-    main{padding-bottom:env(safe-area-inset-bottom)}
+    /* overflow-x:clip taglia la pagina che entra da destra durante l'animazione: senza, per un attimo
+       la pagina è più larga dello schermo e il telefono allarga la visuale (scatto nello swipe verso sinistra).
+       clip e non hidden: non crea un contenitore di scroll. */
+    main{padding-bottom:env(safe-area-inset-bottom);overflow-x:clip}
     /* Avvicina la prima sezione al menu (le pagine hanno già il loro margine superiore) */
     main ::ng-deep .page{padding-top:14px}
     .vista:not([hidden]){display:block;animation:entra .35s cubic-bezier(.2,.8,.3,1)}

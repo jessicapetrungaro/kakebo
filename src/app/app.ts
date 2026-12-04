@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
@@ -16,7 +16,7 @@ import { InsiemeComponent } from './insieme.component';
   template: `
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
     <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
-      <span class="pillola" [class.nascosta]="tab() === IMPOSTAZIONI" [style.transform]="'translateX(' + tab() * 100 + '%)'" aria-hidden="true"></span>
+      <span class="pillola" [class.nascosta]="tab() === IMPOSTAZIONI" [style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
       @for (v of voci; track v.label; let i = $index) {
         <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="v.icona" /></svg>
@@ -38,11 +38,10 @@ import { InsiemeComponent } from './insieme.component';
       <section class="vista" [hidden]="tab() !== IMPOSTAZIONI"><app-impostazioni (indietro)="chiudiImpostazioni()" /></section>
     </main>`,
   styles: [`
-    :host{display:block;padding-top:env(safe-area-inset-top)}
-    /* overflow-x:clip taglia la pagina che entra da destra durante l'animazione: senza, per un attimo
-       la pagina è più larga dello schermo e il telefono allarga la visuale (scatto nello swipe verso sinistra).
-       clip e non hidden: non crea un contenitore di scroll. */
-    main{padding-bottom:env(safe-area-inset-bottom);overflow-x:clip}
+    /* overflow-x:clip: niente di ciò che esce dai lati (es. animazioni) può allargare la pagina,
+       altrimenti iPhone allarga la visuale e rimpicciolisce tutto. clip e non hidden: non crea un contenitore di scroll. */
+    :host{display:block;padding-top:env(safe-area-inset-top);overflow-x:clip}
+    main{padding-bottom:env(safe-area-inset-bottom)}
     /* Avvicina la prima sezione al menu (le pagine hanno già il loro margine superiore) */
     main ::ng-deep .page{padding-top:14px}
     .vista:not([hidden]){display:block;animation:entra .35s cubic-bezier(.2,.8,.3,1)}
@@ -83,6 +82,12 @@ export class App {
   ];
   /** Le Impostazioni sono una pagina in più, dopo le voci del menu. */
   readonly IMPOSTAZIONI = this.voci.length;
+  /** Posizione della pillola del menu: con le Impostazioni aperte resta (nascosta) sull'ultima voce visitata,
+   *  invece di finire in una sesta posizione che non esiste, fuori dal menu. */
+  posPillola = linkedSignal<number, number>({
+    source: this.tab,
+    computation: (t, prima) => t < this.voci.length ? t : (prima?.value ?? 0),
+  });
 
   private snack = inject(MatSnackBar);
   private sw = inject(SwUpdate);

@@ -69,15 +69,15 @@ import { Categoria, PALETTE } from './models';
     .hint{margin:0;color:var(--muted);font-size:13px}
     .row{gap:4px}
     .nome{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:4px 6px;border-radius:6px}
-    .nome:focus{background:var(--bg)}
+    .nome:focus{background:var(--field)}
     .ico{background:none;border:none;font:inherit;font-size:17px;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;flex:none}
     .ico:hover:not(:disabled){background:var(--bg);color:var(--ink)}
     .ico:disabled{opacity:.25;cursor:default}
     .star.on{color:var(--c)}
     .del:hover:not(:disabled){color:var(--neg)}
     .swatch{width:18px;height:18px;border-radius:50%;background:var(--c);border:none;cursor:pointer;flex:none;margin:0 4px}
-    .swatch.big{width:28px;height:28px;margin:0;box-shadow:0 0 0 2px #fff,0 0 0 3px transparent;transition:box-shadow .15s}
-    .swatch.big.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
+    .swatch.big{width:28px;height:28px;margin:0;box-shadow:0 0 0 2px var(--card),0 0 0 3px transparent;transition:box-shadow .15s}
+    .swatch.big.on{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
     .palette{display:flex;flex-wrap:wrap;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
     .nuova{display:flex;gap:10px;align-items:center}
     .nuova mat-form-field{flex:1}

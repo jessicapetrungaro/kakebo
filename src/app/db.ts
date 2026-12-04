@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import { CATEGORIE_INIZIALI, Categoria, Mese, Spesa } from './models';
+import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, PALETTE_V2, Spesa } from './models';
 
 class KakeboDb extends Dexie {
   spese!: Table<Spesa, number>;
@@ -12,6 +12,12 @@ class KakeboDb extends Dexie {
     this.version(2)
       .stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine' })
       .upgrade(tx => tx.table('categorie').bulkAdd(CATEGORIE_INIZIALI));
+    // v3: nuova palette validata, converte i colori delle categorie esistenti
+    this.version(3)
+      .stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine' })
+      .upgrade(tx => tx.table('categorie').toCollection().modify((c: Categoria) => {
+        c.colore = PALETTE_V2[c.colore] ?? c.colore;
+      }));
     // Database nuovo: l'upgrade non gira, quindi le inseriamo qui.
     this.on('populate', tx => { tx.table('categorie').bulkAdd(CATEGORIE_INIZIALI); });
   }
@@ -29,6 +35,99 @@ export function assicuraMese(chiave: string) {
     if (!prec) return;
     await db.mesi.add({ chiave, entrate: 0, speseFisse: prec.speseFisse, risparmio: prec.risparmio });
   });
+}
+
+export interface Istantanea { spese: Spesa[]; mesi: Mese[]; categorie: Categoria[]; }
+
+/**
+ * Cancella spese e mesi e riporta le categorie a quelle iniziali.
+ * Restituisce una copia di tutto, per poter annullare.
+ */
+export function cancellaTutto(): Promise<Istantanea> {
+  return db.transaction('rw', db.spese, db.mesi, db.categorie, async () => {
+    const copia = { spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray() };
+    await Promise.all([db.spese.clear(), db.mesi.clear(), db.categorie.clear()]);
+    await db.categorie.bulkAdd(CATEGORIE_INIZIALI);
+    return copia;
+  });
+}
+
+/**
+ * Sostituisce tutti i dati con quelli dati (ripristino dopo un annulla, o importazione di un backup).
+ * Restituisce una copia dei dati precedenti, per poter annullare a sua volta.
+ */
+export function ripristina(nuovi: Istantanea): Promise<Istantanea> {
+  return db.transaction('rw', db.spese, db.mesi, db.categorie, async () => {
+    const copia = { spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray() };
+    await Promise.all([db.spese.clear(), db.mesi.clear(), db.categorie.clear()]);
+    await Promise.all([db.spese.bulkPut(nuovi.spese), db.mesi.bulkPut(nuovi.mesi), db.categorie.bulkPut(nuovi.categorie)]);
+    return copia;
+  });
+}
+
+// ---------- Backup ----------
+
+export interface Backup extends Istantanea { nome?: string; esportato?: string; }
+
+/** Crea il file di backup (JSON) con tutti i dati e il nome. */
+export async function creaBackup(nome: string): Promise<File> {
+  const dati = {
+    app: 'kakebo', formato: 2, esportato: new Date().toISOString(), nome: nome || undefined,
+    spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray(),
+  };
+  const giorno = new Date().toLocaleDateString('sv-SE');
+  return new File([JSON.stringify(dati, null, 2)], `kakebo-backup-${giorno}.json`, { type: 'application/json' });
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+/**
+ * Legge e controlla un file di backup. Accetta anche i backup vecchi (senza categorie):
+ * in quel caso usa le categorie iniziali. Lancia un Error con un messaggio leggibile se il file non va bene.
+ */
+export function leggiBackup(testo: string): Backup {
+  let d: any;
+  try { d = JSON.parse(testo); } catch { throw new Error('Il file non è un backup valido (non è JSON).'); }
+  if (!d || !Array.isArray(d.spese) || !Array.isArray(d.mesi)) {
+    throw new Error('Il file non sembra un backup di Kakebo.');
+  }
+
+  const spese: Spesa[] = d.spese.map((s: any, i: number) => {
+    if (!isStr(s?.data) || !/^\d{4}-\d{2}-\d{2}$/.test(s.data) || !isNum(s.importo) || !isStr(s.categoria)) {
+      throw new Error(`Spesa n. ${i + 1} non valida nel backup.`);
+    }
+    return { ...(isNum(s.id) ? { id: s.id } : {}), data: s.data, importo: s.importo, categoria: s.categoria,
+             ...(isStr(s.nota) && s.nota ? { nota: s.nota } : {}),
+             ...(isStr(s.rata?.gruppo) && isNum(s.rata.n) && isNum(s.rata.di) ? { rata: { gruppo: s.rata.gruppo, n: s.rata.n, di: s.rata.di } } : {}) };
+  });
+
+  const mesi: Mese[] = d.mesi.map((m: any, i: number) => {
+    if (!isStr(m?.chiave) || !/^\d{4}-\d{2}$/.test(m.chiave)) throw new Error(`Mese n. ${i + 1} non valido nel backup.`);
+    return { chiave: m.chiave, entrate: isNum(m.entrate) ? m.entrate : 0,
+             speseFisse: isNum(m.speseFisse) ? m.speseFisse : 0, risparmio: isNum(m.risparmio) ? m.risparmio : 0 };
+  });
+
+  let categorie: Categoria[] = Array.isArray(d.categorie)
+    ? d.categorie.map((c: any, i: number) => {
+        if (!isStr(c?.id) || !isStr(c.nome)) throw new Error(`Categoria n. ${i + 1} non valida nel backup.`);
+        const colore = isStr(c.colore) && /^#[0-9a-f]{6}$/i.test(c.colore) ? c.colore.toLowerCase() : PALETTE[i % PALETTE.length];
+        return { id: c.id, nome: c.nome, colore: PALETTE_V2[colore] ?? colore, ordine: isNum(c.ordine) ? c.ordine : i,
+                 scorciatoia: c.scorciatoia === true, ...(c.archiviata === true ? { archiviata: true } : {}) };
+      })
+    : CATEGORIE_INIZIALI.map(c => ({ ...c }));
+
+  // Spese con una categoria che il backup non contiene: la ricrea (archiviata) per non perderle
+  const note = new Set(categorie.map(c => c.id));
+  for (const id of new Set(spese.map(s => s.categoria))) {
+    if (!note.has(id)) {
+      categorie.push({ id, nome: id, colore: PALETTE[categorie.length % PALETTE.length], ordine: categorie.length, scorciatoia: false, archiviata: true });
+      note.add(id);
+    }
+  }
+
+  return { spese, mesi, categorie, nome: isStr(d.nome) ? d.nome : undefined,
+           esportato: isStr(d.esportato) && !isNaN(Date.parse(d.esportato)) ? d.esportato : undefined };
 }
 
 /** Spese registrate in un mese ("AAAA-MM"). */

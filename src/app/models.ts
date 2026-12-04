@@ -7,22 +7,47 @@ export interface Categoria {
   archiviata?: boolean;   // nascosta, ma conservata perché ha spese registrate
 }
 
-// Toni desaturati: distinguono le categorie senza dominare la pagina
+// Palette categorica validata (luminosità, saturazione, separazione anche per daltonici).
+// Ordine fisso: le nuove categorie prendono il primo colore libero. Il colore va usato
+// per pallini e barre, mai per il testo (alcuni toni chiari non hanno contrasto sufficiente).
 export const PALETTE = [
-  '#5b7c99', '#b8935a', '#7d6b91', '#b07068', '#6f8f72',
-  '#5f8a8b', '#a0786a', '#8a8f5c', '#9b6b84', '#6e7480',
+  '#257de0', '#f47230', '#00b894', '#f2a600',
+  '#ee7fac', '#008a17', '#6a4ce2', '#ec4647',
 ];
+
+/** Vecchia palette desaturata → nuova, per aggiornare le categorie già salvate. */
+export const PALETTE_V2: Record<string, string> = {
+  '#5b7c99': PALETTE[0], '#b8935a': PALETTE[1], '#7d6b91': PALETTE[6], '#b07068': PALETTE[4],
+  '#6f8f72': PALETTE[5], '#5f8a8b': PALETTE[2], '#a0786a': PALETTE[3], '#8a8f5c': PALETTE[5],
+  '#9b6b84': PALETTE[4], '#6e7480': PALETTE[6],
+};
 
 // Le categorie classiche del Kakebo. L'id coincide col vecchio nome,
 // così le spese registrate prima restano collegate.
 export const CATEGORIE_INIZIALI: Categoria[] = [
   { id: 'Sopravvivenza', nome: 'Sopravvivenza', colore: PALETTE[0], ordine: 0, scorciatoia: true },
   { id: 'Optional', nome: 'Optional', colore: PALETTE[1], ordine: 1, scorciatoia: true },
-  { id: 'Cultura e svago', nome: 'Cultura e svago', colore: PALETTE[2], ordine: 2, scorciatoia: true },
-  { id: 'Extra', nome: 'Extra', colore: PALETTE[3], ordine: 3, scorciatoia: true },
+  { id: 'Cultura e svago', nome: 'Cultura e svago', colore: PALETTE[6], ordine: 2, scorciatoia: true },
+  { id: 'Extra', nome: 'Extra', colore: PALETTE[4], ordine: 3, scorciatoia: true },
 ];
 
-export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; }
+/** Per gli acquisti a rate: ogni rata è una spesa a sé, nel suo mese. "gruppo" lega le rate dello stesso acquisto. */
+export interface Rata { gruppo: string; n: number; di: number; }
+export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; }
+
+/** Stesso giorno, n mesi dopo; se il mese è più corto usa l'ultimo giorno (31 gen + 1 → 28 feb). */
+export function stessoGiornoTraMesi(data: string, n: number): string {
+  const [a, m, g] = data.split('-').map(Number);
+  const ultimo = new Date(a, m - 1 + n + 1, 0).getDate();
+  return new Date(a, m - 1 + n, Math.min(g, ultimo), 12).toLocaleDateString('sv-SE');
+}
+
+/** Divide un totale in n rate al centesimo; l'eventuale resto va sulla prima (100 / 3 → 33,34 + 33,33 + 33,33). */
+export function dividiInRate(totale: number, n: number): number[] {
+  const cent = Math.round(totale * 100);
+  const base = Math.floor(cent / n);
+  return Array.from({ length: n }, (_, i) => (base + (i === 0 ? cent - base * n : 0)) / 100);
+}
 export interface Mese { chiave: string; entrate: number; speseFisse: number; risparmio: number; }
 
 export const oggi = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-GG in ora locale

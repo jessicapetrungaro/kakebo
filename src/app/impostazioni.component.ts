@@ -1,0 +1,307 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { CategorieComponent } from './categorie.component';
+import { SwUpdate } from '@angular/service-worker';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { Backup, cancellaTutto, creaBackup, leggiBackup, ripristina } from './db';
+import { PeriodoService } from './periodo.service';
+import { Tema, VERSIONE_APP, applicaTema, nomeUtente, salvaNomeUtente, tema } from './utente';
+
+type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
+
+@Component({
+  selector: 'app-impostazioni',
+  standalone: true,
+  imports: [MatSnackBarModule, CategorieComponent],
+  template: `
+    <div class="page">
+      <h1>Impostazioni</h1>
+
+      <!-- PROFILO -->
+      <section class="gruppo">
+        <span class="label">Profilo</span>
+        <div class="card">
+          <label class="riga campo">
+            <span class="testo"><b>Nome</b><small>Compare nel saluto della Home</small></span>
+            <input #n [value]="nome()" placeholder="Il tuo nome" autocomplete="given-name"
+                   (change)="salvaNome(n)" (keydown.enter)="n.blur()" />
+          </label>
+        </div>
+      </section>
+
+      <!-- CATEGORIE -->
+      <section class="gruppo">
+        <span class="label">Categorie</span>
+        <div class="card">
+          <button type="button" class="riga azione" [attr.aria-expanded]="categorieAperte()" (click)="categorieAperte.set(!categorieAperte())">
+            <span class="testo"><b>Gestisci categorie</b><small>Aggiungi, rinomina, colori e scorciatoie</small></span>
+            <span class="chevron ruota" [class.aperto]="categorieAperte()" aria-hidden="true">›</span>
+          </button>
+          @if (categorieAperte()) {
+            <div class="gestione-categorie"><app-categorie /></div>
+          }
+        </div>
+      </section>
+
+      <!-- ASPETTO -->
+      <section class="gruppo">
+        <span class="label">Aspetto</span>
+        <div class="card">
+          <div class="riga colonna">
+            <span class="testo"><b>Tema</b><small>Automatico segue l'impostazione del telefono</small></span>
+            <div class="segmentato" role="radiogroup" aria-label="Tema">
+              <span class="thumb" [style.transform]="'translateX(' + indiceTema() * 100 + '%)'"></span>
+              @for (t of temi; track t.v) {
+                <button type="button" role="radio" [attr.aria-checked]="tema() === t.v" [class.on]="tema() === t.v"
+                        (click)="scegliTema(t.v)">{{ t.label }}</button>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DATI -->
+      <section class="gruppo">
+        <span class="label">Dati</span>
+        <p class="nota">I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto per non perderli.</p>
+        <div class="card">
+          <button type="button" class="riga azione" (click)="esporta()">
+            <span class="testo"><b>Esporta backup</b><small>Salva un file con spese, mesi, categorie e nome</small></span>
+            <span class="chevron" aria-hidden="true">↓</span>
+          </button>
+          <button type="button" class="riga azione" (click)="file.click()">
+            <span class="testo"><b>Importa backup</b><small>Ripristina i dati da un file esportato</small></span>
+            <span class="chevron" aria-hidden="true">↑</span>
+          </button>
+          <input #file type="file" accept=".json,application/json" hidden (change)="scegliFile(file)" />
+
+          @if (daImportare(); as b) {
+            <div class="pannello">
+              <b>Importare questo backup?</b>
+              <p>
+                Contiene {{ b.spese.length }} {{ b.spese.length === 1 ? 'spesa' : 'spese' }},
+                {{ b.mesi.length }} {{ b.mesi.length === 1 ? 'mese' : 'mesi' }} e
+                {{ b.categorie.length }} {{ b.categorie.length === 1 ? 'categoria' : 'categorie' }}@if (b.esportato) {, esportato il {{ dataBackup(b.esportato) }}}.
+                <strong>Sostituirà tutti i dati attuali.</strong>
+              </p>
+              <div class="azioni">
+                <button type="button" class="secondario" (click)="daImportare.set(null)">Annulla</button>
+                <button type="button" class="primario" (click)="importa(b)">Importa</button>
+              </div>
+            </div>
+          }
+
+          @if (!resetAperto()) {
+            <button type="button" class="riga azione pericolo" (click)="resetAperto.set(true)">
+              <span class="testo"><b>Cancella tutti i dati</b><small>Per ripulire l'app dopo le prove</small></span>
+            </button>
+          } @else {
+            <div class="pannello rosso">
+              <b>Cancellare tutti i dati?</b>
+              <p>Verranno eliminate tutte le spese, le impostazioni di ogni mese e il nome.
+                 Le categorie torneranno alle quattro iniziali.</p>
+              <label>
+                <span class="label">Scrivi CANCELLA per confermare</span>
+                <input autocomplete="off" autocapitalize="characters" spellcheck="false"
+                       (input)="testoConferma.set($any($event.target).value)" (keydown.enter)="cancellaTutto()" />
+              </label>
+              <div class="azioni">
+                <button type="button" class="secondario" (click)="chiudiReset()">Annulla</button>
+                <button type="button" class="primario rosso" [disabled]="!confermato()" (click)="cancellaTutto()">Cancella tutto</button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- INFO -->
+      <section class="gruppo">
+        <span class="label">Info</span>
+        <div class="card">
+          <div class="riga">
+            <span class="testo"><b>Versione</b></span>
+            <span class="valore">{{ versione }}</span>
+          </div>
+          <button type="button" class="riga azione" [disabled]="stato() === 'controllo'"
+                  (click)="stato() === 'disponibile' ? aggiornaOra() : cercaAggiornamenti()">
+            <span class="testo">
+              <b>{{ stato() === 'disponibile' ? 'Aggiorna ora' : 'Cerca aggiornamenti' }}</b>
+              <small [class.evidenza]="stato() === 'disponibile'">{{ messaggioStato() }}</small>
+            </span>
+            @if (stato() === 'controllo') { <span class="spinner" aria-hidden="true"></span> }
+            @else { <span class="chevron" aria-hidden="true">↻</span> }
+          </button>
+        </div>
+      </section>
+    </div>`,
+  styles: [`
+    h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.03em}
+    .page{gap:24px}
+    .gruppo{display:flex;flex-direction:column;gap:8px}
+    .gruppo > .label{padding-left:4px}
+    .nota{margin:0 4px 2px;font-size:12px;color:var(--muted);line-height:1.45}
+    .card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
+    .riga{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;width:100%;box-sizing:border-box;
+          background:none;border:none;border-top:1px solid var(--line);font:inherit;color:var(--ink);text-align:left}
+    .riga:first-child{border-top:none}
+    .riga.colonna{flex-direction:column;align-items:stretch}
+    .testo{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .testo b{font-weight:550}
+    .testo small{font-size:12px;color:var(--muted)}
+    .testo small.evidenza{color:var(--pos)}
+    .azione{cursor:pointer;transition:background .15s}
+    .azione:hover:not(:disabled),.azione:active:not(:disabled){background:color-mix(in srgb,var(--ink) 4%,transparent)}
+    .azione:disabled{cursor:default}
+    .chevron{color:var(--muted);font-size:18px;line-height:1}
+    .chevron.ruota{transition:transform .25s}
+    .chevron.ruota.aperto{transform:rotate(90deg)}
+    .gestione-categorie{padding:4px 16px 18px;border-top:1px solid var(--line);animation:fade .25s ease-out}
+    .valore{color:var(--muted);font-variant-numeric:tabular-nums}
+    .pericolo b{color:var(--neg)}
+
+    .campo input{width:46%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:6px 0}
+    .campo input::placeholder{color:var(--muted)}
+
+    .segmentato{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:12px;background:var(--track)}
+    .segmentato .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:9px;background:var(--card);
+                       box-shadow:0 1px 4px var(--ombra);transition:transform .4s cubic-bezier(.34,1.3,.5,1)}
+    .segmentato button{position:relative;z-index:1;border:none;background:none;font:inherit;font-size:13px;font-weight:550;
+                       color:var(--muted);padding:8px 0;cursor:pointer;transition:color .25s}
+    .segmentato button.on{color:var(--ink)}
+
+    .pannello{display:flex;flex-direction:column;gap:12px;padding:16px;border-top:1px solid var(--line);animation:fade .25s ease-out;
+              background:color-mix(in srgb,var(--ink) 3%,var(--card))}
+    .pannello.rosso{background:color-mix(in srgb,var(--neg) 8%,var(--card))}
+    .pannello.rosso > b{color:var(--neg)}
+    .pannello p{margin:0;font-size:13px;line-height:1.5}
+    .pannello label{display:flex;flex-direction:column;gap:6px}
+    .pannello input{font:inherit;letter-spacing:.08em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+    .pannello input:focus{outline:none;border-color:var(--neg)}
+    .azioni{display:flex;justify-content:flex-end;align-items:center;gap:16px}
+    .secondario{background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+    .primario{border:none;border-radius:10px;padding:10px 16px;background:var(--ink);color:var(--on-ink);font:inherit;font-weight:600;cursor:pointer}
+    .primario.rosso{background:var(--neg);color:#fff}
+    .primario:disabled{opacity:.35;cursor:default}
+
+    .spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:gira .8s linear infinite}
+    @keyframes gira{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.segmentato .thumb{transition:none}}
+  `],
+})
+export class ImpostazioniComponent {
+  categorieAperte = signal(false);
+  private snack = inject(MatSnackBar);
+  private sw = inject(SwUpdate);
+  private periodo = inject(PeriodoService);
+
+  versione = VERSIONE_APP;
+  nome = nomeUtente;
+
+  // ---- Profilo ----
+  salvaNome(input: HTMLInputElement) {
+    const n = input.value.trim();
+    salvaNomeUtente(n);
+    input.value = n;
+    this.snack.open(n ? 'Nome salvato' : 'Nome rimosso', undefined, { duration: 1500 });
+  }
+
+  // ---- Tema ----
+  tema = tema;
+  temi: { v: Tema; label: string }[] = [
+    { v: 'auto', label: 'Automatico' }, { v: 'chiaro', label: 'Chiaro' }, { v: 'scuro', label: 'Scuro' },
+  ];
+  indiceTema = computed(() => this.temi.findIndex(t => t.v === this.tema()));
+  scegliTema(t: Tema) { applicaTema(t); }
+
+  // ---- Backup ----
+  async esporta() {
+    const file = await creaBackup(nomeUtente());
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;   // condivisione annullata dall'utente
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  daImportare = signal<Backup | null>(null);
+  dataBackup = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  async scegliFile(input: HTMLInputElement) {
+    const f = input.files?.[0];
+    input.value = '';   // permette di riscegliere lo stesso file
+    if (!f) return;
+    try {
+      this.daImportare.set(leggiBackup(await f.text()));
+    } catch (e) {
+      this.daImportare.set(null);
+      this.snack.open((e as Error).message, 'OK', { duration: 5000 });
+    }
+  }
+
+  async importa(b: Backup) {
+    const nomePrima = nomeUtente();
+    const copia = await ripristina(b);
+    if (b.nome) salvaNomeUtente(b.nome);
+    this.daImportare.set(null);
+    this.periodo.meseSelezionato.set(this.periodo.meseCorrente());
+    const ref = this.snack.open('Backup importato', 'Annulla', { duration: 10000 });
+    ref.onAction().subscribe(async () => {
+      await ripristina(copia);
+      salvaNomeUtente(nomePrima);
+      this.snack.open('Importazione annullata', undefined, { duration: 2000 });
+    });
+  }
+
+  // ---- Cancella tutti i dati ----
+  resetAperto = signal(false);
+  testoConferma = signal('');
+  confermato = computed(() => this.testoConferma().trim().toUpperCase() === 'CANCELLA');
+
+  chiudiReset() {
+    this.resetAperto.set(false);
+    this.testoConferma.set('');
+  }
+
+  async cancellaTutto() {
+    if (!this.confermato()) return;
+    const nome = nomeUtente();
+    const copia = await cancellaTutto();
+    salvaNomeUtente('');
+    this.chiudiReset();
+    this.periodo.meseSelezionato.set(this.periodo.meseCorrente());
+    const ref = this.snack.open('Tutti i dati sono stati cancellati', 'Annulla', { duration: 10000 });
+    ref.onAction().subscribe(async () => {
+      await ripristina(copia);
+      salvaNomeUtente(nome);
+      this.snack.open('Dati ripristinati', undefined, { duration: 2000 });
+    });
+  }
+
+  // ---- Aggiornamenti (service worker della PWA) ----
+  stato = signal<StatoAggiornamento>('fermo');
+  messaggioStato = computed(() => ({
+    'fermo': 'Controlla se è uscita una nuova versione',
+    'controllo': 'Controllo in corso…',
+    'aggiornata': 'Hai già l\'ultima versione',
+    'disponibile': 'Nuova versione pronta: tocca per installarla',
+    'non-disponibile': 'Disponibile solo nell\'app pubblicata',
+    'errore': 'Controllo non riuscito: sei offline?',
+  })[this.stato()]);
+
+  async cercaAggiornamenti() {
+    if (!this.sw.isEnabled) { this.stato.set('non-disponibile'); return; }
+    this.stato.set('controllo');
+    try {
+      this.stato.set(await this.sw.checkForUpdate() ? 'disponibile' : 'aggiornata');
+    } catch {
+      this.stato.set('errore');
+    }
+  }
+
+  async aggiornaOra() {
+    await this.sw.activateUpdate();
+    location.reload();
+  }
+}

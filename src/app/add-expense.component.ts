@@ -1,50 +1,65 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { db } from './db';
-import { dataBreve } from './models';
+import { dataBreve, dividiInRate, nomeMese, stessoGiornoTraMesi } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
-import { CategorieComponent } from './categorie.component';
 
 @Component({
   selector: 'app-add-expense',
   standalone: true,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSnackBarModule, CategorieComponent],
+  imports: [ReactiveFormsModule, DecimalPipe, MatSnackBarModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="salva()" class="page">
-      <label class="importo">
-        <span class="label">Importo</span>
-        <span class="campo"><span class="eur">€</span>
-          <input type="number" inputmode="decimal" step="0.01" placeholder="0,00" formControlName="importo" class="num" />
-        </span>
-      </label>
 
-      <div class="section">
-        <div class="testa">
-          <span class="label">Categoria</span>
-          <button type="button" class="link" (click)="gestione.set(!gestione())">{{ gestione() ? 'Fine' : 'Gestisci' }}</button>
+      <!-- IMPORTO: card tinta col colore della categoria scelta -->
+      <section class="card importo fade" [style.--c]="coloreScelto()">
+        <span class="bagliore" aria-hidden="true"></span>
+        <span class="label">Quanto hai speso?</span>
+        <label class="campo">
+          <span class="eur">€</span>
+          <input #imp type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importo in euro"
+                 [value]="testoImporto()" (input)="scriviImporto(imp)" />
+        </label>
+        <div class="rapidi">
+          @for (n of rapidi; track n) {
+            <button type="button" (click)="aggiungiImporto(n)">+{{ n }}</button>
+          }
+          @if (importo()) {
+            <button type="button" class="azzera" aria-label="Azzera importo" (click)="azzeraImporto()">×</button>
+          }
         </div>
+        <span class="riepilogo">
+          @if (cat.get(scelta()); as c) { <i class="dot"></i>{{ c.nome }} · }{{ etichettaData() }}
+        </span>
+      </section>
 
-        @if (gestione()) {
-          <app-categorie />
-        } @else {
+      <!-- CATEGORIA -->
+      <section class="blocco fade" style="animation-delay:.06s">
+        <span class="label">Categoria</span>
+
+        @if (!cat.attive().length) {
+          <p class="vuoto">Nessuna categoria attiva. Aggiungine una da Impostazioni → Gestisci categorie.</p>
+        }
+
         @if (cat.scorciatoie().length) {
-          <div class="cat">
+          <div class="griglia">
             @for (c of cat.scorciatoie(); track c.id) {
               <button type="button" class="chip" [class.on]="scelta() === c.id" [style.--c]="c.colore"
-                      (click)="scegli(c.id)"><i class="dot"></i>{{ c.nome }}</button>
+                      [attr.aria-pressed]="scelta() === c.id" (click)="scegli(c.id)">
+                <i class="pallino"></i><span class="nome">{{ c.nome }}</span>
+                <span class="spunta" aria-hidden="true">✓</span>
+              </button>
             }
           </div>
         }
 
         @if (cat.altre().length) {
           @if (cat.scorciatoie().length) {
-            <button type="button" class="altre" (click)="mostraAltre.set(!mostraAltre())">
+            <button type="button" class="altre" [attr.aria-expanded]="mostraAltre()" (click)="mostraAltre.set(!mostraAltre())">
               <span>Altre categorie
                 @if (!mostraAltre() && sceltaTraAltre()) { · <b>{{ cat.get(scelta())?.nome }}</b> }
               </span>
@@ -52,9 +67,9 @@ import { CategorieComponent } from './categorie.component';
             </button>
           }
           @if (mostraAltre() || !cat.scorciatoie().length) {
-            <div class="list">
+            <div class="card elenco">
               @for (c of cat.altre(); track c.id) {
-                <button type="button" class="row opz" [class.on]="scelta() === c.id" [style.--c]="c.colore" (click)="scegli(c.id)">
+                <button type="button" class="opz" [class.on]="scelta() === c.id" [style.--c]="c.colore" (click)="scegli(c.id)">
                   <span class="n"><i class="dot"></i>{{ c.nome }}</span>
                   @if (scelta() === c.id) { <span class="ok">✓</span> }
                 </button>
@@ -62,51 +77,211 @@ import { CategorieComponent } from './categorie.component';
             </div>
           }
         }
-        }
-      </div>
+      </section>
 
-      <!-- Durante la gestione delle categorie restano nascosti: si torna con "Fine" -->
-      @if (!gestione()) {
-        <div class="data">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Data</mat-label>
-            <input matInput type="date" formControlName="data" [max]="periodo.oggi()" />
-          </mat-form-field>
-          @if (form.value.data !== periodo.oggi()) {
-            <button type="button" class="link" (click)="form.controls.data.setValue(periodo.oggi())">Oggi</button>
-          }
+      <!-- QUANDO -->
+      <section class="blocco fade" style="animation-delay:.12s">
+        <span class="label">Quando</span>
+        <div class="pillole">
+          <button type="button" class="pill" [class.on]="data() === periodo.oggi()" (click)="impostaData(periodo.oggi())">Oggi</button>
+          <button type="button" class="pill" [class.on]="data() === ieri()" (click)="impostaData(ieri())">Ieri</button>
+          <!-- L'input data trasparente copre la pillola: toccandola si apre il calendario del telefono -->
+          <label class="pill calendario" [class.on]="altroGiorno()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6.5A1.5 1.5 0 0 1 5 5zM3.5 10h17M8 3v4M16 3v4" /></svg>
+            {{ altroGiorno() ? dataBreve(data()) : 'Altro giorno' }}
+            <input type="date" formControlName="data" [max]="periodo.oggi()" aria-label="Scegli un altro giorno" />
+          </label>
         </div>
+      </section>
 
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Nota (facoltativa)</mat-label>
-          <input matInput formControlName="nota" />
-        </mat-form-field>
+      <!-- A RATE: la spesa si ripete nei mesi successivi, stesso giorno -->
+      <section class="card rate fade" style="animation-delay:.15s" [class.attivo]="aRate()">
+        <button type="button" class="rate-testa" role="switch" [attr.aria-checked]="aRate()" (click)="aRate.set(!aRate())">
+          <span class="rate-icona" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" /></svg>
+          </span>
+          <span class="testo">
+            <span>Pagamento a rate</span>
+            <small>{{ aRate() ? 'Si ripete ogni mese, stesso giorno' : 'Ripeti la spesa nei prossimi mesi' }}</small>
+          </span>
+          <span class="interruttore" aria-hidden="true"><i></i></span>
+        </button>
 
-        <button mat-flat-button type="submit" class="btn-ink" [disabled]="form.invalid">Aggiungi spesa</button>
-      }
+        @if (aRate()) {
+          <div class="rate-corpo">
+            <span class="label">Quante rate</span>
+            <div class="numeri">
+              @for (n of opzioniRate; track n) {
+                <button type="button" [class.on]="numRate() === n" [attr.aria-pressed]="numRate() === n" (click)="numRate.set(n)">{{ n }}</button>
+              }
+            </div>
+
+            <span class="label">L'importo scritto è</span>
+            <div class="modo">
+              <span class="thumb" [class.destra]="modoRate() === 'rata'"></span>
+              <button type="button" [class.on]="modoRate() === 'totale'" (click)="modoRate.set('totale')">Il totale</button>
+              <button type="button" [class.on]="modoRate() === 'rata'" (click)="modoRate.set('rata')">Una rata</button>
+            </div>
+
+            <div class="anteprima">
+              @if (importo()) {
+                <b class="num">{{ numRate() }} rate da € {{ importiRate()[importiRate().length - 1] | number: '1.2-2' }}</b>
+                <span class="num">Totale € {{ totaleRate() | number: '1.2-2' }}</span>
+              } @else {
+                <b>{{ numRate() }} rate mensili</b>
+                <span>Scrivi l'importo in alto</span>
+              }
+              <div class="mesi">
+                @for (m of mesiRate(); track $index) { <span>{{ m }}</span> }
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- NOTA -->
+      <section class="blocco fade" style="animation-delay:.18s">
+        <span class="label">Nota</span>
+        <label class="card nota">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
+          <input formControlName="nota" placeholder="Facoltativa, es. spesa al supermercato" autocomplete="off" />
+        </label>
+      </section>
+
+      <button type="submit" class="invia fade" style="animation-delay:.24s" [class.fatto]="appenaAggiunta()"
+              [disabled]="form.invalid && !appenaAggiunta()">
+        @if (appenaAggiunta()) {
+          <span class="check" aria-hidden="true">✓</span> Spesa aggiunta
+        } @else if (importo() && aRate()) {
+          Aggiungi {{ numRate() }} rate · € {{ totaleRate() | number: '1.2-2' }}
+        } @else if (importo()) {
+          Aggiungi € {{ importo() | number: '1.2-2' }}
+        } @else {
+          Aggiungi spesa
+        }
+      </button>
     </form>`,
   styles: [`
-    .importo{display:flex;flex-direction:column;gap:6px;padding:12px 0 18px;border-bottom:1px solid var(--line)}
-    .campo{display:flex;align-items:baseline;gap:8px}
-    .eur{font-size:28px;font-weight:300;color:var(--muted)}
-    .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:44px;font-weight:300;letter-spacing:-.02em;color:var(--ink);padding:0}
-    .campo input::placeholder{color:#d0d0d0}
-    .testa{display:flex;justify-content:space-between;align-items:baseline}
-    .link{background:none;border:none;padding:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;border-bottom:1px solid var(--line)}
-    .data{display:flex;align-items:center;gap:14px}
-    .data mat-form-field{flex:1}
-    .cat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .chip{display:flex;align-items:center;padding:13px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;
-          font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;transition:background .2s,border-color .2s;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .chip.on,.opz.on{background:color-mix(in srgb,var(--c) 10%,#fff);border-color:var(--c);font-weight:500}
-    .altre{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:6px 2px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+    .page{gap:16px}
+    .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
+    .blocco{display:flex;flex-direction:column;gap:10px}
+    .blocco > .label{padding-left:4px}
+    .vuoto{margin:0;font-size:13px;color:var(--muted)}
+
+    /* ---------- Importo ---------- */
+    .importo{position:relative;overflow:hidden;isolation:isolate;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;
+             background:color-mix(in srgb,var(--c) 8%,var(--card));
+             box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 22%,var(--line)),0 10px 28px -16px color-mix(in srgb,var(--c) 60%,transparent);
+             transition:background .45s,box-shadow .45s}
+    .bagliore{position:absolute;z-index:-1;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;
+              background:var(--c);opacity:.16;filter:blur(40px);transition:background .45s}
+    .campo{display:flex;align-items:baseline;gap:6px;cursor:text}
+    .eur{font-size:30px;font-weight:500;color:var(--muted)}
+    .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:54px;font-weight:650;
+                 letter-spacing:-.04em;color:var(--ink);padding:0;line-height:1.1}
+    .campo input::placeholder{color:var(--muted);opacity:.35}
+    .rapidi{display:flex;gap:8px;flex-wrap:wrap}
+    .rapidi button{border:none;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+                   color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent);
+                   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 25%,var(--line));transition:transform .12s,background .2s}
+    .rapidi button:active{transform:scale(.93)}
+    .rapidi .azzera{color:var(--muted);padding:7px 11px}
+    .riepilogo{display:flex;align-items:center;font-size:12px;color:var(--muted);min-height:18px}
+    .riepilogo .dot{margin-right:7px}
+
+    /* ---------- Categorie ---------- */
+    .griglia{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .chip{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:15px 14px;border:none;border-radius:18px;
+          background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -12px var(--ombra);
+          font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;
+          transition:background .25s,box-shadow .25s,transform .12s}
+    .chip:active{transform:scale(.97)}
+    .pallino{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);
+             box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent);transition:box-shadow .25s}
+    .nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .spunta{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700;
+            background:var(--c);color:#fff;opacity:0;transform:scale(.4);transition:opacity .2s,transform .3s cubic-bezier(.34,1.5,.5,1)}
+    .chip.on{background:color-mix(in srgb,var(--c) 12%,var(--card));box-shadow:0 0 0 1.5px var(--c),0 8px 18px -12px var(--c);font-weight:600}
+    .chip.on .spunta{opacity:1;transform:none}
+
+    .altre{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:4px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
     .altre b{color:var(--ink);font-weight:500}
     .freccia{transition:transform .2s;font-size:18px;line-height:1}
     .freccia.su{transform:rotate(180deg)}
-    .opz{width:100%;background:none;border-left:none;border-right:none;border-top:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
-    .opz.on{background:none}
+    .elenco{padding:0 16px}
+    .opz{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 0;background:none;border:none;
+         border-top:1px solid var(--line);font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+    .opz:first-child{border-top:none}
+    .opz.on{font-weight:600}
     .n{display:flex;align-items:center}
-    .ok{color:var(--c);font-weight:600}
+    .ok{color:var(--ink);font-weight:700}
+
+    /* ---------- Quando ---------- */
+    .pillole{display:flex;gap:8px}
+    .pill{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:1;padding:12px 10px;border:none;border-radius:16px;
+          background:var(--card);box-shadow:0 0 0 1px var(--line);font:inherit;font-size:14px;font-weight:550;color:var(--ink);
+          cursor:pointer;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s}
+    .pill.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+    .calendario{flex:1.4}
+    .calendario svg,.nota svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .calendario input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
+    .calendario input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+
+    /* ---------- A rate ---------- */
+    .rate{overflow:hidden;transition:box-shadow .25s}
+    .rate.attivo{box-shadow:0 0 0 1.5px var(--ink),0 10px 24px -16px var(--ombra)}
+    .rate-testa{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:none;background:none;
+                font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .rate-testa .testo{flex:1;display:flex;flex-direction:column;min-width:0}
+    .rate-testa .testo > span{font-weight:550}
+    .rate-testa small{font-size:12px;color:var(--muted)}
+    .rate-icona{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--track);transition:background .25s,color .25s}
+    .rate-icona svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .attivo .rate-icona{background:var(--ink);color:var(--on-ink)}
+    .interruttore{position:relative;flex:none;width:44px;height:26px;border-radius:999px;background:var(--track);transition:background .25s}
+    .interruttore i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+                    box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .3s cubic-bezier(.34,1.45,.5,1)}
+    .attivo .interruttore{background:var(--pos)}
+    .attivo .interruttore i{transform:translateX(18px)}
+
+    .rate-corpo{display:flex;flex-direction:column;gap:10px;padding:2px 16px 16px;animation:fade .25s ease-out}
+    .rate-corpo .label{margin-top:4px}
+    .numeri{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+    .numeri button{height:40px;border:none;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
+                   font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .12s}
+    .numeri button:active{transform:scale(.93)}
+    .numeri button.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+    .modo{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+    .modo .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:var(--card);
+                 box-shadow:0 1px 6px -1px var(--ombra),0 0 0 1px var(--line);transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
+    .modo .thumb.destra{transform:translateX(100%)}
+    .modo button{position:relative;z-index:1;border:none;background:none;padding:9px 0;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+    .modo button.on{color:var(--ink)}
+    .anteprima{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin-top:6px;padding:12px 14px;border-radius:14px;
+               background:color-mix(in srgb,var(--pos) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pos) 22%,var(--line))}
+    .anteprima b{font-weight:650}
+    .anteprima > span{font-size:12px;color:var(--muted)}
+    .mesi{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    .mesi span{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-transform:capitalize}
+
+    /* ---------- Nota ---------- */
+    .nota{display:flex;align-items:center;gap:10px;padding:4px 16px;color:var(--muted);cursor:text}
+    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:12px 0}
+    .nota input::placeholder{color:var(--muted)}
+    .nota:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
+
+    /* ---------- Invio ---------- */
+    .invia{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;margin-top:4px;border:none;border-radius:20px;
+           background:var(--ink);color:var(--on-ink);font:inherit;font-size:16px;font-weight:650;letter-spacing:-.01em;cursor:pointer;
+           box-shadow:0 12px 26px -14px var(--ombra);transition:background .35s,opacity .25s,transform .12s}
+    .invia:active:not(:disabled){transform:scale(.98)}
+    .invia:disabled{opacity:.3;cursor:default;box-shadow:none}
+    .invia.fatto{background:var(--pos);color:#fff;opacity:1}
+    .check{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);
+           animation:pop .4s cubic-bezier(.34,1.6,.5,1)}
+    @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+
+    @media (prefers-reduced-motion:reduce){.importo,.bagliore,.chip,.spunta,.pill,.invia{transition:none}.check{animation:none}}
   `],
 })
 export class AddExpenseComponent {
@@ -114,8 +289,9 @@ export class AddExpenseComponent {
   private snack = inject(MatSnackBar);
   cat = inject(CategorieService);
   periodo = inject(PeriodoService);
-  gestione = signal(false);
   mostraAltre = signal(false);
+  dataBreve = dataBreve;
+  rapidi = [5, 10, 20, 50];
 
   /** Niente date future: ISO AAAA-MM-GG si confronta come stringa. */
   private nonFutura = (c: AbstractControl) => c.value && c.value > this.periodo.oggi() ? { futura: true } : null;
@@ -126,8 +302,21 @@ export class AddExpenseComponent {
     data: [this.periodo.oggi(), [Validators.required, this.nonFutura]],
     nota: [''],
   });
+
   scelta = toSignal(this.form.controls.categoria.valueChanges, { initialValue: '' });
+  data = toSignal(this.form.controls.data.valueChanges, { initialValue: this.form.controls.data.value });
+  importo = toSignal(this.form.controls.importo.valueChanges, { initialValue: null as number | null });
   sceltaTraAltre = computed(() => this.cat.altre().some(c => c.id === this.scelta()));
+  coloreScelto = computed(() => this.cat.get(this.scelta())?.colore ?? 'var(--muted)');
+
+  ieri = computed(() => {
+    const d = new Date(this.periodo.oggi() + 'T12:00');
+    d.setDate(d.getDate() - 1);
+    return d.toLocaleDateString('sv-SE');
+  });
+  altroGiorno = computed(() => this.data() !== this.periodo.oggi() && this.data() !== this.ieri());
+  etichettaData = computed(() =>
+    this.data() === this.periodo.oggi() ? 'Oggi' : this.data() === this.ieri() ? 'Ieri' : dataBreve(this.data()));
 
   constructor() {
     // Seleziona la prima scorciatoia, e riseleziona se la categoria scelta sparisce
@@ -148,13 +337,71 @@ export class AddExpenseComponent {
   }
 
   scegli(id: string) { this.form.controls.categoria.setValue(id); }
+  impostaData(d: string) { this.form.controls.data.setValue(d); }
+
+  // ---- Importo: testo libero all'italiana (virgola), convertito in numero ----
+  testoImporto = signal('');
+
+  scriviImporto(input: HTMLInputElement) {
+    let t = input.value.replace(/\./g, ',').replace(/[^\d,]/g, '');
+    const v = t.indexOf(',');
+    if (v >= 0) t = t.slice(0, v + 1) + t.slice(v + 1).replace(/,/g, '').slice(0, 2);   // una virgola, max 2 decimali
+    t = t.replace(/^0+(?=\d)/, '').slice(0, 10);
+    input.value = t;
+    this.impostaImporto(t);
+  }
+
+  aggiungiImporto(n: number) {
+    const tot = Math.round(((this.form.controls.importo.value ?? 0) + n) * 100) / 100;
+    this.impostaImporto(Number.isInteger(tot) ? String(tot) : tot.toFixed(2).replace('.', ','));
+  }
+
+  azzeraImporto() { this.impostaImporto(''); }
+
+  private impostaImporto(testo: string) {
+    this.testoImporto.set(testo);
+    const n = parseFloat(testo.replace(',', '.'));
+    this.form.controls.importo.setValue(Number.isFinite(n) ? n : null);
+  }
+
+  // ---- A rate ----
+  aRate = signal(false);
+  opzioniRate = [2, 3, 4, 6, 10, 12];
+  numRate = signal(3);
+  modoRate = signal<'totale' | 'rata'>('totale');
+  importiRate = computed(() => {
+    const imp = this.importo() ?? 0;
+    return this.modoRate() === 'totale' ? dividiInRate(imp, this.numRate()) : Array(this.numRate()).fill(imp) as number[];
+  });
+  totaleRate = computed(() => this.importiRate().reduce((s, x) => s + x, 0));
+  /** Le date delle rate: la prima nel giorno scelto, le altre stesso giorno dei mesi successivi. */
+  dateRate = computed(() => Array.from({ length: this.numRate() }, (_, i) => stessoGiornoTraMesi(this.data(), i)));
+  mesiRate = computed(() => this.dateRate().map(d =>
+    new Date(d + 'T12:00').toLocaleDateString('it-IT', { month: 'short', ...(d.slice(0, 4) !== this.data().slice(0, 4) ? { year: '2-digit' } : {}) })));
+
+  // ---- Salvataggio ----
+  appenaAggiunta = signal(false);
 
   async salva() {
+    if (this.form.invalid) return;
     const v = this.form.getRawValue();
-    await db.spese.add({ data: v.data, importo: Number(v.importo), categoria: v.categoria, nota: v.nota || undefined });
-    const passata = v.data !== this.periodo.oggi();
+    const base = { categoria: v.categoria, nota: v.nota.trim() || undefined };
+
+    if (this.aRate()) {
+      const gruppo = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const importi = this.importiRate(), date = this.dateRate(), di = importi.length;
+      await db.spese.bulkAdd(importi.map((importo, i) => ({ ...base, data: date[i], importo, rata: { gruppo, n: i + 1, di } })));
+      this.snack.open(`${di} rate aggiunte, da ${nomeMese(date[0].slice(0, 7))} a ${nomeMese(date[di - 1].slice(0, 7))}`, undefined, { duration: 2800 });
+      this.aRate.set(false);
+    } else {
+      await db.spese.add({ ...base, data: v.data, importo: Number(v.importo) });
+      if (v.data !== this.periodo.oggi()) this.snack.open(`Spesa aggiunta al ${dataBreve(v.data)}`, undefined, { duration: 2200 });
+    }
+
     // Torna sempre a oggi: evita di registrare per sbaglio altre spese nel giorno sbagliato
-    this.form.patchValue({ importo: null, nota: '', data: this.periodo.oggi() });
-    this.snack.open(passata ? `Spesa aggiunta al ${dataBreve(v.data)}` : 'Spesa aggiunta', undefined, { duration: 2000 });
+    this.form.patchValue({ nota: '', data: this.periodo.oggi() });
+    this.impostaImporto('');
+    this.appenaAggiunta.set(true);
+    setTimeout(() => this.appenaAggiunta.set(false), 1600);
   }
 }

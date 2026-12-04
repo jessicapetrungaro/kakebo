@@ -3,15 +3,17 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
+import { StoricoComponent } from './storico.component';
 @Component({
   selector: 'app-root',
-  imports: [MatTabsModule, HomeComponent, AddExpenseComponent, SummaryComponent],
+  imports: [MatTabsModule, HomeComponent, AddExpenseComponent, SummaryComponent, StoricoComponent],
   template: `
     <header>Kakebo</header>
     <mat-tab-group stretchTabs="true" class="tabs" animationDuration="250ms" [(selectedIndex)]="tab">
       <mat-tab label="Home"><app-home (aggiungi)="tab = 1" /></mat-tab>
       <mat-tab label="Aggiungi"><app-add-expense /></mat-tab>
       <mat-tab label="Mese"><app-summary /></mat-tab>
+      <mat-tab label="Storico"><app-storico (modifica)="tab = 2" /></mat-tab>
     </mat-tab-group>`,
   styles: [`
     header{padding:18px 22px 6px;font-size:13px;letter-spacing:.32em;text-transform:uppercase;font-weight:600;text-align:center;color:var(--ink)}

@@ -7,11 +7,13 @@ import { liveQuery } from 'dexie';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { db } from './db';
-import { Mese, Spesa, oggi, righeCategorie } from './models';
+import { db, speseDelMese } from './db';
+import { Spesa, meseVuoto, nomeMese, righeCategorie } from './models';
+import { PeriodoService, liveSignal } from './periodo.service';
 import { CategorieService } from './categorie.service';
 
 const CHIAVE_NOME = 'kakebo-nome';
+const CHIAVE_PERIODO = 'kakebo-periodo';
 
 @Component({
   selector: 'app-home',
@@ -20,22 +22,26 @@ const CHIAVE_NOME = 'kakebo-nome';
   template: `
     <div class="page">
       <section class="hero">
-        <span class="label fade">{{ dataOggi }}</span>
+        <span class="label fade">{{ dataOggi() }}</span>
 
         <div class="testa">
           <h1 class="fade" style="animation-delay:.15s">
-            @if (nome()) { {{ saluto }},<br /><em>{{ nome() }}</em> } @else { Benvenuto. }
+            @if (nome()) { {{ periodo.saluto() }},<br /><em>{{ nome() }}</em> } @else { Benvenuto. }
           </h1>
 
           <div class="io fade" style="animation-delay:.3s">
+            <div class="switch" role="group" aria-label="Periodo di entrate e uscite">
+              <button type="button" [class.on]="vista() === 'mese'" [attr.aria-pressed]="vista() === 'mese'" (click)="scegliPeriodo('mese')">Mese</button>
+              <button type="button" [class.on]="vista() === 'totale'" [attr.aria-pressed]="vista() === 'totale'" (click)="scegliPeriodo('totale')">Totale</button>
+            </div>
             <div>
               <span class="label">Entrate</span>
-              <span class="val num">€ {{ entrate() | number: '1.2-2' }}</span>
+              <span class="val num">€ {{ ioEntrate() | number: '1.2-2' }}</span>
             </div>
             <div class="sep"></div>
             <div>
               <span class="label">Uscite</span>
-              <span class="val num">€ {{ uscite() | number: '1.2-2' }}</span>
+              <span class="val num">€ {{ ioUscite() | number: '1.2-2' }}</span>
             </div>
           </div>
         </div>
@@ -58,7 +64,7 @@ const CHIAVE_NOME = 'kakebo-nome';
       </button>
 
       <section class="section fade" style="animation-delay:.45s">
-        <span class="label">{{ nomeMese }}</span>
+        <span class="label">{{ nomeMese() }}</span>
         <div class="list">
           <div class="row"><span>Saldo</span><b class="num" [class.neg]="saldo() < 0">€ {{ saldo() | number: '1.2-2' }}</b></div>
           <div class="row"><span>Spese fisse</span><span class="num">€ {{ mese().speseFisse | number: '1.2-2' }}</span></div>
@@ -98,6 +104,10 @@ const CHIAVE_NOME = 'kakebo-nome';
     .testa h1{flex:1;min-width:0;overflow-wrap:anywhere}
     .io{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none;text-align:right}
     .io > div:not(.sep){display:flex;flex-direction:column;gap:2px}
+    .switch{display:flex;background:var(--line);border-radius:8px;padding:2px;gap:2px}
+    .switch button{border:none;background:transparent;font:inherit;font-size:11px;font-weight:500;color:var(--muted);
+                   padding:4px 9px;border-radius:6px;cursor:pointer;transition:background .2s,color .2s}
+    .switch button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
     .io .label{font-size:11px;text-transform:uppercase;letter-spacing:.12em}
     .sep{width:100%;height:1px;background:var(--line)}
     .val{font-size:21px;font-weight:500;letter-spacing:-.01em}
@@ -116,27 +126,40 @@ const CHIAVE_NOME = 'kakebo-nome';
 })
 export class HomeComponent {
   aggiungi = output<void>();
-  private chiave = oggi().slice(0, 7);
   private cat = inject(CategorieService);
+  periodo = inject(PeriodoService);
+  private chiave = this.periodo.meseCorrente;
 
-  dataOggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  nomeMese = new Date().toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-  saluto = new Date().getHours() < 18 ? 'Buongiorno' : 'Buonasera';
+  dataOggi = computed(() => new Date(this.periodo.oggi() + 'T12:00')
+    .toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  nomeMese = computed(() => nomeMese(this.chiave()));
 
   nome = signal(localStorage.getItem(CHIAVE_NOME) ?? '');
 
-  private vuoto: Mese = { chiave: this.chiave, entrate: 0, speseFisse: 0, risparmio: 0 };
-  spese = toSignal(
-    from(liveQuery(() => db.spese.where('data').between(this.chiave + '-01', this.chiave + '-31', true, true).toArray())),
-    { initialValue: [] as Spesa[] });
-  mese = toSignal(
-    from(liveQuery(async () => (await db.mesi.get(this.chiave)) ?? this.vuoto)),
-    { initialValue: this.vuoto });
+  spese = liveSignal(this.chiave, speseDelMese, [] as Spesa[]);
+  mese = liveSignal(this.chiave, async k => (await db.mesi.get(k)) ?? meseVuoto(k), meseVuoto(this.chiave()));
 
   variabili = computed(() => this.spese().reduce((s, x) => s + x.importo, 0));
   entrate = computed(() => this.mese().entrate);
   uscite = computed(() => this.mese().speseFisse + this.variabili());
   saldo = computed(() => this.entrate() - this.uscite());
+
+  // Switch Mese/Totale per entrate e uscite in alto; il totale somma tutti i mesi registrati
+  vista = signal<'mese' | 'totale'>(localStorage.getItem(CHIAVE_PERIODO) === 'totale' ? 'totale' : 'mese');
+  private totali = toSignal(from(liveQuery(async () => {
+    const [mesi, spese] = await Promise.all([db.mesi.toArray(), db.spese.toArray()]);
+    return {
+      entrate: mesi.reduce((s, m) => s + m.entrate, 0),
+      uscite: mesi.reduce((s, m) => s + m.speseFisse, 0) + spese.reduce((s, x) => s + x.importo, 0),
+    };
+  })), { initialValue: { entrate: 0, uscite: 0 } });
+  ioEntrate = computed(() => this.vista() === 'mese' ? this.entrate() : this.totali().entrate);
+  ioUscite = computed(() => this.vista() === 'mese' ? this.uscite() : this.totali().uscite);
+
+  scegliPeriodo(p: 'mese' | 'totale') {
+    this.vista.set(p);
+    localStorage.setItem(CHIAVE_PERIODO, p);
+  }
   residuo = computed(() => this.entrate() - this.mese().speseFisse - this.mese().risparmio - this.variabili());
   // linkedSignal: si aggiorna dai dati, ma lo spostiamo subito al drop per evitare scatti
   righe = linkedSignal(() => righeCategorie(this.cat.tutte(), this.spese()));

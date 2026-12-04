@@ -27,6 +27,25 @@ export interface Mese { chiave: string; entrate: number; speseFisse: number; ris
 
 export const oggi = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-GG in ora locale
 
+/** "2026-12" + 1 → "2027-01" */
+export const aggiungiMesi = (chiave: string, n: number) => {
+  const [a, m] = chiave.split('-').map(Number);
+  const d = new Date(a, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+/** "2026-12" → "dicembre 2026" */
+export const nomeMese = (chiave: string) => {
+  const [a, m] = chiave.split('-').map(Number);
+  return new Date(a, m - 1, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+};
+
+/** "2026-12-03" → "3 dicembre" */
+export const dataBreve = (data: string) =>
+  new Date(data + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+
+export const meseVuoto = (chiave: string): Mese => ({ chiave, entrate: 0, speseFisse: 0, risparmio: 0 });
+
 /**
  * Totale speso per categoria, nell'ordine scelto dall'utente.
  * Le archiviate compaiono solo se hanno spese nel periodo.

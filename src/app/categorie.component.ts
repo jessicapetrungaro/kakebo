@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,14 +10,17 @@ import { Categoria, PALETTE } from './models';
 @Component({
   selector: 'app-categorie',
   standalone: true,
-  imports: [MatFormFieldModule, MatInputModule, MatButtonModule, MatSnackBarModule],
+  imports: [MatFormFieldModule, MatInputModule, MatButtonModule, MatSnackBarModule, CdkDropList, CdkDrag, CdkDragHandle],
   template: `
     <div class="gestione">
       <section class="section">
-        <p class="hint">Tocca ★ per metterla tra le scorciatoie. L'ordine si cambia trascinando le categorie nella Home.</p>
-        <div class="list">
-          @for (c of cat.attive(); track c.id) {
+        <p class="hint">Tocca ★ per metterla tra le scorciatoie. Trascina ⠿ per cambiare l'ordine.</p>
+        <div class="list" cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="sposta($event)">
+          @for (c of ordinate(); track c.id) {
+            <!-- Riga + tavolozza dei colori si spostano insieme; si trascina solo dalla maniglia -->
+            <div class="voce" cdkDrag cdkDragLockAxis="y" cdkDragBoundary=".list">
             <div class="row" [style.--c]="c.colore">
+              <span class="maniglia" cdkDragHandle aria-label="Trascina per riordinare" title="Trascina per riordinare">⠿</span>
               <button type="button" class="ico star" [class.on]="c.scorciatoia" [attr.aria-label]="c.scorciatoia ? 'Togli dalle scorciatoie' : 'Aggiungi alle scorciatoie'"
                       (click)="cat.aggiorna(c.id, { scorciatoia: !c.scorciatoia })">{{ c.scorciatoia ? '★' : '☆' }}</button>
               <button type="button" class="swatch" aria-label="Cambia colore" (click)="aperta.set(aperta() === c.id ? null : c.id)"></button>
@@ -32,6 +36,7 @@ import { Categoria, PALETTE } from './models';
                 }
               </div>
             }
+            </div>
           } @empty {
             <div class="row vuoto">Nessuna categoria. Aggiungine una qui sotto.</div>
           }
@@ -85,6 +90,19 @@ import { Categoria, PALETTE } from './models';
     .archiviata .dot{opacity:.5}
     .link{background:none;border:none;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line);padding:0}
     .vuoto{color:var(--muted)}
+
+    /* ---------- Riordino ---------- */
+    .voce{border-bottom:1px solid var(--line);background:var(--card)}
+    .voce:last-child{border-bottom:none}
+    .voce .row{border-bottom:none}
+    .voce .palette{border-bottom:none;border-top:1px solid var(--line)}
+    .maniglia{display:grid;place-items:center;flex:none;width:24px;height:32px;margin-left:-6px;font-size:16px;color:var(--muted);
+              cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+    .maniglia:active{cursor:grabbing;color:var(--ink)}
+    .voce.cdk-drag-preview{border:none;border-radius:12px;padding:0 16px;box-shadow:0 12px 28px -6px var(--ombra),0 0 0 1px var(--line)}
+    .voce.cdk-drag-preview .palette{display:none}
+    .voce.cdk-drag-placeholder{opacity:.25}
+    .cdk-drop-list-dragging .voce:not(.cdk-drag-placeholder),.voce.cdk-drag-animating{transition:transform .25s cubic-bezier(0,0,.2,1)}
   `],
 })
 export class CategorieComponent {
@@ -92,6 +110,17 @@ export class CategorieComponent {
   private snack = inject(MatSnackBar);
   palette = PALETTE;
   aperta = signal<string | null>(null);
+
+  /** Ordine mostrato: segue il database, ma al rilascio si aggiorna subito per evitare che la riga torni indietro per un attimo. */
+  ordinate = linkedSignal(() => this.cat.attive());
+
+  sposta(ev: CdkDragDrop<unknown>) {
+    if (ev.previousIndex === ev.currentIndex) return;
+    const lista = [...this.ordinate()];
+    moveItemInArray(lista, ev.previousIndex, ev.currentIndex);
+    this.ordinate.set(lista);
+    this.cat.riordina(lista.map(c => c.id));
+  }
 
   async aggiungi(input: HTMLInputElement) {
     const nome = input.value.trim();

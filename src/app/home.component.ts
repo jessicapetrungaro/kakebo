@@ -1,8 +1,7 @@
-import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
-import { CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { db, speseDelMese } from './db';
-import { Spesa, dataBreve, meseVuoto, nomeMese, righeCategorie } from './models';
+import { Spesa, dataBreve, meseVuoto, nomeMese } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
 import { numeroAnimato } from './anima';
@@ -12,7 +11,7 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [DecimalPipe, CdkDropList, CdkDrag],
+  imports: [DecimalPipe],
   template: `
     <div class="page">
 
@@ -114,32 +113,6 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
           <span><small>Fisse</small><b class="num">€ {{ mese().speseFisse | number: '1.0-0' }}</b></span>
           <span><small>Risparmio</small><b class="num">€ {{ mese().risparmio | number: '1.0-0' }}</b></span>
           <span><small>Budget</small><b class="num" [class.neg]="budget() < 0">€ {{ budget() | number: '1.0-0' }}</b></span>
-        </div>
-      </section>
-
-      <!-- CATEGORIE: barra segmentata + leggenda minima (tieni premuto per riordinare) -->
-      <section class="card categorie fade" style="animation-delay:.18s">
-        <div class="testa">
-          <span class="label">Per categoria</span>
-          <span class="mese num">€ {{ variabili() | number: '1.2-2' }}</span>
-        </div>
-        <div class="segmenti" role="img" [attr.aria-label]="descrizioneSegmenti()">
-          @for (r of righe(); track r.c.id) {
-            @if (r.tot > 0) {
-              <span [style.flex-grow]="r.tot" [style.background]="r.c.colore"
-                    [title]="r.c.nome + ': € ' + (r.tot | number: '1.2-2')"></span>
-            }
-          }
-          @if (variabili() === 0) { <span class="vuoto"></span> }
-        </div>
-        <div class="leggenda" cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="sposta($event)">
-          @for (r of righe(); track r.c.id) {
-            <span class="voce-leg" [class.zero]="r.tot === 0" [style.--c]="r.c.colore"
-                  cdkDrag [cdkDragStartDelay]="{ touch: 350, mouse: 0 }"
-                  [title]="r.c.nome + ': € ' + (r.tot | number: '1.2-2') + ' · tieni premuto per spostare'">
-              <i class="dot"></i>{{ r.c.nome }} <b class="num">{{ perc(r.tot) | number: '1.0-0' }}%</b>
-            </span>
-          }
         </div>
       </section>
 
@@ -272,21 +245,6 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     .striscia small{font-size:11px;color:var(--muted)}
     .striscia b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-    /* ---------- CATEGORIE ---------- */
-    .categorie{padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px}
-    .segmenti{display:flex;gap:2px;height:8px}
-    .segmenti span{flex-basis:0;min-width:4px;border-radius:999px;transition:flex-grow .6s cubic-bezier(.2,.8,.3,1)}
-    .segmenti .vuoto{flex:1;background:var(--track)}
-    .leggenda{display:flex;flex-wrap:wrap;gap:6px 14px}
-    .voce-leg{display:inline-flex;align-items:center;font-size:12.5px;color:var(--ink);white-space:nowrap;cursor:grab;
-              padding:2px 0;border-radius:8px;-webkit-tap-highlight-color:transparent;user-select:none}
-    .voce-leg .dot{width:8px;height:8px;margin-right:6px}
-    .voce-leg b{margin-left:4px;font-weight:650;color:var(--muted)}
-    .voce-leg.zero{opacity:.5}
-    .voce-leg.cdk-drag-preview{padding:6px 10px;background:var(--card);box-shadow:0 10px 26px var(--ombra);opacity:1}
-    .voce-leg.cdk-drag-placeholder{opacity:.2}
-    .cdk-drop-list-dragging .voce-leg:not(.cdk-drag-placeholder),.voce-leg.cdk-drag-animating{transition:transform .25s cubic-bezier(0,0,.2,1)}
-
     /* ---------- ULTIME SPESE ---------- */
     .sezione{display:flex;flex-direction:column;gap:10px}
     .titolo-blocco{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
@@ -382,22 +340,6 @@ export class HomeComponent {
   scegliPeriodo(p: 'mese' | 'totale') {
     this.vista.set(p);
     localStorage.setItem(CHIAVI_LOCALI.vista, p);
-  }
-
-  // linkedSignal: si aggiorna dai dati, ma lo spostiamo subito al drop per evitare scatti
-  righe = linkedSignal(() => righeCategorie(this.cat.tutte(), this.spese()));
-  perc = (tot: number) => this.variabili() > 0 ? (tot / this.variabili()) * 100 : 0;
-  descrizioneSegmenti = computed(() => this.variabili() === 0
-    ? 'Nessuna spesa variabile questo mese'
-    : 'Ripartizione delle spese: ' + this.righe().filter(r => r.tot > 0)
-        .map(r => `${r.c.nome} ${Math.round(this.perc(r.tot))}%`).join(', '));
-
-  sposta(ev: CdkDragDrop<unknown>) {
-    if (ev.previousIndex === ev.currentIndex) return;
-    const lista = [...this.righe()];
-    moveItemInArray(lista, ev.previousIndex, ev.currentIndex);
-    this.righe.set(lista);
-    this.cat.riordina(lista.map(r => r.c.id));
   }
 
   salvaNome(v: string) {

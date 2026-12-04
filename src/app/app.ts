@@ -156,7 +156,7 @@ export class App {
   }
 
   muoviTocco(e: TouchEvent) {
-    // Se nel frattempo è partito il trascinamento delle categorie (tieni premuto, nella Home), niente swipe
+    // Se nel frattempo è partito un trascinamento (riordino categorie), niente swipe
     if (this.tocco && document.querySelector('.cdk-drag-preview')) this.tocco = null;
     if (!this.tocco || e.touches.length !== 1) { this.tocco = null; return; }
     // Il gesto è chiaramente verticale: è uno scroll della pagina
@@ -179,12 +179,12 @@ export class App {
   }
 
   /**
-   * Niente swipe nei campi di testo (lì il dito sposta il cursore), sulle card trascinabili e negli elementi
+   * Niente swipe nei campi di testo (lì il dito sposta il cursore), sulle maniglie di trascinamento e negli elementi
    * che scorrono di lato. I campi data invece sì: sono trasparenti sopra le pillole e servono solo ad aprire il calendario.
    */
   private swipePermesso(el: Element | null): boolean {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
-      if (n.matches('input:not([type=date]):not([type=month]), textarea, select, [contenteditable], .cdk-drag, .no-swipe')) return false;
+      if (n.matches('input:not([type=date]):not([type=month]), textarea, select, [contenteditable], .cdk-drag-handle, .no-swipe')) return false;
       const ox = getComputedStyle(n).overflowX;
       if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth) return false;
     }

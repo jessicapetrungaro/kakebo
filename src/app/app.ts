@@ -26,7 +26,9 @@ import { InsiemeComponent } from './insieme.component';
     </nav>
 
     <!-- Le pagine restano montate (solo nascoste) così i form non perdono ciò che si sta scrivendo -->
-    <main>
+    <!-- Swipe a destra/sinistra per passare al tab vicino (vedi inizioTocco/fineTocco) -->
+    <main [class.avanti]="verso() > 0" [class.indietro]="verso() < 0"
+          (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
       <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" /></section>
       <section class="vista" [hidden]="tab() !== 1"><app-add-expense /></section>
       <section class="vista" [hidden]="tab() !== 2"><app-summary /></section>
@@ -41,6 +43,11 @@ import { InsiemeComponent } from './insieme.component';
     main ::ng-deep .page{padding-top:14px}
     .vista:not([hidden]){display:block;animation:entra .35s cubic-bezier(.2,.8,.3,1)}
     @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    /* Cambiando tab la pagina entra dal lato verso cui ci si sposta, come se scorresse */
+    main.avanti .vista:not([hidden]){animation-name:da-destra}
+    main.indietro .vista:not([hidden]){animation-name:da-sinistra}
+    @keyframes da-destra{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+    @keyframes da-sinistra{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 
     /* Menu: binario chiaro con la pillola del tab attivo che scivola, come lo switch Mese/Totale */
     .menu{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);padding:4px;border-radius:20px;
@@ -91,9 +98,62 @@ export class App {
     }
   }
 
+  /** Direzione dell'ultimo cambio di tab: +1 verso destra, -1 verso sinistra (decide da che lato entra la pagina). */
+  verso = signal(0);
+
   /** Cambia sezione e torna in cima, dove c'è il menu. */
   vai(i: number) {
+    if (i === this.tab()) return;
+    this.verso.set(Math.sign(i - this.tab()));
     this.tab.set(i);
     window.scrollTo({ top: 0 });
+  }
+
+  // ---- Swipe tra i tab ----
+  /** Tocco in corso, se può diventare uno swipe; null se va ignorato. */
+  tocco: { x: number; y: number; t: number } | null = null;
+
+  inizioTocco(e: TouchEvent) {
+    this.tocco = null;
+    if (e.touches.length !== 1) return;
+    const { clientX: x, clientY: y } = e.touches[0];
+    // Vicino ai bordi lo swipe è del telefono (gesto "indietro" di Android/iOS)
+    if (x < 24 || x > window.innerWidth - 24) return;
+    if (!this.swipePermesso(e.target as Element)) return;
+    this.tocco = { x, y, t: performance.now() };
+  }
+
+  muoviTocco(e: TouchEvent) {
+    // Se nel frattempo è partito il trascinamento delle categorie (tieni premuto, nella Home), niente swipe
+    if (this.tocco && document.querySelector('.cdk-drag-preview')) this.tocco = null;
+    if (!this.tocco || e.touches.length !== 1) { this.tocco = null; return; }
+    // Il gesto è chiaramente verticale: è uno scroll della pagina
+    const dx = e.touches[0].clientX - this.tocco.x, dy = e.touches[0].clientY - this.tocco.y;
+    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) this.tocco = null;
+  }
+
+  fineTocco(e: TouchEvent) {
+    const t = this.tocco;
+    this.tocco = null;
+    if (!t) return;
+    const { clientX, clientY } = e.changedTouches[0];
+    const dx = clientX - t.x, dy = clientY - t.y, durata = performance.now() - t.t;
+    // Swipe: abbastanza lungo, soprattutto orizzontale e non troppo lento
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || durata > 700) return;
+    const prossimo = this.tab() + (dx < 0 ? 1 : -1);
+    if (prossimo >= 0 && prossimo < this.voci.length) this.vai(prossimo);
+  }
+
+  /**
+   * Niente swipe nei campi di testo (lì il dito sposta il cursore), sulle card trascinabili e negli elementi
+   * che scorrono di lato. I campi data invece sì: sono trasparenti sopra le pillole e servono solo ad aprire il calendario.
+   */
+  private swipePermesso(el: Element | null): boolean {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.matches('input:not([type=date]):not([type=month]), textarea, select, [contenteditable], .cdk-drag, .no-swipe')) return false;
+      const ox = getComputedStyle(n).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth) return false;
+    }
+    return true;
   }
 }

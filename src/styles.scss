@@ -24,18 +24,59 @@ html {
 }
 
 :root {
-  // Ogni colore è una coppia chiaro/scuro
-  --ink: light-dark(#1d1d1f, #f2f2f4);
-  --on-ink: light-dark(#ffffff, #121214);   // testo su sfondo "inchiostro" (pulsanti pieni)
-  --muted: light-dark(#8a8a8e, #9a9aa1);
-  --line: light-dark(#ececec, #2a2a2f);
-  --track: light-dark(#ececf0, #2a2a2f);    // binario delle barre di avanzamento
-  --bg: light-dark(#fafaf8, #0e0e10);
-  --card: light-dark(#ffffff, #18181b);
-  --field: light-dark(#fafaf8, #111113);    // sfondo dei campi di testo semplici
-  --pos: light-dark(#3f7d5c, #53c556);
-  --neg: light-dark(#b4544b, #eb6263);
+  // Base "carta di riso e inchiostro sumi", uguale per tutti i temi. Ogni colore è una coppia chiaro/scuro.
+  --ink: light-dark(#1f2328, #ece8df);
+  --on-ink: light-dark(#fffdf8, #14161a);   // testo su sfondo "inchiostro" (pulsanti pieni)
+  --muted: light-dark(#8a8478, #9c978c);
+  --line: light-dark(#e8e2d6, #2a2d33);
+  --track: light-dark(#ece6da, #2a2d33);    // binario delle barre di avanzamento
+  --bg: light-dark(#f5f1e8, #111317);
+  --card: light-dark(#fffdf8, #1c1e23);
+  --field: light-dark(#f7f3ea, #16181c);    // sfondo dei campi di testo semplici
+  --pos: light-dark(#4f7a2e, #9cc069);
+  --neg: light-dark(#bf4a2c, #ec7b5f);
   --ombra: light-dark(rgba(0, 0, 0, .18), rgba(0, 0, 0, .6));
+  // Colore principale del tema (pulsanti, menu, selezioni) e testo che ci sta sopra (contrasto ≥ 4.5:1)
+  --su-accento: #fff;
+  --accento-ombra: 0 12px 26px -12px color-mix(in srgb, var(--accento) 55%, transparent);
+}
+
+// Temi di colore (Impostazioni → Aspetto). Indaco è il predefinito.
+// --aurora-*: bagliori della Home. --cat-*: colori delle categorie, set validati (anche per daltonici).
+@mixin categorie($c...) { @for $i from 1 through length($c) { --cat-#{$i - 1}: #{nth($c, $i)}; } }
+
+:root, html[data-colori='indaco'] {
+  --accento: light-dark(#2b4c7e, #4a6fa8);
+  --aurora-1: #2b4c7e; --aurora-2: #0b8aa3; --aurora-3: #d9708c;
+  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #d9708c, #c99410, #3f8a3a, #3f7cc0, #b5523b);
+}
+html[data-colori='shu'] {
+  --accento: #c4502b;
+  --neg: light-dark(#a3304c, #e2708a);   // il rosso dei negativi non deve confondersi col vermiglio
+  --aurora-1: #c4502b; --aurora-2: #c99410; --aurora-3: #d9708c;
+  @include categorie(#0b8aa3, #c99410, #8a6cc0, #3f8a3a, #d9708c, #3f7cc0, #e0703a, #a8559e);
+}
+html[data-colori='matcha'] {
+  --accento: #5b7a2b;
+  --pos: light-dark(#2c7a66, #6cc0a8);   // il verde dei positivi non deve confondersi col matcha
+  --aurora-1: #5b7a2b; --aurora-2: #c99410; --aurora-3: #0b8aa3;
+  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #d9708c, #c99410, #3f8a3a, #3f7cc0, #b5523b);
+}
+html[data-colori='ebicha'] {
+  --accento: light-dark(#7c3a46, #a04f5c);
+  --aurora-1: #7c3a46; --aurora-2: #e0703a; --aurora-3: #c99410;
+  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #c99410, #d9708c, #3f8a3a, #3f7cc0, #b5523b);
+}
+html[data-colori='seiji'] {
+  --accento: #2f7a72;
+  --aurora-1: #2f7a72; --aurora-2: #3f8a3a; --aurora-3: #d9708c;
+  @include categorie(#3f7cc0, #e0703a, #8a6cc0, #d9708c, #3f8a3a, #c99410, #b5523b, #0b8aa3);
+}
+html[data-colori='sakura'] {
+  --accento: light-dark(#f2b6c6, #e9a3b6);
+  --su-accento: light-dark(#5c2235, #3a1420);   // rosa chiaro: testo prugna scuro invece del bianco
+  --aurora-1: #f2a7bb; --aurora-2: #d9708c; --aurora-3: #8a6cc0;
+  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #c99410, #d9708c, #3f8a3a, #3f7cc0, #b5523b);
 }
 
 body {

@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, PALETTE_V2, Spesa } from './models';
+import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, Spesa, coloreValido, convertiColore } from './models';
 
 class KakeboDb extends Dexie {
   spese!: Table<Spesa, number>;
@@ -12,12 +12,15 @@ class KakeboDb extends Dexie {
     this.version(2)
       .stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine' })
       .upgrade(tx => tx.table('categorie').bulkAdd(CATEGORIE_INIZIALI));
-    // v3: nuova palette validata, converte i colori delle categorie esistenti
-    this.version(3)
-      .stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine' })
-      .upgrade(tx => tx.table('categorie').toCollection().modify((c: Categoria) => {
-        c.colore = PALETTE_V2[c.colore] ?? c.colore;
-      }));
+    // v3: nuova palette validata. v4: colori legati al tema (var(--cat-N)).
+    // Entrambe convertono i colori delle categorie esistenti.
+    for (const v of [3, 4]) {
+      this.version(v)
+        .stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine' })
+        .upgrade(tx => tx.table('categorie').toCollection().modify((c: Categoria) => {
+          c.colore = convertiColore(c.colore);
+        }));
+    }
     // Database nuovo: l'upgrade non gira, quindi le inseriamo qui.
     this.on('populate', tx => { tx.table('categorie').bulkAdd(CATEGORIE_INIZIALI); });
   }
@@ -111,8 +114,8 @@ export function leggiBackup(testo: string): Backup {
   let categorie: Categoria[] = Array.isArray(d.categorie)
     ? d.categorie.map((c: any, i: number) => {
         if (!isStr(c?.id) || !isStr(c.nome)) throw new Error(`Categoria n. ${i + 1} non valida nel backup.`);
-        const colore = isStr(c.colore) && /^#[0-9a-f]{6}$/i.test(c.colore) ? c.colore.toLowerCase() : PALETTE[i % PALETTE.length];
-        return { id: c.id, nome: c.nome, colore: PALETTE_V2[colore] ?? colore, ordine: isNum(c.ordine) ? c.ordine : i,
+        const colore = coloreValido(c.colore) ? convertiColore(c.colore) : PALETTE[i % PALETTE.length];
+        return { id: c.id, nome: c.nome, colore, ordine: isNum(c.ordine) ? c.ordine : i,
                  scorciatoia: c.scorciatoia === true, ...(c.archiviata === true ? { archiviata: true } : {}) };
       })
     : CATEGORIE_INIZIALI.map(c => ({ ...c }));

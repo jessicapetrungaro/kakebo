@@ -3,7 +3,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
 import { ImpostazioniComponent } from './impostazioni.component';
-import { applicaTema, tema } from './utente';
+import { applicaColori, applicaTema, colori, tema } from './utente';
 import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
@@ -44,13 +44,13 @@ import { StoricoComponent } from './storico.component';
     .menu{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:4px;border-radius:20px;
           width:min(calc(100% - 32px),560px);box-sizing:border-box;margin:14px auto 0;
           background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
-    .pillola{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 5);border-radius:16px;background:var(--ink);
-             transition:transform .42s cubic-bezier(.34,1.3,.5,1)}
+    .pillola{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 5);border-radius:16px;background:var(--accento);
+             box-shadow:0 6px 14px -8px color-mix(in srgb,var(--accento) 60%,transparent);transition:transform .42s cubic-bezier(.34,1.3,.5,1)}
     button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
            border:none;background:none;font:inherit;font-size:10px;font-weight:600;letter-spacing:0;white-space:nowrap;
            color:var(--muted);cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent}
     button:hover:not(.on){color:var(--ink)}
-    button.on{color:var(--on-ink)}
+    button.on{color:var(--su-accento)}
     button:active svg{transform:scale(.88)}
     svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 
@@ -76,6 +76,7 @@ export class App {
 
     // Tema salvato; in "automatico" aggiorna il colore della barra di sistema se il telefono cambia tema
     applicaTema(tema());
+    applicaColori(colori());
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applicaTema(tema()));
 
     // Quando la PWA scarica una nuova versione in background, propone di aggiornare

@@ -221,7 +221,7 @@ import { PeriodoService } from './periodo.service';
     .pill{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:1;padding:12px 10px;border:none;border-radius:16px;
           background:var(--card);box-shadow:0 0 0 1px var(--line);font:inherit;font-size:14px;font-weight:550;color:var(--ink);
           cursor:pointer;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s}
-    .pill.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+    .pill.on{background:var(--accento);color:var(--su-accento);box-shadow:none}
     .calendario{flex:1.4}
     .calendario svg,.nota svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .calendario input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
@@ -237,7 +237,7 @@ import { PeriodoService } from './periodo.service';
     .rate-testa small{font-size:12px;color:var(--muted)}
     .rate-icona{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--track);transition:background .25s,color .25s}
     .rate-icona svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .attivo .rate-icona{background:var(--ink);color:var(--on-ink)}
+    .attivo .rate-icona{background:var(--accento);color:var(--su-accento)}
     .interruttore{position:relative;flex:none;width:44px;height:26px;border-radius:999px;background:var(--track);transition:background .25s}
     .interruttore i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;
                     box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .3s cubic-bezier(.34,1.45,.5,1)}
@@ -250,7 +250,7 @@ import { PeriodoService } from './periodo.service';
     .numeri button{height:40px;border:none;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
                    font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .12s}
     .numeri button:active{transform:scale(.93)}
-    .numeri button.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+    .numeri button.on{background:var(--accento);color:var(--su-accento);box-shadow:none}
     .modo{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
     .modo .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:var(--card);
                  box-shadow:0 1px 6px -1px var(--ombra),0 0 0 1px var(--line);transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
@@ -272,8 +272,8 @@ import { PeriodoService } from './periodo.service';
 
     /* ---------- Invio ---------- */
     .invia{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;margin-top:4px;border:none;border-radius:20px;
-           background:var(--ink);color:var(--on-ink);font:inherit;font-size:16px;font-weight:650;letter-spacing:-.01em;cursor:pointer;
-           box-shadow:0 12px 26px -14px var(--ombra);transition:background .35s,opacity .25s,transform .12s}
+           background:var(--accento);color:var(--su-accento);font:inherit;font-size:16px;font-weight:650;letter-spacing:-.01em;cursor:pointer;
+           box-shadow:var(--accento-ombra);transition:background .35s,opacity .25s,transform .12s}
     .invia:active:not(:disabled){transform:scale(.98)}
     .invia:disabled{opacity:.3;cursor:default;box-shadow:none}
     .invia.fatto{background:var(--pos);color:#fff;opacity:1}

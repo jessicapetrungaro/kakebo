@@ -258,7 +258,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .tutte{padding:9px 11px !important;background:none !important}
     .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;
           color:var(--ink);background:var(--track)}
-    .salva{color:var(--on-ink);background:var(--ink);padding:9px 20px !important}
+    .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
     .salva:disabled{opacity:.3;cursor:default}
     .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:14px;color:var(--muted);text-align:center}
     .vuoto svg{width:28px;height:28px;stroke-width:1.5}
@@ -266,16 +266,16 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     /* ---------- Entrate e budget del mese ---------- */
     .impostazioni{overflow:hidden;transition:box-shadow .25s}
     .impostazioni.aperta{box-shadow:0 0 0 1.5px var(--ink),0 10px 24px -16px var(--ombra)}
-    .impostazioni.invito:not(.aperta){box-shadow:0 0 0 1.5px color-mix(in srgb,#257de0 55%,var(--line)),0 8px 20px -14px #257de0}
+    .impostazioni.invito:not(.aperta){box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accento) 55%,var(--line)),0 8px 20px -14px var(--accento)}
     .imp-testa{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:none;background:none;
                font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .imp-testa .testo{flex:1}
     .imp-titolo{font-weight:600}
     .imp-testa small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .invito .imp-testa small{color:#257de0}
+    .invito .imp-testa small{color:color-mix(in oklab,var(--accento) 60%,var(--ink))}
     .imp-icona{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--track)}
     .imp-icona svg{width:18px;height:18px}
-    .invito .imp-icona{color:#fff;background:#257de0}
+    .invito .imp-icona{color:var(--su-accento);background:var(--accento)}
     .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s}
     .aperta .chev{transform:rotate(180deg)}
     .imp-corpo{margin:0 12px 12px;padding:2px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);

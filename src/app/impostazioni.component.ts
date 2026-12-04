@@ -4,7 +4,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, cancellaTutto, creaBackup, leggiBackup, ripristina } from './db';
 import { PeriodoService } from './periodo.service';
-import { Tema, VERSIONE_APP, applicaTema, nomeUtente, salvaNomeUtente, tema } from './utente';
+import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomeUtente, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
 
@@ -53,6 +53,17 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               @for (t of temi; track t.v) {
                 <button type="button" role="radio" [attr.aria-checked]="tema() === t.v" [class.on]="tema() === t.v"
                         (click)="scegliTema(t.v)">{{ t.label }}</button>
+              }
+            </div>
+          </div>
+          <div class="riga colonna">
+            <span class="testo"><b>Colori</b><small>{{ coloreScelto().nome }} · {{ coloreScelto().sotto }}</small></span>
+            <div class="colori" role="radiogroup" aria-label="Colori">
+              @for (c of temiColore; track c.v) {
+                <button type="button" role="radio" class="tinta" [style.--t]="c.tinta" [class.on]="colori() === c.v"
+                        [attr.aria-checked]="colori() === c.v" [attr.aria-label]="c.nome" (click)="scegliColori(c.v)">
+                  <i></i><span>{{ c.nome }}</span>
+                </button>
               }
             </div>
           </div>
@@ -168,6 +179,15 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
                        color:var(--muted);padding:8px 0;cursor:pointer;transition:color .25s}
     .segmentato button.on{color:var(--ink)}
 
+    .colori{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+    .tinta{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border:none;background:none;font:inherit;
+           font-size:11px;font-weight:550;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s}
+    .tinta i{width:34px;height:34px;border-radius:50%;background:var(--t);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+             transition:box-shadow .2s,transform .2s}
+    .tinta:active i{transform:scale(.9)}
+    .tinta.on{color:var(--ink)}
+    .tinta.on i{box-shadow:0 0 0 2.5px var(--card),0 0 0 4.5px var(--t)}
+
     .pannello{display:flex;flex-direction:column;gap:12px;padding:16px;border-top:1px solid var(--line);animation:fade .25s ease-out;
               background:color-mix(in srgb,var(--ink) 3%,var(--card))}
     .pannello.rosso{background:color-mix(in srgb,var(--neg) 8%,var(--card))}
@@ -211,6 +231,11 @@ export class ImpostazioniComponent {
   ];
   indiceTema = computed(() => this.temi.findIndex(t => t.v === this.tema()));
   scegliTema(t: Tema) { applicaTema(t); }
+
+  colori = colori;
+  temiColore = TEMI_COLORE;
+  coloreScelto = computed(() => TEMI_COLORE.find(t => t.v === this.colori())!);
+  scegliColori(c: Colori) { applicaColori(c); }
 
   // ---- Backup ----
   async esporta() {

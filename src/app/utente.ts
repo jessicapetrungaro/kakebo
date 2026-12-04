@@ -1,10 +1,10 @@
 import { signal } from '@angular/core';
 
 // Preferenze salvate sul dispositivo (localStorage) e stato condiviso tra le pagine.
-export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema' } as const;
+export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori' } as const;
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '1.3.0';
+export const VERSIONE_APP = '1.4.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');
@@ -26,5 +26,24 @@ export function applicaTema(t: Tema) {
   localStorage.setItem(CHIAVI_LOCALI.tema, t);
   document.documentElement.dataset['tema'] = t;
   const scuro = t === 'scuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scuro ? '#0e0e10' : '#fafaf8');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scuro ? '#111317' : '#f5f1e8');
+}
+
+// ---------- Colori (palette in stile giapponese, definite in styles.scss) ----------
+export type Colori = 'indaco' | 'shu' | 'matcha' | 'ebicha' | 'seiji' | 'sakura';
+export const TEMI_COLORE: { v: Colori; nome: string; sotto: string; tinta: string }[] = [
+  { v: 'indaco', nome: 'Indaco', sotto: 'blu ai-iro', tinta: '#2b4c7e' },
+  { v: 'shu', nome: 'Shu', sotto: 'vermiglio dei torii', tinta: '#c4502b' },
+  { v: 'matcha', nome: 'Matcha', sotto: 'verde tè', tinta: '#5b7a2b' },
+  { v: 'ebicha', nome: 'Ebicha', sotto: 'rosso vinaccia', tinta: '#7c3a46' },
+  { v: 'seiji', nome: 'Seiji', sotto: 'verde celadon', tinta: '#2f7a72' },
+  { v: 'sakura', nome: 'Sakura', sotto: 'rosa ciliegio', tinta: '#f2b6c6' },
+];
+const coloriSalvati = localStorage.getItem(CHIAVI_LOCALI.colori);
+export const colori = signal<Colori>(TEMI_COLORE.find(t => t.v === coloriSalvati)?.v ?? 'indaco');
+
+export function applicaColori(c: Colori) {
+  colori.set(c);
+  localStorage.setItem(CHIAVI_LOCALI.colori, c);
+  document.documentElement.dataset['colori'] = c;
 }

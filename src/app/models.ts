@@ -7,28 +7,39 @@ export interface Categoria {
   archiviata?: boolean;   // nascosta, ma conservata perché ha spese registrate
 }
 
-// Palette categorica validata (luminosità, saturazione, separazione anche per daltonici).
-// Ordine fisso: le nuove categorie prendono il primo colore libero. Il colore va usato
-// per pallini e barre, mai per il testo (alcuni toni chiari non hanno contrasto sufficiente).
-export const PALETTE = [
-  '#257de0', '#f47230', '#00b894', '#f2a600',
-  '#ee7fac', '#008a17', '#6a4ce2', '#ec4647',
-];
+// Colori delle categorie: otto "posti" i cui colori reali dipendono dal tema scelto
+// (--cat-0 … --cat-7 in styles.scss, set validati anche per daltonici). Così cambiando tema
+// le categorie cambiano colore senza toccare il database. Ordine fisso: le nuove categorie
+// prendono il primo posto libero. Da usare per pallini e barre, mai per il testo.
+export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--cat-${i})`);
 
-/** Vecchia palette desaturata → nuova, per aggiornare le categorie già salvate. */
-export const PALETTE_V2: Record<string, string> = {
-  '#5b7c99': PALETTE[0], '#b8935a': PALETTE[1], '#7d6b91': PALETTE[6], '#b07068': PALETTE[4],
-  '#6f8f72': PALETTE[5], '#5f8a8b': PALETTE[2], '#a0786a': PALETTE[3], '#8a8f5c': PALETTE[5],
-  '#9b6b84': PALETTE[4], '#6e7480': PALETTE[6],
+/** Palette esadecimale della versione 1.3 → posto della palette a temi. */
+const PALETTE_V3: Record<string, string> = {
+  '#257de0': PALETTE[0], '#f47230': PALETTE[1], '#6a4ce2': PALETTE[2], '#ee7fac': PALETTE[3],
+  '#00b894': PALETTE[4], '#f2a600': PALETTE[5], '#008a17': PALETTE[6], '#ec4647': PALETTE[7],
 };
+/** Palette desaturata delle prime versioni → palette 1.3. */
+const PALETTE_V2: Record<string, string> = {
+  '#5b7c99': '#257de0', '#b8935a': '#f47230', '#7d6b91': '#6a4ce2', '#b07068': '#ee7fac',
+  '#6f8f72': '#008a17', '#5f8a8b': '#00b894', '#a0786a': '#f2a600', '#8a8f5c': '#008a17',
+  '#9b6b84': '#ee7fac', '#6e7480': '#6a4ce2',
+};
+
+/** Converte un colore salvato da una versione precedente nel posto della palette a temi. */
+export function convertiColore(c: string): string {
+  const hex = c.toLowerCase();
+  return PALETTE_V3[PALETTE_V2[hex] ?? hex] ?? c;
+}
+export const coloreValido = (c: unknown): c is string =>
+  typeof c === 'string' && (/^#[0-9a-f]{6}$/i.test(c) || PALETTE.includes(c));
 
 // Le categorie classiche del Kakebo. L'id coincide col vecchio nome,
 // così le spese registrate prima restano collegate.
 export const CATEGORIE_INIZIALI: Categoria[] = [
   { id: 'Sopravvivenza', nome: 'Sopravvivenza', colore: PALETTE[0], ordine: 0, scorciatoia: true },
   { id: 'Optional', nome: 'Optional', colore: PALETTE[1], ordine: 1, scorciatoia: true },
-  { id: 'Cultura e svago', nome: 'Cultura e svago', colore: PALETTE[6], ordine: 2, scorciatoia: true },
-  { id: 'Extra', nome: 'Extra', colore: PALETTE[4], ordine: 3, scorciatoia: true },
+  { id: 'Cultura e svago', nome: 'Cultura e svago', colore: PALETTE[2], ordine: 2, scorciatoia: true },
+  { id: 'Extra', nome: 'Extra', colore: PALETTE[3], ordine: 3, scorciatoia: true },
 ];
 
 /** Per gli acquisti a rate: ogni rata è una spesa a sé, nel suo mese. "gruppo" lega le rate dello stesso acquisto. */

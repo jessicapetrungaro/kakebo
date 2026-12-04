@@ -49,13 +49,19 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
                   <span class="etichetta">Entrate
                     <i class="badge su"><svg viewBox="0 0 24 24"><path d="M12 18V6M7 11l5-5 5 5" /></svg></i>
                   </span>
-                  <span class="val num">€ {{ entrateAnim() | number: '1.2-2' }}</span>
+                  <span class="val num">€ {{ entrateAnim() | number: '1.0-0' }}</span>
                 </span>
                 <span class="voce">
                   <span class="etichetta">Uscite
                     <i class="badge giu"><svg viewBox="0 0 24 24"><path d="M12 6v12M7 13l5 5 5-5" /></svg></i>
                   </span>
-                  <span class="val num">€ {{ usciteAnim() | number: '1.2-2' }}</span>
+                  <span class="val num">€ {{ usciteAnim() | number: '1.0-0' }}</span>
+                </span>
+                <span class="voce">
+                  <span class="etichetta">Ricavi
+                    <i class="badge uguale" [class.meno]="ioRicavi() < 0"><svg viewBox="0 0 24 24"><path d="M6 9.5h12M6 14.5h12" /></svg></i>
+                  </span>
+                  <span class="val num" [class.neg]="ioRicavi() < 0">€ {{ ricaviAnim() | number: '1.0-0' }}</span>
                 </span>
               </span>
             }
@@ -88,8 +94,8 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
           <div [style.width.%]="usato()"></div>
         </div>
         <span class="sub">
-          € {{ variabili() | number: '1.2-2' }} spesi di € {{ budget() | number: '1.2-2' }}
-          @if (budget() > 0) { · {{ usato() | number: '1.0-0' }}% }
+          € {{ variabili() | number: '1.2-2' }} spesi
+          @if (budget() > 0) { · {{ usato() | number: '1.0-0' }}% del budget }
         </span>
         @if (alGiorno() !== null) {
           <span class="giorno">
@@ -102,7 +108,7 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
         <div class="striscia">
           <span><small>Fisse</small><b class="num">€ {{ mese().speseFisse | number: '1.0-0' }}</b></span>
           <span><small>Risparmio</small><b class="num">€ {{ mese().risparmio | number: '1.0-0' }}</b></span>
-          <span><small>Saldo</small><b class="num" [class.neg]="saldo() < 0">€ {{ saldo() | number: '1.0-0' }}</b></span>
+          <span><small>Budget</small><b class="num" [class.neg]="budget() < 0">€ {{ budget() | number: '1.0-0' }}</b></span>
         </div>
       </section>
 
@@ -163,12 +169,12 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- BENVENUTO ---------- */
-    .hero{position:relative;overflow:hidden;isolation:isolate;padding:18px 18px 20px;display:flex;flex-direction:column;gap:20px}
+    .hero{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:16px}
     .aurora{position:absolute;inset:0;z-index:-1;filter:blur(44px);opacity:.22}
     .aurora i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%}
-    .aurora i:nth-child(1){background:#257de0;top:-45%;left:-15%;animation:deriva1 18s ease-in-out infinite alternate}
-    .aurora i:nth-child(2){background:#6a4ce2;bottom:-55%;right:-12%;animation:deriva2 22s ease-in-out infinite alternate}
-    .aurora i:nth-child(3){background:#00b894;top:15%;left:40%;width:42%;opacity:.7;animation:deriva3 26s ease-in-out infinite alternate}
+    .aurora i:nth-child(1){background:var(--aurora-1);top:-45%;left:-15%;animation:deriva1 18s ease-in-out infinite alternate}
+    .aurora i:nth-child(2){background:var(--aurora-2);bottom:-55%;right:-12%;animation:deriva2 22s ease-in-out infinite alternate}
+    .aurora i:nth-child(3){background:var(--aurora-3);top:15%;left:40%;width:42%;opacity:.7;animation:deriva3 26s ease-in-out infinite alternate}
     @keyframes deriva1{to{transform:translate(28%,18%) scale(1.15)}}
     @keyframes deriva2{to{transform:translate(-24%,-14%) scale(.9)}}
     @keyframes deriva3{to{transform:translate(-30%,22%) scale(1.25)}}
@@ -179,30 +185,36 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     .switch{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;
             background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);
             backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-    .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--ink);
+    .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--accento);
            transition:transform .4s cubic-bezier(.34,1.45,.5,1)}
     .thumb.destra{transform:translateX(100%)}
     .switch button{position:relative;z-index:1;border:none;background:transparent;font:inherit;font-size:11px;font-weight:650;
                    color:var(--muted);padding:5px 12px;cursor:pointer;transition:color .3s}
-    .switch button.on{color:var(--on-ink)}
+    .switch button.on{color:var(--su-accento)}
     .switch button:active{transform:scale(.94)}
 
-    .corpo{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-    h1{margin:0;flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.05;overflow-wrap:anywhere}
+    .corpo{display:flex;flex-direction:column;gap:16px}
+    h1{margin:0;min-width:0;display:flex;flex-direction:column;line-height:1.05;overflow-wrap:anywhere}
     .saluto{font-size:17px;font-weight:450;color:var(--muted);letter-spacing:-.01em;margin-bottom:4px}
     .nome{font-size:38px;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
 
-    .cifre{flex:none;background:none;border:none;padding:0;font:inherit;color:inherit;text-align:right;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    /* Le tre cifre in riga, in una striscia di vetro */
+    .cifre{display:block;width:100%;padding:12px 4px;border:none;border-radius:16px;font:inherit;color:inherit;text-align:left;cursor:pointer;
+           background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);
+           backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);-webkit-tap-highlight-color:transparent;overflow:hidden}
     .cifre:active .blocco{opacity:.6}
-    .blocco{display:flex;flex-direction:column;align-items:flex-end;gap:10px;animation:entraSx .45s cubic-bezier(.2,.8,.3,1) both}
+    .blocco{display:grid;grid-template-columns:repeat(3,1fr);animation:entraSx .45s cubic-bezier(.2,.8,.3,1) both}
     .blocco.da-destra{animation-name:entraDx}
-    .voce{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-    .etichetta{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-    .badge{display:grid;place-items:center;width:18px;height:18px;border-radius:50%}
-    .badge svg{width:11px;height:11px;stroke-width:2.6}
+    .voce{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:0 10px;border-left:1px solid var(--line)}
+    .voce:first-child{border-left:none}
+    .etichetta{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+    .badge{display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;order:-1}
+    .badge svg{width:10px;height:10px;stroke-width:2.6}
     .badge.su{color:var(--pos);background:color-mix(in srgb,var(--pos) 16%,transparent)}
     .badge.giu{color:var(--neg);background:color-mix(in srgb,var(--neg) 16%,transparent)}
-    .val{font-size:21px;font-weight:650;letter-spacing:-.02em}
+    .badge.uguale{color:var(--ink);background:var(--track)}
+    .badge.uguale.meno{color:var(--neg);background:color-mix(in srgb,var(--neg) 16%,transparent)}
+    .val{max-width:100%;font-size:clamp(14px,4.3vw,18px);font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     @keyframes entraDx{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
     @keyframes entraSx{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
@@ -210,14 +222,14 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     .chiedi-nome:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
     .chiedi-nome input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--ink);font:inherit;padding:8px 10px}
     .chiedi-nome input::placeholder{color:var(--muted)}
-    .chiedi-nome button{border:none;border-radius:12px;background:var(--ink);color:var(--on-ink);font:inherit;font-weight:600;font-size:13px;padding:0 16px;cursor:pointer}
+    .chiedi-nome button{border:none;border-radius:12px;background:var(--accento);color:var(--su-accento);font:inherit;font-weight:600;font-size:13px;padding:0 16px;cursor:pointer}
 
     /* ---------- AGGIUNGI ---------- */
     .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border:none;border-radius:20px;cursor:pointer;
-              background:var(--ink);color:var(--on-ink);font:inherit;font-size:16px;font-weight:650;letter-spacing:-.01em;
-              box-shadow:0 12px 26px -14px var(--ombra);transition:transform .12s}
+              background:var(--accento);color:var(--su-accento);font:inherit;font-size:16px;font-weight:650;letter-spacing:-.01em;
+              box-shadow:var(--accento-ombra);transition:transform .12s}
     .aggiungi:active{transform:scale(.98)}
-    .piu{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--on-ink) 18%,transparent)}
+    .piu{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--su-accento) 20%,transparent)}
     .piu svg{width:16px;height:16px;stroke-width:2.4}
 
     /* ---------- BUDGET ---------- */
@@ -348,6 +360,9 @@ export class HomeComponent {
   ioUscite = computed(() => this.vista() === 'mese' ? this.uscite() : this.totali().uscite);
   entrateAnim = numeroAnimato(this.ioEntrate);
   usciteAnim = numeroAnimato(this.ioUscite);
+  /** Ricavi = entrate − uscite (del mese o di tutti i mesi, secondo lo switch). */
+  ioRicavi = computed(() => this.ioEntrate() - this.ioUscite());
+  ricaviAnim = numeroAnimato(this.ioRicavi);
 
   scegliPeriodo(p: 'mese' | 'totale') {
     this.vista.set(p);

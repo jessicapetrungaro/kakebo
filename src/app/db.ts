@@ -1,5 +1,5 @@
 import Dexie, { Table } from 'dexie';
-import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, Saldo, Spesa, coloreValido, convertiColore } from './models';
+import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, Saldo, Spesa, calcolaSaldo, coloreValido, convertiColore } from './models';
 
 class KakeboDb extends Dexie {
   spese!: Table<Spesa, number>;
@@ -146,6 +146,15 @@ export function leggiBackup(testo: string): Backup {
 
   return { spese, mesi, categorie, saldi, nome: isStr(d.nome) ? d.nome : undefined, partner: isStr(d.partner) ? d.partner : undefined,
            esportato: isStr(d.esportato) && !isNaN(Date.parse(d.esportato)) ? d.esportato : undefined };
+}
+
+/**
+ * Saldo con l'altra persona su tutte le spese in comune (positivo = mi deve, negativo = gli devo)
+ * e se c'è almeno una spesa in comune. Usato sia dalla Home sia dalla sezione Insieme.
+ */
+export async function statoInsieme(): Promise<{ saldo: number; usato: boolean }> {
+  const [spese, saldi] = await Promise.all([db.spese.filter(s => !!s.condivisa).toArray(), db.saldi.toArray()]);
+  return { saldo: calcolaSaldo(spese, saldi), usato: spese.length > 0 };
 }
 
 /** Spese registrate in un mese ("AAAA-MM"). */

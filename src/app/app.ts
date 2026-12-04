@@ -29,7 +29,7 @@ import { InsiemeComponent } from './insieme.component';
     <!-- Swipe a destra/sinistra per passare al tab vicino (vedi inizioTocco/fineTocco) -->
     <main [class.avanti]="verso() > 0" [class.indietro]="verso() < 0"
           (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
-      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" (impostazioni)="apriImpostazioni()" /></section>
+      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" (impostazioni)="apriImpostazioni()" (apriInsieme)="vai(3)" /></section>
       <section class="vista" [hidden]="tab() !== 1"><app-add-expense /></section>
       <section class="vista" [hidden]="tab() !== 2"><app-summary /></section>
       <section class="vista" [hidden]="tab() !== 3"><app-insieme /></section>

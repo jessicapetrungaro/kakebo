@@ -1,12 +1,15 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { db, speseDelMese } from './db';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { from } from 'rxjs';
+import { liveQuery } from 'dexie';
+import { db, speseDelMese, statoInsieme } from './db';
 import { Spesa, dataBreve, meseVuoto, nomeMese } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
 import { numeroAnimato } from './anima';
 
-import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
+import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 
 @Component({
   selector: 'app-home',
@@ -115,6 +118,30 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
           <span><small>Budget</small><b class="num" [class.neg]="budget() < 0">€ {{ budget() | number: '1.0-0' }}</b></span>
         </div>
       </section>
+
+      <!-- INSIEME: chi deve quanto all'altra persona; compare solo se si usano le spese in comune -->
+      @if (insieme().usato) {
+        <button type="button" class="card insieme fade" style="animation-delay:.18s" (click)="apriInsieme.emit()"
+                [style.--c]="insieme().saldo > 0 ? 'var(--pos)' : insieme().saldo < 0 ? 'var(--neg)' : 'var(--accento)'">
+          <span class="ins-icona" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6" /></svg>
+          </span>
+          <span class="ins-testo">
+            <small>Spese in comune</small>
+            <span>
+              @if (insieme().saldo > 0) { {{ altro() }} ti deve }
+              @else if (insieme().saldo < 0) { Devi a {{ altro() }} }
+              @else { In pari con {{ altro() }} }
+            </span>
+          </span>
+          @if (insieme().saldo !== 0) {
+            <b class="num ins-cifra">€ {{ saldoInsiemeAnim() | number: '1.2-2' }}</b>
+          } @else {
+            <b class="ins-cifra ok" aria-hidden="true">✓</b>
+          }
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
+        </button>
+      }
 
       <!-- ULTIME SPESE -->
       <section class="sezione fade" style="animation-delay:.24s">
@@ -245,6 +272,22 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     .striscia small{font-size:11px;color:var(--muted)}
     .striscia b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+    /* ---------- INSIEME ---------- */
+    .insieme{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px 13px 13px;border:none;font:inherit;color:var(--ink);
+             text-align:left;cursor:pointer;background:color-mix(in srgb,var(--c) 6%,var(--card));
+             box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 20%,var(--line)),0 4px 14px -10px var(--ombra);
+             transition:background .45s,box-shadow .45s,transform .12s;-webkit-tap-highlight-color:transparent}
+    .insieme:active{transform:scale(.985)}
+    .ins-icona{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;color:var(--c);
+               background:color-mix(in srgb,var(--c) 14%,transparent)}
+    .ins-icona svg{width:19px;height:19px}
+    .ins-testo{flex:1;display:flex;flex-direction:column;min-width:0}
+    .ins-testo small{font-size:11px;color:var(--muted)}
+    .ins-testo span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ins-cifra{flex:none;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--c)}
+    .ins-cifra.ok{font-size:16px}
+    .insieme .chev{flex:none;width:16px;height:16px;color:var(--muted);stroke-width:2.2}
+
     /* ---------- ULTIME SPESE ---------- */
     .sezione{display:flex;flex-direction:column;gap:10px}
     .titolo-blocco{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
@@ -271,6 +314,12 @@ export class HomeComponent {
   aggiungi = output<void>();
   mostraMese = output<void>();
   impostazioni = output<void>();
+  apriInsieme = output<void>();
+
+  /** Saldo con l'altra persona, per la card "Spese in comune". */
+  insieme = toSignal(from(liveQuery(statoInsieme)), { initialValue: { saldo: 0, usato: false } });
+  saldoInsiemeAnim = numeroAnimato(computed(() => Math.abs(this.insieme().saldo)));
+  altro = computed(() => nomePartner() || 'Partner');
   cat = inject(CategorieService);
   periodo = inject(PeriodoService);
   private chiave = this.periodo.meseCorrente;

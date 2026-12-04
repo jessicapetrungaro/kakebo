@@ -4,8 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { from } from 'rxjs';
 import { liveQuery } from 'dexie';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { db, speseDelMese } from './db';
-import { Saldo, Spesa, aggiungiMesi, calcolaSaldo, dataBreve, nomeMese, quotaMia } from './models';
+import { db, speseDelMese, statoInsieme } from './db';
+import { Saldo, Spesa, aggiungiMesi, dataBreve, nomeMese, quotaMia } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
 import { nomePartner, salvaNomePartner } from './utente';
@@ -273,11 +273,8 @@ export class InsiemeComponent {
   }
 
   // ---- Saldo complessivo (tutti i mesi, meno i rimborsi già registrati) ----
-  private tutto = toSignal(from(liveQuery(async () => {
-    const [spese, saldi] = await Promise.all([db.spese.filter(s => !!s.condivisa).toArray(), db.saldi.toArray()]);
-    return calcolaSaldo(spese, saldi);
-  })), { initialValue: 0 });
-  saldo = computed(() => this.tutto());
+  private stato = toSignal(from(liveQuery(statoInsieme)), { initialValue: { saldo: 0, usato: false } });
+  saldo = computed(() => this.stato().saldo);
   saldoAnimato = numeroAnimato(computed(() => Math.abs(this.saldo())));
 
   async salda() {

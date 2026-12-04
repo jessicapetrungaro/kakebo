@@ -16,7 +16,7 @@ import { InsiemeComponent } from './insieme.component';
   template: `
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
     <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
-      <span class="pillola" [style.transform]="'translateX(' + tab() * 100 + '%)'" aria-hidden="true"></span>
+      <span class="pillola" [class.nascosta]="tab() === IMPOSTAZIONI" [style.transform]="'translateX(' + tab() * 100 + '%)'" aria-hidden="true"></span>
       @for (v of voci; track v.label; let i = $index) {
         <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="v.icona" /></svg>
@@ -29,12 +29,13 @@ import { InsiemeComponent } from './insieme.component';
     <!-- Swipe a destra/sinistra per passare al tab vicino (vedi inizioTocco/fineTocco) -->
     <main [class.avanti]="verso() > 0" [class.indietro]="verso() < 0"
           (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
-      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" /></section>
+      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" (impostazioni)="apriImpostazioni()" /></section>
       <section class="vista" [hidden]="tab() !== 1"><app-add-expense /></section>
       <section class="vista" [hidden]="tab() !== 2"><app-summary /></section>
       <section class="vista" [hidden]="tab() !== 3"><app-insieme /></section>
       <section class="vista" [hidden]="tab() !== 4"><app-storico (modifica)="vai(2)" /></section>
-      <section class="vista" [hidden]="tab() !== 5"><app-impostazioni /></section>
+      <!-- Impostazioni: fuori dal menu, si aprono dall'ingranaggio della Home -->
+      <section class="vista" [hidden]="tab() !== IMPOSTAZIONI"><app-impostazioni (indietro)="chiudiImpostazioni()" /></section>
     </main>`,
   styles: [`
     :host{display:block;padding-top:env(safe-area-inset-top)}
@@ -54,7 +55,8 @@ import { InsiemeComponent } from './insieme.component';
           width:min(calc(100% - 32px),560px);box-sizing:border-box;margin:14px auto 0;
           background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .pillola{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:16px;background:var(--accento);
-             box-shadow:0 6px 14px -8px color-mix(in srgb,var(--accento) 60%,transparent);transition:transform .42s cubic-bezier(.34,1.3,.5,1)}
+             box-shadow:0 6px 14px -8px color-mix(in srgb,var(--accento) 60%,transparent);transition:transform .42s cubic-bezier(.34,1.3,.5,1),opacity .25s}
+    .pillola.nascosta{opacity:0}
     button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
            border:none;background:none;font:inherit;font-size:10px;font-weight:600;letter-spacing:0;white-space:nowrap;
            color:var(--muted);cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent}
@@ -75,14 +77,21 @@ export class App {
     { label: 'Mese', icona: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6.5A1.5 1.5 0 0 1 5 5zM3.5 10h17M8 3v4M16 3v4' },
     { label: 'Insieme', icona: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6' },
     { label: 'Storico', icona: 'M5 20v-8M12 20V5M19 20v-5' },
-    { label: 'Impostazioni', icona: 'M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h11M19 17h1M17 15v4' },
   ];
+  /** Le Impostazioni sono una pagina in più, dopo le voci del menu. */
+  readonly IMPOSTAZIONI = this.voci.length;
 
   private snack = inject(MatSnackBar);
   private sw = inject(SwUpdate);
 
   constructor() {
     navigator.storage?.persist?.();
+
+    // Tasto/gesto "indietro" del telefono con le Impostazioni aperte: torna alla Home invece di uscire dall'app
+    window.addEventListener('popstate', () => {
+      if (this.ignoraPop) { this.ignoraPop = false; return; }
+      if (this.tab() === this.IMPOSTAZIONI) this.vai(0, false);
+    });
 
     // Tema salvato; in "automatico" aggiorna il colore della barra di sistema se il telefono cambia tema
     applicaTema(tema());
@@ -102,12 +111,27 @@ export class App {
   verso = signal(0);
 
   /** Cambia sezione e torna in cima, dove c'è il menu. */
-  vai(i: number) {
+  vai(i: number, sistemaCronologia = true) {
     if (i === this.tab()) return;
+    // Uscendo dalle Impostazioni (con "← Home" o dal menu) toglie la voce aggiunta alla cronologia
+    if (sistemaCronologia && this.tab() === this.IMPOSTAZIONI && history.state?.impostazioni) {
+      this.ignoraPop = true;
+      history.back();
+    }
     this.verso.set(Math.sign(i - this.tab()));
     this.tab.set(i);
     window.scrollTo({ top: 0 });
   }
+
+  // ---- Impostazioni ----
+  private ignoraPop = false;
+
+  apriImpostazioni() {
+    history.pushState({ impostazioni: true }, '');
+    this.vai(this.IMPOSTAZIONI);
+  }
+
+  chiudiImpostazioni() { this.vai(0); }
 
   // ---- Swipe tra i tab ----
   /** Tocco in corso, se può diventare uno swipe; null se va ignorato. */
@@ -140,6 +164,8 @@ export class App {
     const dx = clientX - t.x, dy = clientY - t.y, durata = performance.now() - t.t;
     // Swipe: abbastanza lungo, soprattutto orizzontale e non troppo lento
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || durata > 700) return;
+    // Nelle Impostazioni lo swipe verso destra torna alla Home, come un "indietro"
+    if (this.tab() === this.IMPOSTAZIONI) { if (dx > 0) this.chiudiImpostazioni(); return; }
     const prossimo = this.tab() + (dx < 0 ? 1 : -1);
     if (prossimo >= 0 && prossimo < this.voci.length) this.vai(prossimo);
   }

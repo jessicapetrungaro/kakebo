@@ -21,7 +21,12 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 
         <div class="riga-alta">
-          <span class="data">{{ dataOggi() }}</span>
+          <div class="sinistra">
+            <button type="button" class="ingranaggio" aria-label="Impostazioni" title="Impostazioni" (click)="impostazioni.emit()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" /></svg>
+            </button>
+            <span class="data">{{ dataOggi() }}</span>
+          </div>
           <div class="switch" role="group" aria-label="Periodo di entrate e uscite">
             <span class="thumb" [class.destra]="vista() === 'totale'"></span>
             <button type="button" [class.on]="vista() === 'mese'" [attr.aria-pressed]="vista() === 'mese'" (click)="scegliPeriodo('mese')">Mese</button>
@@ -180,7 +185,16 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     @keyframes deriva3{to{transform:translate(-30%,22%) scale(1.25)}}
 
     .riga-alta{display:flex;justify-content:space-between;align-items:center;gap:12px}
-    .data{font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
+    .sinistra{display:flex;align-items:center;gap:10px;min-width:0}
+    /* Ingranaggio delle Impostazioni: stesso vetro smerigliato dello switch Mese/Totale */
+    .ingranaggio{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:none;border-radius:50%;cursor:pointer;
+                 color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);
+                 backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .15s;-webkit-tap-highlight-color:transparent}
+    .ingranaggio svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+                     transition:transform .5s cubic-bezier(.34,1.3,.5,1)}
+    .ingranaggio:active{transform:scale(.9)}
+    .ingranaggio:active svg,.ingranaggio:hover svg{transform:rotate(60deg)}
+    .data{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
 
     .switch{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;
             background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);
@@ -296,6 +310,7 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
 export class HomeComponent {
   aggiungi = output<void>();
   mostraMese = output<void>();
+  impostazioni = output<void>();
   cat = inject(CategorieService);
   periodo = inject(PeriodoService);
   private chiave = this.periodo.meseCorrente;

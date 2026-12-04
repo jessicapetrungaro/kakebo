@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { CategorieComponent } from './categorie.component';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -14,7 +14,13 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
   imports: [MatSnackBarModule, CategorieComponent],
   template: `
     <div class="page">
-      <h1>Impostazioni</h1>
+      <div class="testata">
+        <button type="button" class="indietro" (click)="indietro.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
+          Home
+        </button>
+        <h1>Impostazioni</h1>
+      </div>
 
       <!-- PROFILO -->
       <section class="gruppo">
@@ -152,6 +158,12 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     </div>`,
   styles: [`
     h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.03em}
+    .testata{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+    .indietro{display:flex;align-items:center;gap:2px;padding:7px 14px 7px 8px;border:none;border-radius:999px;cursor:pointer;
+              background:var(--card);box-shadow:0 0 0 1px var(--line);font:inherit;font-size:13px;font-weight:600;color:var(--ink);
+              transition:transform .12s}
+    .indietro:active{transform:scale(.95)}
+    .indietro svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
     .page{gap:24px}
     .gruppo{display:flex;flex-direction:column;gap:8px}
     .gruppo > .label{padding-left:4px}
@@ -214,6 +226,8 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
   `],
 })
 export class ImpostazioniComponent {
+  /** Torna alla Home: le Impostazioni si aprono dall'ingranaggio, non dal menu. */
+  indietro = output<void>();
   categorieAperte = signal(false);
   private snack = inject(MatSnackBar);
   private sw = inject(SwUpdate);

@@ -29,7 +29,12 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "@fontsource/zen-kaku-gothic-new/latin-400.css",
+              "@fontsource/zen-kaku-gothic-new/latin-500.css",
+              "@fontsource/zen-kaku-gothic-new/latin-700.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

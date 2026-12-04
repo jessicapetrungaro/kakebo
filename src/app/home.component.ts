@@ -130,7 +130,7 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
               <i class="pallino"></i>
               <span class="testo">
                 <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
-                <small>{{ quando(s.data) }}@if (s.rata) { · rata {{ s.rata.n }}/{{ s.rata.di }} }@if (s.nota) { · {{ cat.get(s.categoria)?.nome }} }</small>
+                <small>@if (s.condivisa) { <i class="tag">In comune</i> }{{ quando(s.data) }}@if (s.rata) { · rata {{ s.rata.n }}/{{ s.rata.di }} }@if (s.nota) { · {{ cat.get(s.categoria)?.nome }} }</small>
               </span>
               <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
             </div>
@@ -256,6 +256,8 @@ import { CHIAVI_LOCALI, nomeUtente, salvaNomeUtente } from './utente';
     .testo{flex:1;display:flex;flex-direction:column;min-width:0}
     .titolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .testo small{color:var(--muted);font-size:12px}
+    /* Etichetta "In comune", come nella pagina Mese */
+    .tag{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;color:var(--ink);background:var(--track)}
     .imp{font-weight:600}
     .vuota{padding:16px 0;font-size:13px;color:var(--muted);text-align:center}
 

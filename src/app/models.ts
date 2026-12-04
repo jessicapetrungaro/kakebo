@@ -44,7 +44,38 @@ export const CATEGORIE_INIZIALI: Categoria[] = [
 
 /** Per gli acquisti a rate: ogni rata è una spesa a sé, nel suo mese. "gruppo" lega le rate dello stesso acquisto. */
 export interface Rata { gruppo: string; n: number; di: number; }
-export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; }
+/**
+ * Spesa in comune, divisa sempre a metà. "importo" della Spesa è la propria quota (è quella che conta nel mese);
+ * qui si tiene lo scontrino intero e chi l'ha pagato, per calcolare chi deve quanto all'altro.
+ */
+export interface Condivisa { totale: number; pagatoDa: 'io' | 'altro'; }
+export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; condivisa?: Condivisa; }
+
+/** Rimborso tra le due persone: non è una spesa, serve solo ad azzerare il saldo. "da" è chi ha dato i soldi. */
+export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; }
+
+/** Quota propria di una spesa in comune: metà al centesimo; l'eventuale centesimo dispari resta a chi ha pagato. */
+export function quotaMia(totale: number, pagatoDa: 'io' | 'altro'): number {
+  const [chiPaga, altro] = dividiInRate(totale, 2);
+  return pagatoDa === 'io' ? chiPaga : altro;
+}
+
+/**
+ * Saldo tra le due persone: positivo = l'altro deve a me, negativo = io devo all'altro.
+ * Se ho pagato io, l'altro mi deve la sua metà; se ha pagato l'altro, io gli devo la mia.
+ * I rimborsi spostano il saldo nella direzione opposta.
+ */
+export function calcolaSaldo(spese: Spesa[], saldi: Saldo[]): number {
+  let cent = 0;
+  for (const s of spese) {
+    if (!s.condivisa) continue;
+    cent += s.condivisa.pagatoDa === 'io'
+      ? Math.round((s.condivisa.totale - s.importo) * 100)
+      : -Math.round(s.importo * 100);
+  }
+  for (const r of saldi) cent += (r.da === 'io' ? 1 : -1) * Math.round(r.importo * 100);
+  return cent / 100;
+}
 
 /** Stesso giorno, n mesi dopo; se il mese è più corto usa l'ultimo giorno (31 gen + 1 → 28 feb). */
 export function stessoGiornoTraMesi(data: string, n: number): string {

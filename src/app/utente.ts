@@ -1,10 +1,10 @@
 import { signal } from '@angular/core';
 
 // Preferenze salvate sul dispositivo (localStorage) e stato condiviso tra le pagine.
-export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori' } as const;
+export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner' } as const;
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '1.4.1';
+export const VERSIONE_APP = '1.5.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');
@@ -13,6 +13,15 @@ export function salvaNomeUtente(nome: string) {
   if (nome) localStorage.setItem(CHIAVI_LOCALI.nome, nome);
   else localStorage.removeItem(CHIAVI_LOCALI.nome);
   nomeUtente.set(nome);
+}
+
+// ---------- Con chi si dividono le spese in comune ----------
+export const nomePartner = signal(localStorage.getItem(CHIAVI_LOCALI.partner) ?? '');
+
+export function salvaNomePartner(nome: string) {
+  if (nome) localStorage.setItem(CHIAVI_LOCALI.partner, nome);
+  else localStorage.removeItem(CHIAVI_LOCALI.partner);
+  nomePartner.set(nome);
 }
 
 // ---------- Tema ----------

@@ -8,13 +8,14 @@ import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
 import { StoricoComponent } from './storico.component';
+import { InsiemeComponent } from './insieme.component';
 
 @Component({
   selector: 'app-root',
-  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, StoricoComponent, ImpostazioniComponent],
+  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, ImpostazioniComponent],
   template: `
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
-    <nav class="menu" aria-label="Sezioni">
+    <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
       <span class="pillola" [style.transform]="'translateX(' + tab() * 100 + '%)'" aria-hidden="true"></span>
       @for (v of voci; track v.label; let i = $index) {
         <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)">
@@ -29,8 +30,9 @@ import { StoricoComponent } from './storico.component';
       <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" /></section>
       <section class="vista" [hidden]="tab() !== 1"><app-add-expense /></section>
       <section class="vista" [hidden]="tab() !== 2"><app-summary /></section>
-      <section class="vista" [hidden]="tab() !== 3"><app-storico (modifica)="vai(2)" /></section>
-      <section class="vista" [hidden]="tab() !== 4"><app-impostazioni /></section>
+      <section class="vista" [hidden]="tab() !== 3"><app-insieme /></section>
+      <section class="vista" [hidden]="tab() !== 4"><app-storico (modifica)="vai(2)" /></section>
+      <section class="vista" [hidden]="tab() !== 5"><app-impostazioni /></section>
     </main>`,
   styles: [`
     :host{display:block;padding-top:env(safe-area-inset-top)}
@@ -41,10 +43,10 @@ import { StoricoComponent } from './storico.component';
     @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
     /* Menu: binario chiaro con la pillola del tab attivo che scivola, come lo switch Mese/Totale */
-    .menu{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:4px;border-radius:20px;
+    .menu{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);padding:4px;border-radius:20px;
           width:min(calc(100% - 32px),560px);box-sizing:border-box;margin:14px auto 0;
           background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
-    .pillola{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 5);border-radius:16px;background:var(--accento);
+    .pillola{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:16px;background:var(--accento);
              box-shadow:0 6px 14px -8px color-mix(in srgb,var(--accento) 60%,transparent);transition:transform .42s cubic-bezier(.34,1.3,.5,1)}
     button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
            border:none;background:none;font:inherit;font-size:10px;font-weight:600;letter-spacing:0;white-space:nowrap;
@@ -64,6 +66,7 @@ export class App {
     { label: 'Home', icona: 'M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z' },
     { label: 'Aggiungi', icona: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8.5v7M8.5 12h7' },
     { label: 'Mese', icona: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6.5A1.5 1.5 0 0 1 5 5zM3.5 10h17M8 3v4M16 3v4' },
+    { label: 'Insieme', icona: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6' },
     { label: 'Storico', icona: 'M5 20v-8M12 20V5M19 20v-5' },
     { label: 'Impostazioni', icona: 'M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h11M19 17h1M17 15v4' },
   ];

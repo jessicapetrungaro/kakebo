@@ -1,10 +1,11 @@
 import Dexie, { Table } from 'dexie';
-import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, Spesa, coloreValido, convertiColore } from './models';
+import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, Saldo, Spesa, coloreValido, convertiColore } from './models';
 
 class KakeboDb extends Dexie {
   spese!: Table<Spesa, number>;
   mesi!: Table<Mese, string>;
   categorie!: Table<Categoria, string>;
+  saldi!: Table<Saldo, number>;
   constructor() {
     super('kakebo');
     this.version(1).stores({ spese: '++id, data, categoria', mesi: 'chiave' });
@@ -21,6 +22,9 @@ class KakeboDb extends Dexie {
           c.colore = convertiColore(c.colore);
         }));
     }
+    // v5: spese in comune. Le spese hanno il campo facoltativo "condivisa" (non indicizzato),
+    // i rimborsi tra le due persone vanno nella nuova tabella "saldi".
+    this.version(5).stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine', saldi: '++id, data' });
     // Database nuovo: l'upgrade non gira, quindi le inseriamo qui.
     this.on('populate', tx => { tx.table('categorie').bulkAdd(CATEGORIE_INIZIALI); });
   }
@@ -40,16 +44,16 @@ export function assicuraMese(chiave: string) {
   });
 }
 
-export interface Istantanea { spese: Spesa[]; mesi: Mese[]; categorie: Categoria[]; }
+export interface Istantanea { spese: Spesa[]; mesi: Mese[]; categorie: Categoria[]; saldi: Saldo[]; }
 
 /**
- * Cancella spese e mesi e riporta le categorie a quelle iniziali.
+ * Cancella spese, mesi e rimborsi e riporta le categorie a quelle iniziali.
  * Restituisce una copia di tutto, per poter annullare.
  */
 export function cancellaTutto(): Promise<Istantanea> {
-  return db.transaction('rw', db.spese, db.mesi, db.categorie, async () => {
-    const copia = { spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray() };
-    await Promise.all([db.spese.clear(), db.mesi.clear(), db.categorie.clear()]);
+  return db.transaction('rw', [db.spese, db.mesi, db.categorie, db.saldi], async () => {
+    const copia = { spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray(), saldi: await db.saldi.toArray() };
+    await Promise.all([db.spese.clear(), db.mesi.clear(), db.categorie.clear(), db.saldi.clear()]);
     await db.categorie.bulkAdd(CATEGORIE_INIZIALI);
     return copia;
   });
@@ -60,23 +64,24 @@ export function cancellaTutto(): Promise<Istantanea> {
  * Restituisce una copia dei dati precedenti, per poter annullare a sua volta.
  */
 export function ripristina(nuovi: Istantanea): Promise<Istantanea> {
-  return db.transaction('rw', db.spese, db.mesi, db.categorie, async () => {
-    const copia = { spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray() };
-    await Promise.all([db.spese.clear(), db.mesi.clear(), db.categorie.clear()]);
-    await Promise.all([db.spese.bulkPut(nuovi.spese), db.mesi.bulkPut(nuovi.mesi), db.categorie.bulkPut(nuovi.categorie)]);
+  return db.transaction('rw', [db.spese, db.mesi, db.categorie, db.saldi], async () => {
+    const copia = { spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray(), saldi: await db.saldi.toArray() };
+    await Promise.all([db.spese.clear(), db.mesi.clear(), db.categorie.clear(), db.saldi.clear()]);
+    await Promise.all([db.spese.bulkPut(nuovi.spese), db.mesi.bulkPut(nuovi.mesi), db.categorie.bulkPut(nuovi.categorie), db.saldi.bulkPut(nuovi.saldi)]);
     return copia;
   });
 }
 
 // ---------- Backup ----------
 
-export interface Backup extends Istantanea { nome?: string; esportato?: string; }
+export interface Backup extends Istantanea { nome?: string; partner?: string; esportato?: string; }
 
-/** Crea il file di backup (JSON) con tutti i dati e il nome. */
-export async function creaBackup(nome: string): Promise<File> {
+/** Crea il file di backup (JSON) con tutti i dati, il nome e il nome di chi divide le spese. */
+export async function creaBackup(nome: string, partner = ''): Promise<File> {
   const dati = {
-    app: 'kakebo', formato: 2, esportato: new Date().toISOString(), nome: nome || undefined,
+    app: 'kakebo', formato: 3, esportato: new Date().toISOString(), nome: nome || undefined, partner: partner || undefined,
     spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray(),
+    saldi: await db.saldi.toArray(),
   };
   const giorno = new Date().toLocaleDateString('sv-SE');
   return new File([JSON.stringify(dati, null, 2)], `kakebo-backup-${giorno}.json`, { type: 'application/json' });
@@ -102,7 +107,9 @@ export function leggiBackup(testo: string): Backup {
     }
     return { ...(isNum(s.id) ? { id: s.id } : {}), data: s.data, importo: s.importo, categoria: s.categoria,
              ...(isStr(s.nota) && s.nota ? { nota: s.nota } : {}),
-             ...(isStr(s.rata?.gruppo) && isNum(s.rata.n) && isNum(s.rata.di) ? { rata: { gruppo: s.rata.gruppo, n: s.rata.n, di: s.rata.di } } : {}) };
+             ...(isStr(s.rata?.gruppo) && isNum(s.rata.n) && isNum(s.rata.di) ? { rata: { gruppo: s.rata.gruppo, n: s.rata.n, di: s.rata.di } } : {}),
+             ...(isNum(s.condivisa?.totale) && (s.condivisa.pagatoDa === 'io' || s.condivisa.pagatoDa === 'altro')
+                 ? { condivisa: { totale: s.condivisa.totale, pagatoDa: s.condivisa.pagatoDa } } : {}) };
   });
 
   const mesi: Mese[] = d.mesi.map((m: any, i: number) => {
@@ -120,6 +127,14 @@ export function leggiBackup(testo: string): Backup {
       })
     : CATEGORIE_INIZIALI.map(c => ({ ...c }));
 
+  // I backup precedenti non hanno i rimborsi
+  const saldi: Saldo[] = (Array.isArray(d.saldi) ? d.saldi : []).map((r: any, i: number) => {
+    if (!isStr(r?.data) || !/^\d{4}-\d{2}-\d{2}$/.test(r.data) || !isNum(r.importo) || (r.da !== 'io' && r.da !== 'altro')) {
+      throw new Error(`Rimborso n. ${i + 1} non valido nel backup.`);
+    }
+    return { ...(isNum(r.id) ? { id: r.id } : {}), data: r.data, importo: r.importo, da: r.da };
+  });
+
   // Spese con una categoria che il backup non contiene: la ricrea (archiviata) per non perderle
   const note = new Set(categorie.map(c => c.id));
   for (const id of new Set(spese.map(s => s.categoria))) {
@@ -129,7 +144,7 @@ export function leggiBackup(testo: string): Backup {
     }
   }
 
-  return { spese, mesi, categorie, nome: isStr(d.nome) ? d.nome : undefined,
+  return { spese, mesi, categorie, saldi, nome: isStr(d.nome) ? d.nome : undefined, partner: isStr(d.partner) ? d.partner : undefined,
            esportato: isStr(d.esportato) && !isNaN(Date.parse(d.esportato)) ? d.esportato : undefined };
 }
 

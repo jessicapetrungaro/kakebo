@@ -126,8 +126,8 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 <i class="pallino"></i>
                 <span class="testo">
                   <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
-                  @if (s.nota || s.rata) {
-                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
+                  @if (s.nota || s.rata || s.condivisa) {
+                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }@if (s.condivisa) { <i class="rata">In comune</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
                   }
                 </span>
                 <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
@@ -137,8 +137,10 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 @if (b.id === s.id) {
                   <div class="modifica">
                     <div class="campi">
-                      <label><span class="label">Importo</span>
-                        <input type="number" inputmode="decimal" step="0.01" class="num" [value]="b.importo"
+                      <label><span class="label">{{ b.condivisa ? 'La tua metà' : 'Importo' }}</span>
+                        <!-- Per le spese in comune la quota deriva dallo scontrino: si cambia dalla sezione Insieme -->
+                        <input type="number" inputmode="decimal" step="0.01" class="num" [value]="b.importo" [readOnly]="!!b.condivisa"
+                               [title]="b.condivisa ? 'Spesa in comune: modifica l’importo dalla sezione Insieme' : ''"
                                (input)="aggiorna('importo', +$any($event.target).value)" /></label>
                       <label><span class="label">Data</span>
                         <input type="date" [value]="b.data" [max]="b.rata ? null : periodo.oggi()" (input)="aggiorna('data', $any($event.target).value)" /></label>

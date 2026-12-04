@@ -4,7 +4,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, cancellaTutto, creaBackup, leggiBackup, ripristina } from './db';
 import { PeriodoService } from './periodo.service';
-import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomeUtente, salvaNomeUtente, tema } from './utente';
+import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomePartner, nomeUtente, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
 
@@ -24,6 +24,11 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             <span class="testo"><b>Nome</b><small>Compare nel saluto della Home</small></span>
             <input #n [value]="nome()" placeholder="Il tuo nome" autocomplete="given-name"
                    (change)="salvaNome(n)" (keydown.enter)="n.blur()" />
+          </label>
+          <label class="riga campo">
+            <span class="testo"><b>Spese in comune con</b><small>Chi divide con te le spese della sezione Insieme</small></span>
+            <input #p [value]="partner()" placeholder="Il suo nome" autocomplete="off"
+                   (change)="salvaPartner(p)" (keydown.enter)="p.blur()" />
           </label>
         </div>
       </section>
@@ -76,7 +81,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         <p class="nota">I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto per non perderli.</p>
         <div class="card">
           <button type="button" class="riga azione" (click)="esporta()">
-            <span class="testo"><b>Esporta backup</b><small>Salva un file con spese, mesi, categorie e nome</small></span>
+            <span class="testo"><b>Esporta backup</b><small>Salva un file con spese, mesi, categorie, rimborsi e nomi</small></span>
             <span class="chevron" aria-hidden="true">↓</span>
           </button>
           <button type="button" class="riga azione" (click)="file.click()">
@@ -90,7 +95,8 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <b>Importare questo backup?</b>
               <p>
                 Contiene {{ b.spese.length }} {{ b.spese.length === 1 ? 'spesa' : 'spese' }},
-                {{ b.mesi.length }} {{ b.mesi.length === 1 ? 'mese' : 'mesi' }} e
+                {{ b.mesi.length }} {{ b.mesi.length === 1 ? 'mese' : 'mesi' }},
+                {{ b.saldi.length }} {{ b.saldi.length === 1 ? 'rimborso' : 'rimborsi' }} e
                 {{ b.categorie.length }} {{ b.categorie.length === 1 ? 'categoria' : 'categorie' }}@if (b.esportato) {, esportato il {{ dataBackup(b.esportato) }}}.
                 <strong>Sostituirà tutti i dati attuali.</strong>
               </p>
@@ -108,7 +114,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
           } @else {
             <div class="pannello rosso">
               <b>Cancellare tutti i dati?</b>
-              <p>Verranno eliminate tutte le spese, le impostazioni di ogni mese e il nome.
+              <p>Verranno eliminate tutte le spese, i rimborsi, le impostazioni di ogni mese e i nomi.
                  Le categorie torneranno alle quattro iniziali.</p>
               <label>
                 <span class="label">Scrivi CANCELLA per confermare</span>
@@ -215,11 +221,19 @@ export class ImpostazioniComponent {
 
   versione = VERSIONE_APP;
   nome = nomeUtente;
+  partner = nomePartner;
 
   // ---- Profilo ----
   salvaNome(input: HTMLInputElement) {
     const n = input.value.trim();
     salvaNomeUtente(n);
+    input.value = n;
+    this.snack.open(n ? 'Nome salvato' : 'Nome rimosso', undefined, { duration: 1500 });
+  }
+
+  salvaPartner(input: HTMLInputElement) {
+    const n = input.value.trim();
+    salvaNomePartner(n);
     input.value = n;
     this.snack.open(n ? 'Nome salvato' : 'Nome rimosso', undefined, { duration: 1500 });
   }
@@ -239,7 +253,7 @@ export class ImpostazioniComponent {
 
   // ---- Backup ----
   async esporta() {
-    const file = await creaBackup(nomeUtente());
+    const file = await creaBackup(nomeUtente(), nomePartner());
     try {
       if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
     } catch (e) {
@@ -266,15 +280,17 @@ export class ImpostazioniComponent {
   }
 
   async importa(b: Backup) {
-    const nomePrima = nomeUtente();
+    const nomePrima = nomeUtente(), partnerPrima = nomePartner();
     const copia = await ripristina(b);
     if (b.nome) salvaNomeUtente(b.nome);
+    if (b.partner) salvaNomePartner(b.partner);
     this.daImportare.set(null);
     this.periodo.meseSelezionato.set(this.periodo.meseCorrente());
     const ref = this.snack.open('Backup importato', 'Annulla', { duration: 10000 });
     ref.onAction().subscribe(async () => {
       await ripristina(copia);
       salvaNomeUtente(nomePrima);
+      salvaNomePartner(partnerPrima);
       this.snack.open('Importazione annullata', undefined, { duration: 2000 });
     });
   }
@@ -291,15 +307,17 @@ export class ImpostazioniComponent {
 
   async cancellaTutto() {
     if (!this.confermato()) return;
-    const nome = nomeUtente();
+    const nome = nomeUtente(), partner = nomePartner();
     const copia = await cancellaTutto();
     salvaNomeUtente('');
+    salvaNomePartner('');
     this.chiudiReset();
     this.periodo.meseSelezionato.set(this.periodo.meseCorrente());
     const ref = this.snack.open('Tutti i dati sono stati cancellati', 'Annulla', { duration: 10000 });
     ref.onAction().subscribe(async () => {
       await ripristina(copia);
       salvaNomeUtente(nome);
+      salvaNomePartner(partner);
       this.snack.open('Dati ripristinati', undefined, { duration: 2000 });
     });
   }

@@ -7,11 +7,12 @@ import { db } from './db';
 import { dataBreve, dividiInRate, nomeMese, stessoGiornoTraMesi } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
+import { MarchioComponent } from './marchio.component';
 
 @Component({
   selector: 'app-add-expense',
   standalone: true,
-  imports: [ReactiveFormsModule, DecimalPipe, MatSnackBarModule],
+  imports: [ReactiveFormsModule, DecimalPipe, MatSnackBarModule, MarchioComponent],
   template: `
     <form [formGroup]="form" (ngSubmit)="salva()" class="page">
 
@@ -151,7 +152,7 @@ import { PeriodoService } from './periodo.service';
       <button type="submit" class="invia fade" style="animation-delay:.24s" [class.fatto]="appenaAggiunta()"
               [disabled]="form.invalid && !appenaAggiunta()">
         @if (appenaAggiunta()) {
-          <span class="check" aria-hidden="true">✓</span> Spesa aggiunta
+          <app-marchio class="segno-fatto" animato aria-hidden="true" /> Spesa aggiunta
         } @else if (importo() && aRate()) {
           Aggiungi {{ numRate() }} rate · € {{ totaleRate() | number: '1.2-2' }}
         } @else if (importo()) {
@@ -276,12 +277,11 @@ import { PeriodoService } from './periodo.service';
            box-shadow:var(--accento-ombra);transition:background .35s,opacity .25s,transform .12s}
     .invia:active:not(:disabled){transform:scale(.98)}
     .invia:disabled{opacity:.3;cursor:default;box-shadow:none}
+    /* Marchio veloce al posto della spunta: l'ensō si chiude e la moneta "cade" dentro */
+    .segno-fatto{font-size:26px;--marchio-tempo:.45;--marchio-enso:#fff;--marchio-moneta:#fff;--marchio-foro:var(--pos)}
     .invia.fatto{background:var(--pos);color:#fff;opacity:1}
-    .check{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);
-           animation:pop .4s cubic-bezier(.34,1.6,.5,1)}
-    @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
 
-    @media (prefers-reduced-motion:reduce){.importo,.bagliore,.chip,.spunta,.pill,.invia{transition:none}.check{animation:none}}
+    @media (prefers-reduced-motion:reduce){.importo,.bagliore,.chip,.spunta,.pill,.invia{transition:none}}
   `],
 })
 export class AddExpenseComponent {

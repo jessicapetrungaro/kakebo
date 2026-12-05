@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { Component, afterNextRender, inject, linkedSignal, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
@@ -94,6 +94,18 @@ export class App {
 
   constructor() {
     navigator.storage?.persist?.();
+
+    // Schermata di avvio (in index.html): resta finché il marchio non ha finito di disegnarsi, poi sfuma via
+    afterNextRender(() => {
+      const avvio = document.getElementById('avvio');
+      if (!avvio) return;
+      const minimo = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1500;
+      setTimeout(() => {
+        avvio.classList.add('via');
+        document.documentElement.classList.remove('in-avvio');
+        setTimeout(() => avvio.remove(), 450);
+      }, Math.max(0, minimo - performance.now()));
+    });
 
     // Tasto/gesto "indietro" del telefono con le Impostazioni aperte: torna alla Home invece di uscire dall'app
     window.addEventListener('popstate', () => {

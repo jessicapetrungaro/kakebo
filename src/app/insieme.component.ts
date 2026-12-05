@@ -10,6 +10,7 @@ import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
 import { nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
+import { MarchioComponent } from './marchio.component';
 
 /** Una riga dell'elenco del mese: spesa in comune o rimborso. */
 type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: string; r: Saldo };
@@ -22,7 +23,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
 @Component({
   selector: 'app-insieme',
   standalone: true,
-  imports: [DecimalPipe, MatSnackBarModule],
+  imports: [DecimalPipe, MatSnackBarModule, MarchioComponent],
   template: `
     <div class="page">
 
@@ -32,7 +33,9 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
         <span class="label">Saldo con {{ altro() }}</span>
         @if (saldo() === 0) {
           <span class="big">Siete in pari</span>
-          <span class="sub">Nessun conto in sospeso</span>
+          <span class="sub">I conti quadrano</span>
+          <!-- In pari: il marchio si disegna ogni volta che il saldo torna a zero (o si apre la pagina) -->
+          <app-marchio class="segno-pari" animato aria-hidden="true" />
         } @else {
           <span class="sub forte">{{ saldo() > 0 ? altro() + ' ti deve' : 'Devi a ' + altro() }}</span>
           <span class="big num">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
@@ -179,7 +182,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
               }
             }
           } @empty {
-            <p class="vuoto">Nessuna spesa con {{ altro() }} in questo mese.</p>
+            <p class="vuoto"><app-marchio class="segno-vuoto" aria-hidden="true" />Nessuna spesa con {{ altro() }} in questo mese.</p>
           }
         </div>
         <p class="nota-info">Le spese compaiono anche nel Mese con la sola tua parte (data, categoria e nota si cambiano da lì). Gli acquisti fatti tutti per {{ altro() }} contano solo nel saldo.</p>
@@ -199,6 +202,8 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
               background:var(--c);opacity:.15;filter:blur(42px)}
     .big{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.1}
+    .segno-pari{position:absolute;right:20px;top:50%;margin-top:-30px;font-size:60px}
+    .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
     .sub{font-size:13px;color:var(--muted)}
     .sub.forte{font-size:15px;font-weight:600;color:var(--ink)}
     .azioni-saldo{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}

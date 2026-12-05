@@ -5,6 +5,7 @@ import { db, speseDelMese } from './db';
 import { Mese, Spesa, aggiungiMesi, dataBreve, meseVuoto, nomeMese, righeCategorie } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
+import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
 import { nomePartner } from './utente';
 
@@ -13,7 +14,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
 @Component({
   selector: 'app-summary',
   standalone: true,
-  imports: [DecimalPipe, MatSnackBarModule],
+  imports: [DecimalPipe, MatSnackBarModule, MarchioComponent],
   template: `
     <div class="page">
 
@@ -173,7 +174,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
           </div>
         } @empty {
           <div class="card vuoto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9 8.5h6M9 12h6" /></svg>
+            <app-marchio class="segno-vuoto" aria-hidden="true" />
             Nessuna spesa registrata in questo mese.
           </div>
         }
@@ -264,7 +265,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
     .salva:disabled{opacity:.3;cursor:default}
     .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:14px;color:var(--muted);text-align:center}
-    .vuoto svg{width:28px;height:28px;stroke-width:1.5}
+    .segno-vuoto{font-size:40px;opacity:.35}
 
     /* ---------- Entrate e budget del mese ---------- */
     .impostazioni{overflow:hidden;transition:box-shadow .25s}

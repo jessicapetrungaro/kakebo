@@ -22,13 +22,14 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
       <!-- BENVENUTO: card chiara con bagliori colorati che si muovono lentamente -->
       <section class="card hero fade">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <!-- Marchio in filigrana: grande, tenue, a destra accanto al numero, tagliato dal bordo -->
+        <app-marchio class="filigrana" animato aria-hidden="true" />
 
         <div class="riga-alta">
           <div class="sinistra">
             <button type="button" class="ingranaggio" aria-label="Impostazioni" title="Impostazioni" (click)="impostazioni.emit()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" /></svg>
             </button>
-            <span class="marca"><app-marchio /><span>Quadra</span></span>
           </div>
           <div class="switch" role="group" aria-label="Periodo di entrate e uscite">
             <span class="thumb" [class.destra]="vista() === 'totale'"></span>
@@ -161,7 +162,7 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
               <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
             </div>
           } @empty {
-            <div class="vuota">Ancora nessuna spesa: inizia da “Aggiungi spesa”.</div>
+            <div class="vuota"><app-marchio class="segno-vuoto" aria-hidden="true" />Ancora nessuna spesa: inizia da “Aggiungi spesa”.</div>
           }
         </div>
       </section>
@@ -193,8 +194,9 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
                      transition:transform .5s cubic-bezier(.34,1.3,.5,1)}
     .ingranaggio:active{transform:scale(.9)}
     .ingranaggio:active svg,.ingranaggio:hover svg{transform:rotate(60deg)}
-    .marca{display:flex;align-items:center;gap:7px;min-width:0;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
-    .marca app-marchio{font-size:24px}
+    .filigrana{position:absolute;z-index:-1;right:-34px;top:52px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
+    /* Durante la schermata di avvio la filigrana resta spenta: si disegna quando la Home diventa visibile */
+    :host-context(html.in-avvio) .filigrana{display:none}
     .data{margin-bottom:-10px;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
 
     .switch{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;
@@ -305,7 +307,8 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
     /* Etichetta "In comune", come nella pagina Mese */
     .tag{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;color:var(--ink);background:var(--track)}
     .imp{font-weight:600}
-    .vuota{padding:16px 0;font-size:13px;color:var(--muted);text-align:center}
+    .vuota{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0;font-size:13px;color:var(--muted);text-align:center}
+    .segno-vuoto{font-size:40px;opacity:.35}
 
     @media (prefers-reduced-motion:reduce){
       .aurora i,.blocco{animation:none}

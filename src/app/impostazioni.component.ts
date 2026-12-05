@@ -94,9 +94,14 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         <span class="label">Dati</span>
         <p class="nota">I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto per non perderli.</p>
         <div class="card">
-          <button type="button" class="riga azione" (click)="esporta()">
-            <span class="testo"><b>Esporta backup</b><small>Salva un file con spese, mesi, categorie, rimborsi e nomi</small></span>
-            <span class="chevron" aria-hidden="true">↓</span>
+          <button type="button" class="riga azione" [disabled]="esportazione() === 'lavoro'" (click)="esporta()">
+            <span class="testo"><b>Esporta backup</b><small [class.evidenza]="esportazione() === 'fatto'">{{ esportazione() === 'fatto' ? 'Backup pronto' : 'Salva un file con spese, mesi, categorie, rimborsi e nomi' }}</small></span>
+            <!-- Mentre prepara il file il marchio gira; a backup fatto si ridisegna e compare la moneta -->
+            @switch (esportazione()) {
+              @case ('lavoro') { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
+              @case ('fatto') { <app-marchio class="segno-riga" animato aria-hidden="true" /> }
+              @default { <span class="chevron" aria-hidden="true">↓</span> }
+            }
           </button>
           <button type="button" class="riga azione" (click)="file.click()">
             <span class="testo"><b>Importa backup</b><small>Ripristina i dati da un file esportato</small></span>
@@ -158,8 +163,13 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <b>{{ stato() === 'disponibile' ? 'Aggiorna ora' : 'Cerca aggiornamenti' }}</b>
               <small [class.evidenza]="stato() === 'disponibile'">{{ messaggioStato() }}</small>
             </span>
-            @if (stato() === 'controllo') { <span class="spinner" aria-hidden="true"></span> }
-            @else { <span class="chevron" aria-hidden="true">↻</span> }
+            <!-- Durante il controllo il marchio gira; con una risposta si ridisegna -->
+            @switch (stato()) {
+              @case ('controllo') { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
+              @case ('aggiornata') { <app-marchio class="segno-riga" animato aria-hidden="true" /> }
+              @case ('disponibile') { <app-marchio class="segno-riga" animato aria-hidden="true" /> }
+              @default { <span class="chevron" aria-hidden="true">↻</span> }
+            }
           </button>
         </div>
       </section>
@@ -236,8 +246,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .primario.rosso{background:var(--neg);color:#fff}
     .primario:disabled{opacity:.35;cursor:default}
 
-    .spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:gira .8s linear infinite}
-    @keyframes gira{to{transform:rotate(360deg)}}
+    .segno-riga{font-size:22px}
     @media (prefers-reduced-motion:reduce){.segmentato .thumb{transition:none}}
   `],
 })
@@ -282,16 +291,30 @@ export class ImpostazioniComponent {
   scegliColori(c: Colori) { applicaColori(c); }
 
   // ---- Backup ----
+  /** Stato dell'esportazione, per l'icona della riga: il marchio gira mentre lavora e si ridisegna a fine backup. */
+  esportazione = signal<'fermo' | 'lavoro' | 'fatto'>('fermo');
+  private timerEsportazione?: ReturnType<typeof setTimeout>;
+
   async esporta() {
+    clearTimeout(this.timerEsportazione);
+    this.esportazione.set('lavoro');
+    // Niente attese artificiali qui: su iPhone la condivisione va aperta subito dopo il tocco, o viene bloccata
     const file = await creaBackup(nomeUtente(), nomePartner());
+    this.esportazione.set('fermo');
     try {
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); this.backupFatto(); return; }
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;   // condivisione annullata dall'utente
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    this.backupFatto();
+  }
+
+  private backupFatto() {
+    this.esportazione.set('fatto');
+    this.timerEsportazione = setTimeout(() => this.esportazione.set('fermo'), 3200);
   }
 
   daImportare = signal<Backup | null>(null);

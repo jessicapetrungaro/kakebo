@@ -7,6 +7,7 @@ import { db } from './db';
 import { Mese, Spesa, nomeMese, righeCategorie } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
+import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
 
 interface RigaMese {
@@ -24,7 +25,7 @@ interface RigaMese {
 @Component({
   selector: 'app-storico',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, MarchioComponent],
   template: `
     <div class="page">
 
@@ -118,7 +119,7 @@ interface RigaMese {
           </div>
         } @empty {
           <div class="card vuoto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5" /></svg>
+            <app-marchio class="segno-vuoto" aria-hidden="true" />
             Nessun mese registrato. Inizia aggiungendo una spesa o le entrate del mese.
           </div>
         }
@@ -192,7 +193,7 @@ interface RigaMese {
     .modifica:active{transform:scale(.98)}
     .modifica svg{width:16px;height:16px}
     .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:14px;color:var(--muted);text-align:center}
-    .vuoto svg{width:28px;height:28px;stroke-width:1.5}
+    .segno-vuoto{font-size:40px;opacity:.35}
 
     @media (prefers-reduced-motion:reduce){.chev,.meter > div{transition:none}.espanso{animation:none}}
   `],

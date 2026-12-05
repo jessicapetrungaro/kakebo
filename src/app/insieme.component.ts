@@ -59,7 +59,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
 
       <!-- NUOVA SPESA IN COMUNE -->
       <section class="card nuova fade" style="animation-delay:.05s">
-        <span class="label">Nuova spesa in comune</span>
+        <span class="label">Nuova spesa con {{ altro() }}</span>
 
         <label class="campo">
           <span class="eur">€</span>
@@ -75,6 +75,18 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
           <button type="button" [class.on]="pagatoDa() === 'altro'" [attr.aria-pressed]="pagatoDa() === 'altro'" (click)="pagatoDa.set('altro')">{{ altro() }}</button>
         </div>
 
+        <!-- A metà, oppure tutta per chi NON ha pagato -->
+        <span class="label">Come si divide?</span>
+        <div class="modo">
+          <span class="thumb" [class.destra]="divisione() === 'tutta'"></span>
+          <button type="button" [class.on]="divisione() === 'meta'" [attr.aria-pressed]="divisione() === 'meta'" (click)="divisione.set('meta')">A metà</button>
+          <button type="button" [class.on]="divisione() === 'tutta'" [attr.aria-pressed]="divisione() === 'tutta'" (click)="divisione.set('tutta')">
+            {{ pagatoDa() === 'io' ? 'Tutta per ' + altro() : 'Tutta per me' }}
+          </button>
+        </div>
+
+        <!-- Un acquisto fatto tutto per l'altro non è una mia spesa: niente categoria -->
+        @if (!perAltro()) {
         <span class="label">Categoria</span>
         <div class="chips">
           @for (c of cat.attive(); track c.id) {
@@ -84,25 +96,27 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
             </button>
           }
         </div>
+        }
 
         <div class="riga2">
           <label class="mini"><span class="label">Giorno</span>
             <input type="date" [value]="data()" [max]="periodo.oggi()" (input)="data.set($any($event.target).value)" /></label>
           <label class="mini largo"><span class="label">Nota</span>
-            <input type="text" [value]="nota()" placeholder="Es. supermercato" autocomplete="off" (input)="nota.set($any($event.target).value)" /></label>
+            <input type="text" [value]="nota()" [placeholder]="perAltro() ? 'Es. scarpe' : 'Es. supermercato'" autocomplete="off" (input)="nota.set($any($event.target).value)" /></label>
         </div>
 
         @if (importo()) {
           <div class="anteprima">
-            <span>Nel tuo mese <b class="num">€ {{ mia() | number: '1.2-2' }}</b></span>
+            <span>Nel tuo mese <b class="num">{{ perAltro() ? 'niente' : '€ ' + (mia() | number: '1.2-2') }}</b></span>
             <span>{{ pagatoDa() === 'io' ? altro() + ' ti deve' : 'Devi a ' + altro() }} <b class="num">€ {{ debito() | number: '1.2-2' }}</b></span>
           </div>
         }
 
         <button type="button" class="invia" [class.fatto]="appenaAggiunta()" [disabled]="!valida() && !appenaAggiunta()" (click)="aggiungi()">
           @if (appenaAggiunta()) { ✓ Spesa aggiunta }
-          @else if (importo()) { Aggiungi € {{ importo() | number: '1.2-2' }} da dividere }
-          @else { Aggiungi spesa in comune }
+          @else if (importo() && divisione() === 'meta') { Aggiungi € {{ importo() | number: '1.2-2' }} da dividere }
+          @else if (importo()) { Aggiungi € {{ importo() | number: '1.2-2' }} {{ pagatoDa() === 'io' ? 'per ' + altro() : 'per me' }} }
+          @else { Aggiungi spesa }
         </button>
       </section>
 
@@ -120,8 +134,8 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
 
         @if (voci().length) {
           <div class="totali num">
-            <span>In comune <b>€ {{ totaleMese() | number: '1.2-2' }}</b></span>
-            <span>La tua metà <b>€ {{ tuaMetaMese() | number: '1.2-2' }}</b></span>
+            <span>Spese con {{ altro() }} <b>€ {{ totaleMese() | number: '1.2-2' }}</b></span>
+            <span>La tua parte <b>€ {{ tuaMetaMese() | number: '1.2-2' }}</b></span>
           </div>
         }
 
@@ -136,11 +150,23 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
                 </span>
                 <span class="importi num">
                   <b>€ {{ v.s.condivisa!.totale | number: '1.2-2' }}</b>
-                  <small>tua metà € {{ v.s.importo | number: '1.2-2' }}</small>
+                  <small>{{ v.s.condivisa!.divisione === 'tutta' ? 'tutta tua' : 'tua metà € ' + (v.s.importo | number: '1.2-2') }}</small>
                 </span>
                 <button type="button" class="x" aria-label="Elimina spesa" (click)="eliminaSpesa(v.s)">×</button>
               </div>
             } @else {
+              @if (v.r.tipo === 'acquisto') {
+                <!-- Acquisto fatto tutto per l'altra persona: sposta il saldo, non è una mia spesa -->
+                <div class="voce acquisto">
+                  <svg class="icona-acq" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h16v3H4zM5.5 12.5V20h13v-7.5M12 9.5V20M12 9.5S10.5 4 8 4.8C6 5.4 7 9.5 12 9.5zM12 9.5s1.5-5.5 4-4.7c2 .6 1 4.7-4 4.7z" /></svg>
+                  <span class="testo">
+                    <span class="titolo">{{ v.r.nota || 'Acquisto per ' + (v.r.da === 'io' ? altro() : 'te') }}</span>
+                    <small>{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
+                  </span>
+                  <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b><small>non nel tuo mese</small></span>
+                  <button type="button" class="x" aria-label="Elimina acquisto" (click)="eliminaSaldo(v.r)">×</button>
+                </div>
+              } @else {
               <div class="voce rimborso">
                 <i class="icona-rimb" aria-hidden="true">⇄</i>
                 <span class="testo">
@@ -150,12 +176,13 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
                 <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b></span>
                 <button type="button" class="x" aria-label="Elimina rimborso" (click)="eliminaSaldo(v.r)">×</button>
               </div>
+              }
             }
           } @empty {
-            <p class="vuoto">Nessuna spesa in comune in questo mese.</p>
+            <p class="vuoto">Nessuna spesa con {{ altro() }} in questo mese.</p>
           }
         </div>
-        <p class="nota-info">Le spese in comune compaiono anche nel Mese con la sola tua metà. Data, categoria e nota si cambiano da lì.</p>
+        <p class="nota-info">Le spese compaiono anche nel Mese con la sola tua parte (data, categoria e nota si cambiano da lì). Gli acquisti fatti tutti per {{ altro() }} contano solo nel saldo.</p>
       </section>
     </div>`,
   styles: [`
@@ -243,6 +270,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .voce:first-child{border-top:none}
     .pallino{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
     .icona-rimb{flex:none;width:10px;text-align:center;font-style:normal;color:var(--muted)}
+    .icona-acq{flex:none;width:16px;height:16px;margin:0 -3px;color:var(--muted)}
     .titolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
     .importi{display:flex;flex-direction:column;align-items:flex-end;flex:none}
     .importi b{font-weight:650}
@@ -310,10 +338,13 @@ export class InsiemeComponent {
   categoria = signal('');
   data = signal(this.periodo.oggi());
   nota = signal('');
-  mia = computed(() => quotaMia(this.importo() ?? 0, this.pagatoDa()));
-  /** Quanto si sposta il saldo con questa spesa: la metà dell'altro se pago io, la mia se paga lui. */
+  divisione = signal<'meta' | 'tutta'>('meta');
+  /** Pagato da me, tutto per l'altro: non è una mia spesa, va tra gli acquisti (solo saldo). */
+  perAltro = computed(() => this.pagatoDa() === 'io' && this.divisione() === 'tutta');
+  mia = computed(() => this.perAltro() ? 0 : quotaMia(this.importo() ?? 0, this.pagatoDa(), this.divisione()));
+  /** Quanto si sposta il saldo: la parte dell'altro se pago io, la mia se paga lui. */
   debito = computed(() => this.pagatoDa() === 'io' ? (this.importo() ?? 0) - this.mia() : this.mia());
-  valida = computed(() => !!this.importo() && !!this.categoria() && !!this.data() && this.data() <= this.periodo.oggi());
+  valida = computed(() => !!this.importo() && (this.perAltro() || !!this.categoria()) && !!this.data() && this.data() <= this.periodo.oggi());
   appenaAggiunta = signal(false);
 
   constructor() {
@@ -336,14 +367,19 @@ export class InsiemeComponent {
   async aggiungi() {
     const totale = this.importo();
     if (!this.valida() || !totale) return;
-    const data = this.data();
-    await db.spese.add({
-      data, categoria: this.categoria(), nota: this.nota().trim() || undefined,
-      importo: this.mia(), condivisa: { totale, pagatoDa: this.pagatoDa() },
-    });
+    const data = this.data(), nota = this.nota().trim() || undefined;
+    if (this.perAltro()) {
+      await db.saldi.add({ data, importo: totale, da: 'io', tipo: 'acquisto', nota });
+    } else {
+      await db.spese.add({
+        data, categoria: this.categoria(), nota, importo: this.mia(),
+        condivisa: { totale, pagatoDa: this.pagatoDa(), ...(this.divisione() === 'tutta' ? { divisione: 'tutta' as const } : {}) },
+      });
+    }
     if (data.slice(0, 7) !== this.mese()) this.mese.set(data.slice(0, 7));
     this.testoImporto.set('');
     this.nota.set('');
+    this.divisione.set('meta');   // la scelta più comune; evita di registrare per sbaglio un altro acquisto "tutto per"
     this.data.set(this.periodo.oggi());
     this.appenaAggiunta.set(true);
     setTimeout(() => this.appenaAggiunta.set(false), 1600);
@@ -368,7 +404,8 @@ export class InsiemeComponent {
       ...saldi.map(r => ({ tipo: 'saldo' as const, data: r.data, r })),
     ].sort((a, b) => b.data.localeCompare(a.data));
   });
-  totaleMese = computed(() => this.datiMese().spese.reduce((t, s) => t + s.condivisa!.totale, 0));
+  totaleMese = computed(() => this.datiMese().spese.reduce((t, s) => t + s.condivisa!.totale, 0)
+    + this.datiMese().saldi.filter(r => r.tipo === 'acquisto').reduce((t, r) => t + r.importo, 0));
   tuaMetaMese = computed(() => this.datiMese().spese.reduce((t, s) => t + s.importo, 0));
 
   vai(n: number) {
@@ -384,7 +421,7 @@ export class InsiemeComponent {
 
   async eliminaSaldo(r: Saldo) {
     await db.saldi.delete(r.id!);
-    const ref = this.snack.open('Rimborso eliminato', 'Annulla', { duration: 5000 });
+    const ref = this.snack.open(r.tipo === 'acquisto' ? 'Acquisto eliminato' : 'Rimborso eliminato', 'Annulla', { duration: 5000 });
     ref.onAction().subscribe(() => db.saldi.put(r));
   }
 }

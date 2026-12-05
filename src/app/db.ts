@@ -109,7 +109,8 @@ export function leggiBackup(testo: string): Backup {
              ...(isStr(s.nota) && s.nota ? { nota: s.nota } : {}),
              ...(isStr(s.rata?.gruppo) && isNum(s.rata.n) && isNum(s.rata.di) ? { rata: { gruppo: s.rata.gruppo, n: s.rata.n, di: s.rata.di } } : {}),
              ...(isNum(s.condivisa?.totale) && (s.condivisa.pagatoDa === 'io' || s.condivisa.pagatoDa === 'altro')
-                 ? { condivisa: { totale: s.condivisa.totale, pagatoDa: s.condivisa.pagatoDa } } : {}) };
+                 ? { condivisa: { totale: s.condivisa.totale, pagatoDa: s.condivisa.pagatoDa,
+                                  ...(s.condivisa.divisione === 'tutta' ? { divisione: 'tutta' as const } : {}) } } : {}) };
   });
 
   const mesi: Mese[] = d.mesi.map((m: any, i: number) => {
@@ -132,7 +133,8 @@ export function leggiBackup(testo: string): Backup {
     if (!isStr(r?.data) || !/^\d{4}-\d{2}-\d{2}$/.test(r.data) || !isNum(r.importo) || (r.da !== 'io' && r.da !== 'altro')) {
       throw new Error(`Rimborso n. ${i + 1} non valido nel backup.`);
     }
-    return { ...(isNum(r.id) ? { id: r.id } : {}), data: r.data, importo: r.importo, da: r.da };
+    return { ...(isNum(r.id) ? { id: r.id } : {}), data: r.data, importo: r.importo, da: r.da,
+             ...(r.tipo === 'acquisto' ? { tipo: 'acquisto' as const } : {}), ...(isStr(r.nota) && r.nota ? { nota: r.nota } : {}) };
   });
 
   // Spese con una categoria che il backup non contiene: la ricrea (archiviata) per non perderle
@@ -150,11 +152,11 @@ export function leggiBackup(testo: string): Backup {
 
 /**
  * Saldo con l'altra persona su tutte le spese in comune (positivo = mi deve, negativo = gli devo)
- * e se c'è almeno una spesa in comune. Usato sia dalla Home sia dalla sezione Insieme.
+ * e se le spese in comune sono usate (almeno una spesa, acquisto o rimborso). Usato sia dalla Home sia dalla sezione Insieme.
  */
 export async function statoInsieme(): Promise<{ saldo: number; usato: boolean }> {
   const [spese, saldi] = await Promise.all([db.spese.filter(s => !!s.condivisa).toArray(), db.saldi.toArray()]);
-  return { saldo: calcolaSaldo(spese, saldi), usato: spese.length > 0 };
+  return { saldo: calcolaSaldo(spese, saldi), usato: spese.length > 0 || saldi.length > 0 };
 }
 
 /** Spese registrate in un mese ("AAAA-MM"). */

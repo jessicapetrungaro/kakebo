@@ -6,6 +6,7 @@ import { Mese, Spesa, aggiungiMesi, dataBreve, meseVuoto, nomeMese, righeCategor
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
 import { numeroAnimato } from './anima';
+import { nomePartner } from './utente';
 
 interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa[] }
 
@@ -127,7 +128,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 <span class="testo">
                   <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
                   @if (s.nota || s.rata || s.condivisa) {
-                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }@if (s.condivisa) { <i class="rata">In comune</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
+                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }@if (s.condivisa) { <i class="rata">{{ s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
                   }
                 </span>
                 <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
@@ -137,7 +138,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 @if (b.id === s.id) {
                   <div class="modifica">
                     <div class="campi">
-                      <label><span class="label">{{ b.condivisa ? 'La tua metà' : 'Importo' }}</span>
+                      <label><span class="label">{{ b.condivisa ? 'La tua parte' : 'Importo' }}</span>
                         <!-- Per le spese in comune la quota deriva dallo scontrino: si cambia dalla sezione Insieme -->
                         <input type="number" inputmode="decimal" step="0.01" class="num" [value]="b.importo" [readOnly]="!!b.condivisa"
                                [title]="b.condivisa ? 'Spesa in comune: modifica l’importo dalla sezione Insieme' : ''"
@@ -305,6 +306,7 @@ export class SummaryComponent {
   cat = inject(CategorieService);
   private snack = inject(MatSnackBar);
   chiave = this.periodo.meseSelezionato;
+  altro = computed(() => nomePartner() || 'Partner');
   corrente = computed(() => this.chiave() >= this.periodo.meseCorrente());
   nomeMese = computed(() => nomeMese(this.chiave()));
 

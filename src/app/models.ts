@@ -48,22 +48,35 @@ export interface Rata { gruppo: string; n: number; di: number; }
  * Spesa in comune, divisa sempre a metà. "importo" della Spesa è la propria quota (è quella che conta nel mese);
  * qui si tiene lo scontrino intero e chi l'ha pagato, per calcolare chi deve quanto all'altro.
  */
-export interface Condivisa { totale: number; pagatoDa: 'io' | 'altro'; }
+export interface Condivisa {
+  totale: number;
+  pagatoDa: 'io' | 'altro';
+  /** "tutta": pagata dall'altro ma interamente per me (la mia quota è il totale). Assente = a metà. */
+  divisione?: 'meta' | 'tutta';
+}
 export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; condivisa?: Condivisa; }
 
-/** Rimborso tra le due persone: non è una spesa, serve solo ad azzerare il saldo. "da" è chi ha dato i soldi. */
-export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; }
+/**
+ * Soldi passati tra le due persone, che non sono una mia spesa: spostano solo il saldo. "da" è chi ha pagato.
+ * - rimborso (o tipo assente, nei dati più vecchi): restituzione per azzerare il saldo;
+ * - acquisto: comprato interamente per l'altro (es. io pago 60 € di scarpe per lui: mi deve 60 €, nel mio mese non conta).
+ */
+export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; }
 
-/** Quota propria di una spesa in comune: metà al centesimo; l'eventuale centesimo dispari resta a chi ha pagato. */
-export function quotaMia(totale: number, pagatoDa: 'io' | 'altro'): number {
+/**
+ * Quota propria di una spesa in comune. A metà: metà al centesimo, l'eventuale centesimo dispari resta a chi ha pagato.
+ * "tutta" (pagata dall'altro interamente per me): la quota è il totale.
+ */
+export function quotaMia(totale: number, pagatoDa: 'io' | 'altro', divisione: 'meta' | 'tutta' = 'meta'): number {
+  if (divisione === 'tutta' && pagatoDa === 'altro') return totale;
   const [chiPaga, altro] = dividiInRate(totale, 2);
   return pagatoDa === 'io' ? chiPaga : altro;
 }
 
 /**
  * Saldo tra le due persone: positivo = l'altro deve a me, negativo = io devo all'altro.
- * Se ho pagato io, l'altro mi deve la sua metà; se ha pagato l'altro, io gli devo la mia.
- * I rimborsi spostano il saldo nella direzione opposta.
+ * Se ho pagato io, l'altro mi deve la sua parte; se ha pagato l'altro, io gli devo la mia (metà o tutto).
+ * Rimborsi e acquisti per l'altro spostano il saldo verso chi ha dato i soldi.
  */
 export function calcolaSaldo(spese: Spesa[], saldi: Saldo[]): number {
   let cent = 0;

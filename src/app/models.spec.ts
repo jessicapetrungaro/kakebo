@@ -23,3 +23,15 @@ describe('Spese in comune', () => {
     expect(calcolaSaldo([comune(20, 'io')], [{ data: '2026-12-31', importo: 10, da: 'altro' }])).toBe(0);
   });
 });
+
+describe('Acquisti per una sola persona', () => {
+  it('pagata da lui tutta per me: la mia quota è il totale e gli devo tutto', () => {
+    expect(quotaMia(60, 'altro', 'tutta')).toBe(60);
+    const s: Spesa = { data: '2026-12-04', categoria: 'Extra', importo: 60, condivisa: { totale: 60, pagatoDa: 'altro', divisione: 'tutta' } };
+    expect(calcolaSaldo([s], [])).toBe(-60);
+  });
+
+  it('comprata da me tutta per lui: mi deve tutto (registrata come acquisto, non come spesa)', () => {
+    expect(calcolaSaldo([comune(20, 'altro')], [{ data: '2026-12-04', importo: 60, da: 'io', tipo: 'acquisto', nota: 'Scarpe' }])).toBe(50);
+  });
+});

@@ -123,6 +123,8 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
           <div class="card lista spese">
             <div class="giornata"><span>{{ g.etichetta }}</span><span class="num">€ {{ g.totale | number: '1.2-2' }}</span></div>
             @for (s of g.spese; track s.id) {
+              <!-- Riga: toccando si apre la modifica; la X accanto elimina subito (con "Annulla" nel messaggio) -->
+              <div class="riga-spesa">
               <button type="button" class="spesa" [class.aperta]="bozza()?.id === s.id" [style.--c]="cat.colore(s.categoria)"
                       [attr.aria-expanded]="bozza()?.id === s.id" (click)="apriSpesa(s)">
                 <i class="pallino"></i>
@@ -134,6 +136,11 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 </span>
                 <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
               </button>
+              <button type="button" class="x" [attr.aria-label]="'Elimina ' + (s.nota || cat.get(s.categoria)?.nome || 'spesa')"
+                      title="Elimina" (click)="eliminaSpesa(s)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+              </button>
+              </div>
 
               @if (bozza(); as b) {
                 @if (b.id === s.id) {
@@ -236,9 +243,16 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     /* ---------- Spese ---------- */
     .spese{padding-top:2px}
     .giornata{display:flex;justify-content:space-between;padding:12px 0 6px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
-    .spesa{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:none;border-top:1px solid var(--line);
+    .riga-spesa{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+    .giornata + .riga-spesa{border-top:none}
+    .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:12px 0;border:none;
            background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .giornata + .spesa{border-top:none}
+    /* X per eliminare al volo: discreta, rossa solo quando la si tocca */
+    .x{display:grid;place-items:center;flex:none;width:32px;height:32px;margin-right:-6px;padding:0;border:none;border-radius:50%;
+       background:none;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,transform .12s}
+    .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+    .x:hover,.x:active{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
+    .x:active{transform:scale(.9)}
     .spesa:active{opacity:.6}
     .spesa .testo{flex:1}
     .testo{display:flex;flex-direction:column;min-width:0}

@@ -95,16 +95,19 @@ export class App {
   constructor() {
     navigator.storage?.persist?.();
 
-    // Schermata di avvio (in index.html): resta finché il marchio non ha finito di disegnarsi, poi sfuma via
-    afterNextRender(() => {
+    // Schermata di avvio (in index.html): aspetta che il marchio abbia davvero finito di disegnarsi
+    // (sul telefono l'animazione parte più tardi dell'apertura della pagina), una breve pausa, poi sfuma via
+    afterNextRender(async () => {
       const avvio = document.getElementById('avvio');
       if (!avvio) return;
-      const minimo = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1500;
+      const disegno = avvio.getAnimations({ subtree: true })
+        .filter(a => (a as CSSAnimation).animationName !== 'avvio-sicurezza');
+      await Promise.all(disegno.map(a => a.finished.catch(() => undefined)));
       setTimeout(() => {
         avvio.classList.add('via');
         document.documentElement.classList.remove('in-avvio');
         setTimeout(() => avvio.remove(), 450);
-      }, Math.max(0, minimo - performance.now()));
+      }, disegno.length ? 350 : 150);
     });
 
     // Tasto/gesto "indietro" del telefono con le Impostazioni aperte: torna alla Home invece di uscire dall'app

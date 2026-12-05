@@ -1,10 +1,11 @@
 import { signal } from '@angular/core';
 
 // Preferenze salvate sul dispositivo (localStorage) e stato condiviso tra le pagine.
+// Le chiavi restano «kakebo-…» anche dopo il cambio di nome: cambiarle farebbe perdere le impostazioni salvate.
 export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner' } as const;
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '1.10.1';
+export const VERSIONE_APP = '1.11.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');

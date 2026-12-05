@@ -1,5 +1,6 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { CategorieComponent } from './categorie.component';
+import { MarchioComponent } from './marchio.component';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, cancellaTutto, creaBackup, leggiBackup, ripristina } from './db';
@@ -11,7 +12,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
 @Component({
   selector: 'app-impostazioni',
   standalone: true,
-  imports: [MatSnackBarModule, CategorieComponent],
+  imports: [MatSnackBarModule, CategorieComponent, MarchioComponent],
   template: `
     <div class="page">
       <div class="testata">
@@ -148,8 +149,8 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         <span class="label">Info</span>
         <div class="card">
           <div class="riga">
-            <span class="testo"><b>Versione</b></span>
-            <span class="valore">{{ versione }}</span>
+            <span class="marca"><app-marchio /><span class="testo"><b>Quadra</b><small>I conti di casa che quadrano</small></span></span>
+            <span class="valore">Versione {{ versione }}</span>
           </div>
           <button type="button" class="riga azione" [disabled]="stato() === 'controllo'"
                   (click)="stato() === 'disponibile' ? aggiornaOra() : cercaAggiornamenti()">
@@ -191,6 +192,8 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .chevron.ruota{transition:transform .25s}
     .chevron.ruota.aperto{transform:rotate(90deg)}
     .gestione-categorie{padding:4px 16px 18px;border-top:1px solid var(--line);animation:fade .25s ease-out}
+    .marca{display:flex;align-items:center;gap:12px;min-width:0}
+    .marca app-marchio{font-size:34px}
     .valore{color:var(--muted);font-variant-numeric:tabular-nums}
     .pericolo b{color:var(--neg)}
 

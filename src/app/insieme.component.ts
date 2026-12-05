@@ -318,7 +318,7 @@ export class InsiemeComponent {
   async condividi() {
     const s = this.saldo();
     const imp = Math.abs(s).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const testo = s > 0 ? `Kakebo: mi devi € ${imp} per le spese in comune.` : `Kakebo: ti devo € ${imp} per le spese in comune.`;
+    const testo = s > 0 ? `Quadra: mi devi € ${imp} per le spese in comune.` : `Quadra: ti devo € ${imp} per le spese in comune.`;
     try {
       if (navigator.share) { await navigator.share({ text: testo }); return; }
     } catch (e) {

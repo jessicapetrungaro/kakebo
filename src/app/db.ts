@@ -7,7 +7,7 @@ class KakeboDb extends Dexie {
   categorie!: Table<Categoria, string>;
   saldi!: Table<Saldo, number>;
   constructor() {
-    super('kakebo');
+    super('kakebo'); // nome storico del database: non cambiarlo, o i dati salvati non si trovano più
     this.version(1).stores({ spese: '++id, data, categoria', mesi: 'chiave' });
     // v2: categorie personalizzabili. Chi aggiorna riceve le 4 categorie classiche.
     this.version(2)
@@ -79,12 +79,12 @@ export interface Backup extends Istantanea { nome?: string; partner?: string; es
 /** Crea il file di backup (JSON) con tutti i dati, il nome e il nome di chi divide le spese. */
 export async function creaBackup(nome: string, partner = ''): Promise<File> {
   const dati = {
-    app: 'kakebo', formato: 3, esportato: new Date().toISOString(), nome: nome || undefined, partner: partner || undefined,
+    app: 'quadra', formato: 3, esportato: new Date().toISOString(), nome: nome || undefined, partner: partner || undefined,
     spese: await db.spese.toArray(), mesi: await db.mesi.toArray(), categorie: await db.categorie.toArray(),
     saldi: await db.saldi.toArray(),
   };
   const giorno = new Date().toLocaleDateString('sv-SE');
-  return new File([JSON.stringify(dati, null, 2)], `kakebo-backup-${giorno}.json`, { type: 'application/json' });
+  return new File([JSON.stringify(dati, null, 2)], `quadra-backup-${giorno}.json`, { type: 'application/json' });
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -98,7 +98,7 @@ export function leggiBackup(testo: string): Backup {
   let d: any;
   try { d = JSON.parse(testo); } catch { throw new Error('Il file non è un backup valido (non è JSON).'); }
   if (!d || !Array.isArray(d.spese) || !Array.isArray(d.mesi)) {
-    throw new Error('Il file non sembra un backup di Kakebo.');
+    throw new Error('Il file non sembra un backup di Quadra.');
   }
 
   const spese: Spesa[] = d.spese.map((s: any, i: number) => {

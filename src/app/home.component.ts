@@ -36,16 +36,19 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
         </div>
 
         <div class="corpo">
-          <span class="data">{{ dataOggi() }}</span>
-          <h1>
-            @if (nome()) {
-              <span class="saluto">{{ periodo.saluto() }},</span>
-              <span class="nome">{{ nome() }}</span>
-            } @else {
-              <span class="saluto">Benvenuto</span>
-              <span class="nome">in Kakebo</span>
-            }
-          </h1>
+          <span class="data">{{ dataOggi() }}@if (nome()) { · {{ periodo.saluto() }}, {{ nome() }} }</span>
+
+          <!-- OGGI: al posto del saluto, quanto si può spendere al giorno da qui a fine mese. Toccando si apre il Mese. -->
+          <button type="button" class="oggi" [class]="oggi().stato" (click)="mostraMese.emit()">
+            <h1 class="num">
+              @switch (oggi().stato) {
+                @case ('senza-entrate') { Imposta le entrate }
+                @case ('sforato') { − € {{ alGiornoAnim() | number: '1.0-0' }} }
+                @default { € {{ alGiornoAnim() | number: '1.0-0' }}<small> al giorno</small> }
+              }
+            </h1>
+            <span class="riga-oggi">{{ oggi().testo }}</span>
+          </button>
 
           <!-- Toccare le cifre alterna Mese/Totale; il @for rilancia l'animazione a ogni cambio -->
           <button type="button" class="cifre" (click)="scegliPeriodo(vista() === 'mese' ? 'totale' : 'mese')"
@@ -104,12 +107,6 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
           € {{ variabili() | number: '1.2-2' }} spesi
           @if (budget() > 0) { · {{ usato() | number: '1.0-0' }}% del budget }
         </span>
-        @if (alGiorno() !== null) {
-          <span class="giorno">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2" /></svg>
-            <span>Circa <b class="num">€ {{ alGiorno() | number: '1.2-2' }}</b> al giorno fino a fine mese</span>
-          </span>
-        }
 
         <!-- Striscia compatta con le altre voci del mese -->
         <div class="striscia">
@@ -208,9 +205,15 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
     .switch button:active{transform:scale(.94)}
 
     .corpo{display:flex;flex-direction:column;gap:16px}
-    h1{margin:0;min-width:0;display:flex;flex-direction:column;line-height:1.05;overflow-wrap:anywhere}
-    .saluto{font-size:17px;font-weight:450;color:var(--muted);letter-spacing:-.01em;margin-bottom:4px}
-    .nome{font-size:38px;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+    /* Cifra del giorno: grande, al posto del saluto */
+    .oggi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:-4px;padding:0;border:none;background:none;
+          font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .oggi h1{margin:0;font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1.05}
+    .oggi h1 small{font-size:18px;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
+    .riga-oggi{font-size:14px;color:var(--muted)}
+    .oggi.veloce .riga-oggi,.oggi.sforato .riga-oggi,.oggi.sforato h1{color:var(--neg)}
+    .oggi.senza-entrate h1{font-size:30px}
+    .oggi.senza-entrate .riga-oggi::after{content:' →'}
 
     /* Le tre cifre in riga, in una striscia di vetro */
     .cifre{display:block;width:100%;padding:12px 4px;border:none;border-radius:16px;font:inherit;color:inherit;text-align:left;cursor:pointer;
@@ -260,10 +263,6 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
     .meter > div{height:100%;border-radius:inherit;background:var(--ink);transition:width .8s cubic-bezier(.2,.8,.3,1)}
     .meter.oltre > div{background:var(--neg)}
     .sub{font-size:13px;color:var(--muted)}
-    .giorno{display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:14px;font-size:13px;color:var(--muted);
-            background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
-    .giorno svg{width:17px;height:17px;flex:none}
-    .giorno b{color:var(--ink);font-weight:650}
 
     .striscia{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px;padding-top:12px;
               border-top:1px solid color-mix(in srgb,var(--c) 18%,var(--line))}
@@ -342,13 +341,35 @@ export class HomeComponent {
   usato = computed(() => this.budget() > 0 ? Math.min(100, (this.variabili() / this.budget()) * 100) : (this.variabili() > 0 ? 100 : 0));
   residuoAnim = numeroAnimato(this.residuo, 900);
 
-  /** Quanto si può spendere al giorno da oggi a fine mese, se resta budget. */
-  alGiorno = computed(() => {
-    if (this.residuo() <= 0) return null;
+  /** Giorni del mese corrente: totali e rimasti (oggi compreso). */
+  private giorni = computed(() => {
     const oggi = new Date(this.periodo.oggi() + 'T12:00');
-    const giorni = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 0).getDate() - oggi.getDate() + 1;
-    return this.residuo() / giorni;
+    const totali = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 0).getDate();
+    return { totali, rimasti: totali - oggi.getDate() + 1, passati: oggi.getDate() };
   });
+
+  /**
+   * Cosa mostrare in cima alla Home, al posto del saluto:
+   * - senza-entrate: il mese non ha ancora le entrate, quindi non c'è un budget da dividere;
+   * - sforato: il budget è finito (la cifra grande è quanto si è andati oltre);
+   * - veloce: resta budget, ma se ne è usato molto più di quanto è passato del mese;
+   * - ok: in linea.
+   */
+  oggi = computed(() => {
+    const { totali, rimasti, passati } = this.giorni();
+    const euro = (n: number) => '€ ' + Math.round(n).toLocaleString('it-IT');
+    if (!this.entrate()) return { stato: 'senza-entrate', cifra: 0, testo: 'per sapere quanto puoi spendere al giorno' };
+    if (this.residuo() <= 0) return { stato: 'sforato', cifra: -this.residuo(),
+      testo: this.residuo() < 0 ? `Budget superato di ${euro(-this.residuo())}` : 'Hai usato tutto il budget del mese' };
+    const cifra = this.residuo() / rimasti;
+    const trascorso = (passati / totali) * 100;
+    if (this.usato() >= 30 && this.usato() > trascorso + 15) {
+      return { stato: 'veloce', cifra,
+        testo: `Hai usato il ${Math.round(this.usato())}% del budget, siamo al ${Math.round(trascorso)}% del mese` };
+    }
+    return { stato: 'ok', cifra, testo: rimasti === 1 ? 'per oggi, ultimo giorno del mese' : `per i prossimi ${rimasti} giorni` };
+  });
+  alGiornoAnim = numeroAnimato(computed(() => this.oggi().cifra), 900);
 
   // ---- Ultime spese (di qualsiasi mese), dalla più recente ----
   // Fino a oggi: le rate dei mesi futuri non sono ancora "spese"

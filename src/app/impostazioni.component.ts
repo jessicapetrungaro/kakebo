@@ -27,7 +27,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         <span class="label">Profilo</span>
         <div class="card">
           <label class="riga campo">
-            <span class="testo"><b>Nome</b><small>Compare nel saluto della Home</small></span>
+            <span class="testo"><b>Nome</b><small>Compare nella Home</small></span>
             <!-- Il campo ha sfondo e matita, così si capisce che si può toccare per modificarlo -->
             <span class="valore-campo">
               <input #n [value]="nome()" placeholder="Il tuo nome" autocomplete="given-name"

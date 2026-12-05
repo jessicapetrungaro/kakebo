@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796461276966,
+  "timestamp": 1796462932250,
   "index": "/kakebo/index.html",
   "assetGroups": [
     {
@@ -13,7 +13,7 @@
       "urls": [
         "/kakebo/favicon.ico",
         "/kakebo/index.html",
-        "/kakebo/main-IWVX7ONY.js",
+        "/kakebo/main-NVGD7RPI.js",
         "/kakebo/manifest.webmanifest",
         "/kakebo/styles-57I3OQSG.css"
       ],
@@ -64,8 +64,8 @@
     "/kakebo/icons/icon-96x96.png": "feb630338054589f2bb73719cfe76483be0eeb58",
     "/kakebo/icons/maskable-192x192.png": "4d65c832d12221666ed113dfec1974327e7195b0",
     "/kakebo/icons/maskable-512x512.png": "54426a56e3530bb43fd0c6970936faa51e074fe4",
-    "/kakebo/index.html": "7f92bbb37971c8574e59a117f39edef131820bd1",
-    "/kakebo/main-IWVX7ONY.js": "77d86d03a29d8e5947a30aaa6b8c3bb1a839efeb",
+    "/kakebo/index.html": "b86bb93b714b60b8552586daa8f78b798efacb02",
+    "/kakebo/main-NVGD7RPI.js": "8b664abd68b7edc5a76fff357e0b47b009443ae3",
     "/kakebo/manifest.webmanifest": "eee1cbcf3a2d3757b2bacc60bb2f9451b9d8dfa6",
     "/kakebo/media/zen-kaku-gothic-new-latin-400-normal-3FAC6OSI.woff": "131bccb96d96e60c4927e8dfb1a12f394b3aa391",
     "/kakebo/media/zen-kaku-gothic-new-latin-400-normal-Z26WSK6E.woff2": "303a74633805592b3fe499534d4e1de408d5e360",

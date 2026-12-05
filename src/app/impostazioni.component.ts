@@ -28,13 +28,20 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         <div class="card">
           <label class="riga campo">
             <span class="testo"><b>Nome</b><small>Compare nel saluto della Home</small></span>
-            <input #n [value]="nome()" placeholder="Il tuo nome" autocomplete="given-name"
-                   (change)="salvaNome(n)" (keydown.enter)="n.blur()" />
+            <!-- Il campo ha sfondo e matita, così si capisce che si può toccare per modificarlo -->
+            <span class="valore-campo">
+              <input #n [value]="nome()" placeholder="Il tuo nome" autocomplete="given-name"
+                     (change)="salvaNome(n)" (keydown.enter)="n.blur()" />
+              <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
+            </span>
           </label>
           <label class="riga campo">
-            <span class="testo"><b>Spese in comune con</b><small>Chi divide con te le spese della sezione Insieme</small></span>
-            <input #p [value]="partner()" placeholder="Il suo nome" autocomplete="off"
-                   (change)="salvaPartner(p)" (keydown.enter)="p.blur()" />
+            <span class="testo"><b>Spese in comune con</b><small>Chi divide con te le spese</small></span>
+            <span class="valore-campo">
+              <input #p [value]="partner()" placeholder="Il suo nome" autocomplete="off"
+                     (change)="salvaPartner(p)" (keydown.enter)="p.blur()" />
+              <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
+            </span>
           </label>
         </div>
       </section>
@@ -187,15 +194,21 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .valore{color:var(--muted);font-variant-numeric:tabular-nums}
     .pericolo b{color:var(--neg)}
 
-    .campo input{width:46%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:6px 0}
-    .campo input::placeholder{color:var(--muted)}
+    .campo{cursor:text}
+    .valore-campo{display:flex;align-items:center;gap:6px;flex:none;width:44%;min-width:0;padding:8px 10px 8px 12px;border-radius:12px;
+                  background:var(--field);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
+    .valore-campo:focus-within{box-shadow:inset 0 0 0 1.5px var(--accento)}
+    .valore-campo input{flex:1;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0}
+    .valore-campo input::placeholder{color:var(--muted)}
+    .matita{flex:none;width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .valore-campo:focus-within .matita{stroke:var(--accento)}
 
     .segmentato{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:12px;background:var(--track)}
-    .segmentato .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:9px;background:var(--card);
-                       box-shadow:0 1px 4px var(--ombra);transition:transform .4s cubic-bezier(.34,1.3,.5,1)}
+    .segmentato .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:9px;background:var(--accento);
+                       box-shadow:var(--accento-ombra);transition:transform .4s cubic-bezier(.34,1.3,.5,1)}
     .segmentato button{position:relative;z-index:1;border:none;background:none;font:inherit;font-size:13px;font-weight:550;
                        color:var(--muted);padding:8px 0;cursor:pointer;transition:color .25s}
-    .segmentato button.on{color:var(--ink)}
+    .segmentato button.on{color:var(--su-accento)}
 
     .colori{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
     .tinta{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border:none;background:none;font:inherit;

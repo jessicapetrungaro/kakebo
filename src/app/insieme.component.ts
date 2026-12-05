@@ -156,9 +156,9 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
               </div>
             } @else {
               @if (v.r.tipo === 'acquisto') {
-                <!-- Acquisto fatto tutto per l'altra persona: sposta il saldo, non è una mia spesa -->
+                <!-- Acquisto fatto tutto per l'altra persona (borsa della spesa): sposta il saldo, non è una mia spesa -->
                 <div class="voce acquisto">
-                  <svg class="icona-acq" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h16v3H4zM5.5 12.5V20h13v-7.5M12 9.5V20M12 9.5S10.5 4 8 4.8C6 5.4 7 9.5 12 9.5zM12 9.5s1.5-5.5 4-4.7c2 .6 1 4.7-4 4.7z" /></svg>
+                  <svg class="icona-acq" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12.5h-11zM9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
                   <span class="testo">
                     <span class="titolo">{{ v.r.nota || 'Acquisto per ' + (v.r.da === 'io' ? altro() : 'te') }}</span>
                     <small>{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>

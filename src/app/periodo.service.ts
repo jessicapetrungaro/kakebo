@@ -15,7 +15,8 @@ export class PeriodoService {
   /** AAAA-MM-GG; i computed su stringhe notificano solo quando il valore cambia davvero. */
   oggi = computed(() => this.adesso().toLocaleDateString('sv-SE'));
   meseCorrente = computed(() => this.oggi().slice(0, 7));
-  saluto = computed(() => this.adesso().getHours() < 18 ? 'Buongiorno' : 'Buonasera');
+  /** Saluto secondo l'ora: notte 0–5, mattina 5–13, pomeriggio 13–18, sera 18–24. */
+  saluto = computed(() => salutoPerOra(this.adesso().getHours()));
 
   /** Mese mostrato nella pagina Mese; torna al mese corrente quando questo cambia. */
   meseSelezionato = linkedSignal(() => this.meseCorrente());
@@ -37,4 +38,11 @@ export function liveSignal<K, T>(chiave: Signal<K>, query: (k: K) => Promise<T>,
   return toSignal(
     toObservable(chiave).pipe(switchMap(k => from(liveQuery(() => query(k))))),
     { initialValue: iniziale });
+}
+
+export function salutoPerOra(ora: number): string {
+  if (ora < 5) return 'Buona notte';
+  if (ora < 13) return 'Buongiorno';
+  if (ora < 18) return 'Buon pomeriggio';
+  return 'Buonasera';
 }

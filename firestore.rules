@@ -1,11 +1,46 @@
 rules_version = '2';
 
-// Quadra: ogni persona legge e scrive solo i propri dati, sotto utenti/{uid}.
-// Tutto il resto è chiuso. Pubblicare con: npx firebase-tools deploy --only firestore:rules
+// Quadra. Pubblicare con: npx firebase-tools deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function collegato() { return request.auth != null; }
+    function coppia(id) { return get(/databases/$(database)/documents/coppie/$(id)).data; }
+    function membroDi(id) { return collegato() && request.auth.uid in coppia(id).membri; }
+
+    // Dati personali (per il futuro): ognuno solo i propri
     match /utenti/{uid}/{documento=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if collegato() && request.auth.uid == uid;
+    }
+
+    // Coppia: le due persone che dividono le spese in comune
+    match /coppie/{id} {
+      allow read: if collegato() && request.auth.uid in resource.data.membri;
+      // Chi invita crea la coppia con sé come unico membro
+      allow create: if collegato() && request.resource.data.membri == [request.auth.uid];
+      allow update: if collegato() && (
+        // I membri cambiano i dettagli (es. i nomi) ma non chi ne fa parte
+        (request.auth.uid in resource.data.membri && request.resource.data.membri == resource.data.membri)
+        // Chi ha un invito valido entra come secondo membro, e nient'altro
+        || (resource.data.membri.size() == 1
+            && request.resource.data.membri == resource.data.membri.concat([request.auth.uid])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membri', 'nomi', 'invito'])
+            && get(/databases/$(database)/documents/inviti/$(request.resource.data.invito)).data.coppia == id
+            && get(/databases/$(database)/documents/inviti/$(request.resource.data.invito)).data.scade > request.time)
+      );
+      // Si elimina solo una coppia rimasta senza l'altra persona
+      allow delete: if collegato() && resource.data.membri == [request.auth.uid];
+
+      // Spese in comune e rimborsi: entrambi leggono, aggiungono, modificano ed eliminano
+      match /spese/{doc} { allow read, write: if membroDi(id); }
+      match /saldi/{doc} { allow read, write: if membroDi(id); }
+    }
+
+    // Inviti: il token (id del documento) è segreto e casuale. Chi ha il link può leggere solo quell'invito, non elencarli.
+    match /inviti/{token} {
+      allow get: if collegato();
+      allow create: if collegato() && request.resource.data.da == request.auth.uid && membroDi(request.resource.data.coppia);
+      allow delete: if collegato() && (resource.data.da == request.auth.uid || membroDi(resource.data.coppia));
     }
   }
 }

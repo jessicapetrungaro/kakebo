@@ -2,10 +2,14 @@ import { signal } from '@angular/core';
 
 // Preferenze salvate sul dispositivo (localStorage) e stato condiviso tra le pagine.
 // Le chiavi restano «kakebo-…» anche dopo il cambio di nome: cambiarle farebbe perdere le impostazioni salvate.
-export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner' } as const;
+export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner',
+  /** Invito a dividere le spese ricevuto da un link, in attesa di essere accettato. */
+  invito: 'kakebo-invito',
+  /** Coppia per cui le spese in comune già presenti sul dispositivo sono state caricate nel cloud (una volta sola). */
+  storico: 'kakebo-coppia-storico' } as const;
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '1.13.0';
+export const VERSIONE_APP = '1.14.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');

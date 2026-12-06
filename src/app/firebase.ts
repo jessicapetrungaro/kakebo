@@ -23,6 +23,7 @@ auth.languageCode = 'it';
 // Firestore (default, europe-west8) con copia locale: funziona anche offline e sincronizza quando torna la rete
 export const firestore = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  ignoreUndefinedProperties: true,
 });
 
 export { onAuthStateChanged, type User };

@@ -18,6 +18,10 @@ export function avviaFirebase() {
     } : null));
     fb.completaRedirect().catch(e => console.error('Accesso con Google non riuscito', e));
     return fb;
+  }).then(async fb => {
+    // Spese in comune condivise: trova la coppia dell'account e sincronizza
+    (await import('./coppia-cloud')).avvia();
+    return fb;
   });
 }
 

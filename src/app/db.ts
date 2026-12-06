@@ -25,6 +25,8 @@ class KakeboDb extends Dexie {
     // v5: spese in comune. Le spese hanno il campo facoltativo "condivisa" (non indicizzato),
     // i rimborsi tra le due persone vanno nella nuova tabella "saldi".
     this.version(5).stores({ spese: '++id, data, categoria', mesi: 'chiave', categorie: 'id, ordine', saldi: '++id, data' });
+    // v6: spese in comune condivise con l'altra persona. "cloud" (indicizzato) è il percorso del documento su Firestore.
+    this.version(6).stores({ spese: '++id, data, categoria, cloud', mesi: 'chiave', categorie: 'id, ordine', saldi: '++id, data, cloud' });
     // Database nuovo: l'upgrade non gira, quindi le inseriamo qui.
     this.on('populate', tx => { tx.table('categorie').bulkAdd(CATEGORIE_INIZIALI); });
   }
@@ -110,7 +112,9 @@ export function leggiBackup(testo: string): Backup {
              ...(isStr(s.rata?.gruppo) && isNum(s.rata.n) && isNum(s.rata.di) ? { rata: { gruppo: s.rata.gruppo, n: s.rata.n, di: s.rata.di } } : {}),
              ...(isNum(s.condivisa?.totale) && (s.condivisa.pagatoDa === 'io' || s.condivisa.pagatoDa === 'altro')
                  ? { condivisa: { totale: s.condivisa.totale, pagatoDa: s.condivisa.pagatoDa,
-                                  ...(s.condivisa.divisione === 'tutta' ? { divisione: 'tutta' as const } : {}) } } : {}) };
+                                  ...(s.condivisa.divisione === 'tutta' ? { divisione: 'tutta' as const } : {}) } } : {}),
+             // Collegamento alla spesa condivisa: senza, dopo il ripristino la sincronizzazione la creerebbe una seconda volta
+             ...(isStr(s.cloud) && s.condivisa ? { cloud: s.cloud } : {}), ...(s.daAltro === true && s.condivisa ? { daAltro: true } : {}) };
   });
 
   const mesi: Mese[] = d.mesi.map((m: any, i: number) => {
@@ -134,7 +138,8 @@ export function leggiBackup(testo: string): Backup {
       throw new Error(`Rimborso n. ${i + 1} non valido nel backup.`);
     }
     return { ...(isNum(r.id) ? { id: r.id } : {}), data: r.data, importo: r.importo, da: r.da,
-             ...(r.tipo === 'acquisto' ? { tipo: 'acquisto' as const } : {}), ...(isStr(r.nota) && r.nota ? { nota: r.nota } : {}) };
+             ...(r.tipo === 'acquisto' ? { tipo: 'acquisto' as const } : {}), ...(isStr(r.nota) && r.nota ? { nota: r.nota } : {}),
+             ...(isStr(r.cloud) ? { cloud: r.cloud } : {}) };
   });
 
   // Spese con una categoria che il backup non contiene: la ricrea (archiviata) per non perderle

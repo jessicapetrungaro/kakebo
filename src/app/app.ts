@@ -10,6 +10,7 @@ import { HomeComponent } from './home.component';
 import { StoricoComponent } from './storico.component';
 import { InsiemeComponent } from './insieme.component';
 import { avviaFirebase } from './account';
+import { leggiInvitoDaUrl } from './coppia';
 
 @Component({
   selector: 'app-root',
@@ -110,6 +111,9 @@ export class App {
         setTimeout(() => avvio.remove(), 450);
       }, disegno.length ? 350 : 150);
     });
+
+    // Aperta da un link di invito a dividere le spese: va direttamente su Insieme, dove si accetta
+    if (leggiInvitoDaUrl()) this.tab.set(3);
 
     // Firebase (account Google) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });

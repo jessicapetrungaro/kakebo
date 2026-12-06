@@ -157,7 +157,7 @@ import { CHIAVI_LOCALI, nomePartner, nomeUtente, salvaNomeUtente } from './utent
               <i class="pallino"></i>
               <span class="testo">
                 <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
-                <small>@if (s.condivisa) { <i class="tag">{{ s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }{{ quando(s.data) }}@if (s.rata) { · rata {{ s.rata.n }}/{{ s.rata.di }} }@if (s.nota) { · {{ cat.get(s.categoria)?.nome }} }</small>
+                <small>@if (s.condivisa) { <i class="tag">{{ s.daAltro ? 'Aggiunta da ' + altro() : s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }{{ quando(s.data) }}@if (s.rata) { · rata {{ s.rata.n }}/{{ s.rata.di }} }@if (s.nota) { · {{ cat.get(s.categoria)?.nome }} }</small>
               </span>
               <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
             </div>

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DecimalPipe } from '@angular/common';
 import { db, speseDelMese } from './db';
+import { eliminaComune, salvaComune } from './coppia';
 import { Mese, Spesa, aggiungiMesi, dataBreve, meseVuoto, nomeMese, righeCategorie } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
@@ -131,7 +132,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 <span class="testo">
                   <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
                   @if (s.nota || s.rata || s.condivisa) {
-                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }@if (s.condivisa) { <i class="rata">{{ s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
+                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }@if (s.condivisa) { <i class="rata">{{ s.daAltro ? 'Aggiunta da ' + altro() : s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
                   }
                 </span>
                 <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
@@ -403,17 +404,20 @@ export class SummaryComponent {
 
   async salvaSpesa(b: Spesa) {
     if (!this.valida(b)) return;
-    await db.spese.put({ ...b, importo: Number(b.importo), nota: b.nota?.trim() || undefined });
+    const spesa = { ...b, importo: Number(b.importo), nota: b.nota?.trim() || undefined };
+    // Spesa in comune: passa dalla condivisione (data e nota cambiano anche per l'altra persona, la categoria solo per me)
+    if (spesa.condivisa) await salvaComune(spesa, 'spese');
+    else await db.spese.put(spesa);
     this.bozza.set(null);
     const altroMese = b.data.slice(0, 7) !== this.chiave();
     this.snack.open(altroMese ? `Spesa spostata a ${nomeMese(b.data.slice(0, 7))}` : 'Spesa aggiornata', undefined, { duration: 2000 });
   }
 
   async eliminaSpesa(s: Spesa) {
-    await db.spese.delete(s.id!);
+    const annulla = s.condivisa ? await eliminaComune(s, 'spese') : (await db.spese.delete(s.id!), () => { db.spese.put(s); });
     this.bozza.set(null);
     const ref = this.snack.open('Spesa eliminata', 'Annulla', { duration: 5000 });
-    ref.onAction().subscribe(() => db.spese.put(s));
+    ref.onAction().subscribe(annulla);
   }
 
   /** Elimina tutte le rate dello stesso acquisto (anche quelle dei mesi passati e futuri). */

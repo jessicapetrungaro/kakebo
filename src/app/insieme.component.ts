@@ -11,6 +11,8 @@ import { PeriodoService, liveSignal } from './periodo.service';
 import { nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
+import { accedi, account, messaggioErroreAccesso } from './account';
+import { accettaInvito, condivisione, coppia, creaInvito, dimenticaInvito, eliminaComune, invitoRicevuto, leggiInvito, salvaComune } from './coppia';
 
 /** Una riga dell'elenco del mese: spesa in comune o rimborso. */
 type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: string; r: Saldo };
@@ -51,6 +53,43 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
           </div>
         }
       </section>
+
+      <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account Google + invito) -->
+      @if (account() !== undefined) {
+        @if (condivisione()) {
+          <p class="collegati fade">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            Condivise con {{ altro() }}: ognuno vede le stesse spese in comune
+          </p>
+        } @else if (!account()) {
+          <section class="card collega fade">
+            <span class="testo">
+              <b>{{ invito() ? 'Hai ricevuto un invito' : 'Condividi con ' + altro() }}</b>
+              <small>{{ invito() ? 'Accedi con Google per accettarlo' : 'Accedi con Google per vedere entrambi le stesse spese in comune' }}</small>
+            </span>
+            <button type="button" class="pieno" [disabled]="lavoro()" (click)="accedi()">Accedi</button>
+          </section>
+        } @else if (invito()) {
+          <section class="card collega fade">
+            <span class="testo">
+              <b>{{ invitoDa() ? invitoDa() + ' ti invita a dividere le spese' : 'Invito a dividere le spese' }}</b>
+              <small>Le spese in comune, comprese quelle già segnate, saranno su entrambi i telefoni</small>
+            </span>
+            <span class="bottoni">
+              <button type="button" class="vuoto-btn" [disabled]="lavoro()" (click)="rifiuta()">No</button>
+              <button type="button" class="pieno" [disabled]="lavoro()" (click)="accetta()">Accetta</button>
+            </span>
+          </section>
+        } @else if (coppia() !== undefined) {
+          <section class="card collega fade">
+            <span class="testo">
+              <b>Condividi con {{ altro() }}</b>
+              <small>{{ linkInviato() ? 'Quando ' + altro() + ' apre il link e accede con Google, siete collegati' : 'Manda un link: vedrete entrambi le stesse spese in comune' }}</small>
+            </span>
+            <button type="button" class="pieno" [disabled]="lavoro()" (click)="invita()">{{ linkInviato() ? 'Rimanda' : 'Invita' }}</button>
+          </section>
+        }
+      }
 
       <!-- NOME: chiesto qui la prima volta, poi si cambia da Impostazioni -->
       @if (!nome()) {
@@ -214,6 +253,14 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .pieno{background:var(--accento);color:var(--su-accento);box-shadow:var(--accento-ombra)}
     .vuoto-btn{background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 
+    /* ---------- Condivisione ---------- */
+    .collega{display:flex;align-items:center;gap:12px;padding:14px 16px}
+    .collega button,.bottoni button{flex:none;border:none;border-radius:14px;padding:10px 16px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+    .collega button:disabled{opacity:.5;cursor:default}
+    .bottoni{display:flex;gap:6px;flex:none}
+    .collegati{display:flex;align-items:center;gap:6px;margin:-4px 4px 0;font-size:12.5px;color:var(--muted)}
+    .collegati svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
     /* ---------- Nome ---------- */
     .chiedi-nome{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;
                  box-shadow:0 0 0 1.5px var(--accento),0 4px 14px -10px var(--ombra)}
@@ -305,6 +352,65 @@ export class InsiemeComponent {
     if (n) salvaNomePartner(n);
   }
 
+  // ---- Condivisione con l'altra persona ----
+  account = account;
+  coppia = coppia;
+  condivisione = condivisione;
+  invito = invitoRicevuto;
+  /** Nome di chi ha mandato l'invito, letto dal cloud dopo l'accesso. */
+  invitoDa = signal('');
+  linkInviato = signal(false);
+  /** Accesso, invito o accettazione in corso. */
+  lavoro = signal(false);
+
+  private leggiChiInvita = effect(async () => {
+    const token = this.invito();
+    if (!token || !this.account()) { this.invitoDa.set(''); return; }
+    try {
+      const inv = await leggiInvito(token);
+      if (inv) this.invitoDa.set(inv.nome.split(' ')[0]);
+      else { dimenticaInvito(); this.snack.open('L\'invito non è più valido: chiedine uno nuovo.', 'OK', { duration: 5000 }); }
+    } catch { /* offline: si riprova al prossimo accesso */ }
+  });
+
+  private async inLavoro(azione: () => Promise<void>) {
+    this.lavoro.set(true);
+    try { await azione(); }
+    catch (e) {
+      // Errori di Firebase (con un codice) tradotti; i nostri hanno già un messaggio leggibile. null = finestra chiusa.
+      const msg = (e as { code?: string }).code ? messaggioErroreAccesso(e) : (e as Error).message;
+      if (msg) { this.snack.open(msg, 'OK', { duration: 5000 }); console.error(e); }
+    } finally { this.lavoro.set(false); }
+  }
+
+  accedi() { return this.inLavoro(() => accedi()); }
+
+  invita() {
+    return this.inLavoro(async () => {
+      const link = await creaInvito();
+      const testo = `Dividiamo le spese su Quadra: apri il link e accedi con Google ${link}`;
+      try {
+        if (navigator.share) { await navigator.share({ text: testo }); this.linkInviato.set(true); return; }
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return;
+      }
+      await navigator.clipboard?.writeText(link);
+      this.linkInviato.set(true);
+      this.snack.open('Link copiato: mandalo a ' + this.altro(), undefined, { duration: 3000 });
+    });
+  }
+
+  accetta() {
+    const token = this.invito();
+    if (!token) return;
+    return this.inLavoro(async () => {
+      await accettaInvito(token);
+      this.snack.open('Siete collegati: le spese in comune ora sono condivise', undefined, { duration: 3000 });
+    });
+  }
+
+  rifiuta() { dimenticaInvito(); }
+
   // ---- Saldo complessivo (tutti i mesi, meno i rimborsi già registrati) ----
   private stato = toSignal(from(liveQuery(statoInsieme)), { initialValue: { saldo: 0, usato: false } });
   saldo = computed(() => this.stato().saldo);
@@ -315,9 +421,9 @@ export class InsiemeComponent {
     if (!s) return;
     // Se l'altro mi doveva dei soldi, è lui ad avermeli dati, e viceversa
     const r: Saldo = { data: this.periodo.oggi(), importo: Math.abs(s), da: s > 0 ? 'altro' : 'io' };
-    const id = await db.saldi.add(r);
+    const salvato = await salvaComune(r, 'saldi');
     const ref = this.snack.open('Saldo azzerato', 'Annulla', { duration: 6000 });
-    ref.onAction().subscribe(() => db.saldi.delete(id));
+    ref.onAction().subscribe(() => eliminaComune(salvato, 'saldi'));
   }
 
   async condividi() {
@@ -374,12 +480,12 @@ export class InsiemeComponent {
     if (!this.valida() || !totale) return;
     const data = this.data(), nota = this.nota().trim() || undefined;
     if (this.perAltro()) {
-      await db.saldi.add({ data, importo: totale, da: 'io', tipo: 'acquisto', nota });
+      await salvaComune({ data, importo: totale, da: 'io', tipo: 'acquisto', nota }, 'saldi');
     } else {
-      await db.spese.add({
+      await salvaComune({
         data, categoria: this.categoria(), nota, importo: this.mia(),
         condivisa: { totale, pagatoDa: this.pagatoDa(), ...(this.divisione() === 'tutta' ? { divisione: 'tutta' as const } : {}) },
-      });
+      } as Spesa, 'spese');
     }
     if (data.slice(0, 7) !== this.mese()) this.mese.set(data.slice(0, 7));
     this.testoImporto.set('');
@@ -419,14 +525,14 @@ export class InsiemeComponent {
   }
 
   async eliminaSpesa(s: Spesa) {
-    await db.spese.delete(s.id!);
+    const annulla = await eliminaComune(s, 'spese');
     const ref = this.snack.open('Spesa in comune eliminata', 'Annulla', { duration: 5000 });
-    ref.onAction().subscribe(() => db.spese.put(s));
+    ref.onAction().subscribe(annulla);
   }
 
   async eliminaSaldo(r: Saldo) {
-    await db.saldi.delete(r.id!);
+    const annulla = await eliminaComune(r, 'saldi');
     const ref = this.snack.open(r.tipo === 'acquisto' ? 'Acquisto eliminato' : 'Rimborso eliminato', 'Annulla', { duration: 5000 });
-    ref.onAction().subscribe(() => db.saldi.put(r));
+    ref.onAction().subscribe(annulla);
   }
 }

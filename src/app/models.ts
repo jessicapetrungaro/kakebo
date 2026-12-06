@@ -54,14 +54,18 @@ export interface Condivisa {
   /** "tutta": pagata dall'altro ma interamente per me (la mia quota è il totale). Assente = a metà. */
   divisione?: 'meta' | 'tutta';
 }
-export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; condivisa?: Condivisa; }
+/**
+ * cloud: percorso del documento su Firestore (es. "coppie/abc/spese/xyz") se la spesa in comune è condivisa con l'altra persona.
+ * daAltro: aggiunta dall'altra persona e messa nella prima categoria in evidenza perché la sua categoria non c'è tra le mie.
+ */
+export interface Spesa { id?: number; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; condivisa?: Condivisa; cloud?: string; daAltro?: boolean; }
 
 /**
  * Soldi passati tra le due persone, che non sono una mia spesa: spostano solo il saldo. "da" è chi ha pagato.
  * - rimborso (o tipo assente, nei dati più vecchi): restituzione per azzerare il saldo;
  * - acquisto: comprato interamente per l'altro (es. io pago 60 € di scarpe per lui: mi deve 60 €, nel mio mese non conta).
  */
-export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; }
+export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; cloud?: string; }
 
 /**
  * Quota propria di una spesa in comune. A metà: metà al centesimo, l'eventuale centesimo dispari resta a chi ha pagato.

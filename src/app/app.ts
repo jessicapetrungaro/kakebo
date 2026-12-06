@@ -9,6 +9,7 @@ import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
 import { StoricoComponent } from './storico.component';
 import { InsiemeComponent } from './insieme.component';
+import { avviaFirebase } from './account';
 
 @Component({
   selector: 'app-root',
@@ -109,6 +110,9 @@ export class App {
         setTimeout(() => avvio.remove(), 450);
       }, disegno.length ? 350 : 150);
     });
+
+    // Firebase (account Google) caricato dopo il primo disegno, per non rallentare l'apertura
+    afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
 
     // Tasto/gesto "indietro" del telefono con le Impostazioni aperte: torna alla Home invece di uscire dall'app
     window.addEventListener('popstate', () => {

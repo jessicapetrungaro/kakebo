@@ -5,6 +5,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, cancellaTutto, creaBackup, leggiBackup, ripristina } from './db';
 import { PeriodoService } from './periodo.service';
+import { accedi, account, esciAccount, messaggioErroreAccesso } from './account';
 import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomePartner, nomeUtente, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
@@ -44,6 +45,30 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
             </span>
           </label>
+        </div>
+      </section>
+
+      <!-- ACCOUNT (Google, tramite Firebase) -->
+      <section class="gruppo">
+        <span class="label">Account</span>
+        <div class="card">
+          @if (account(); as a) {
+            <div class="riga">
+              <span class="marca">
+                @if (a.foto) { <img class="foto" [src]="a.foto" alt="" referrerpolicy="no-referrer" /> }
+                <span class="testo"><b>{{ a.nome || 'Account Google' }}</b><small>{{ a.email }}</small></span>
+              </span>
+            </div>
+            <button type="button" class="riga azione" [disabled]="accesso()" (click)="esci()">
+              <span class="testo"><b>Esci</b><small>I dati su questo dispositivo restano</small></span>
+            </button>
+          } @else {
+            <button type="button" class="riga azione" [disabled]="accesso() || account() === undefined" (click)="accedi()">
+              <span class="testo"><b>Accedi con Google</b><small>{{ account() === undefined ? 'Collegamento in corso…' : 'Collega il tuo account Google' }}</small></span>
+              @if (accesso()) { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
+              @else { <span class="chevron" aria-hidden="true">›</span> }
+            </button>
+          }
         </div>
       </section>
 
@@ -204,6 +229,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .gestione-categorie{padding:4px 16px 18px;border-top:1px solid var(--line);animation:fade .25s ease-out}
     .marca{display:flex;align-items:center;gap:12px;min-width:0}
     .marca app-marchio{font-size:34px}
+    .foto{width:34px;height:34px;border-radius:50%;flex:none}
     .valore{color:var(--muted);font-variant-numeric:tabular-nums}
     .pericolo b{color:var(--neg)}
 
@@ -275,6 +301,36 @@ export class ImpostazioniComponent {
     salvaNomePartner(n);
     input.value = n;
     this.snack.open(n ? 'Nome salvato' : 'Nome rimosso', undefined, { duration: 1500 });
+  }
+
+  // ---- Account ----
+  account = account;
+  /** Accesso o uscita in corso. */
+  accesso = signal(false);
+
+  async accedi() {
+    this.accesso.set(true);
+    try {
+      await accedi();
+      if (account()) this.snack.open('Accesso effettuato', undefined, { duration: 1500 });
+    } catch (e) {
+      const msg = messaggioErroreAccesso(e);
+      if (msg) { this.snack.open(msg, 'OK', { duration: 5000 }); console.error(e); }
+    } finally {
+      this.accesso.set(false);
+    }
+  }
+
+  async esci() {
+    this.accesso.set(true);
+    try {
+      await esciAccount();
+      this.snack.open('Account scollegato', undefined, { duration: 1500 });
+    } catch {
+      this.snack.open('Uscita non riuscita, riprova.', 'OK', { duration: 4000 });
+    } finally {
+      this.accesso.set(false);
+    }
   }
 
   // ---- Tema ----

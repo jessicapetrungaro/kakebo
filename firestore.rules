@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Quadra: ogni persona legge e scrive solo i propri dati, sotto utenti/{uid}.
+// Tutto il resto è chiuso. Pubblicare con: npx firebase-tools deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /utenti/{uid}/{documento=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

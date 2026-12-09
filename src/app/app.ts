@@ -83,7 +83,7 @@ import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
              box-shadow:0 6px 14px -8px color-mix(in srgb,var(--accento) 60%,transparent);transition:transform .42s cubic-bezier(.34,1.3,.5,1),opacity .25s}
     .pillola.nascosta{opacity:0}
     button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
-           border:none;background:none;font:inherit;font-size:10px;font-weight:600;letter-spacing:0;white-space:nowrap;
+           border:none;background:none;font:inherit;font-size:0.625rem;font-weight:600;letter-spacing:0;white-space:nowrap;
            color:var(--muted);cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent}
     button:hover:not(.on){color:var(--ink)}
     button.on{color:var(--su-accento)}
@@ -92,7 +92,7 @@ import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
     /* Badge delle novità: sopra l'icona, staccato dal binario; sulla pillola i colori si invertono */
     .badge{position:absolute;top:1px;left:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;
            background:var(--accento);color:var(--su-accento);box-shadow:0 0 0 2px var(--card);
-           font-size:10px;font-weight:700;line-height:16px;text-align:center;animation:badge .4s cubic-bezier(.34,1.5,.5,1)}
+           font-size:0.625rem;font-weight:700;line-height:16px;text-align:center;animation:badge .4s cubic-bezier(.34,1.5,.5,1)}
     button.on .badge{background:var(--su-accento);color:var(--accento);box-shadow:none}
     @keyframes badge{from{transform:scale(0)}}
 

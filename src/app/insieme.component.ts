@@ -195,11 +195,11 @@ type Voce = VoceInsieme;
                   <i class="pallino"></i>
                   <span class="testo">
                     <span class="titolo">{{ v.s.nota || cat.get(v.s.categoria)?.nome || 'Spesa' }}</span>
-                    <small>@if (nuova(v.s)) { <i class="nuova-tag">nuova</i> }@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }<span class="lungo">pagato </span>da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
+                    <small>@if (nuova(v.s)) { <i class="nuova-tag">nuova</i> }@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }pagato da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
                   </span>
                   <span class="importi num">
                     <b>€ {{ v.s.condivisa!.totale | number: '1.2-2' }}</b>
-                    <small>@if (v.s.condivisa!.divisione === 'tutta') { tutta tua } @else { tua<span class="lungo"> metà</span> € {{ v.s.importo | number: '1.2-2' }} }</small>
+                    <small>@if (v.s.condivisa!.divisione === 'tutta') { tutta tua } @else { tua metà € {{ v.s.importo | number: '1.2-2' }} }</small>
                   </span>
                 </button>
                 <button type="button" class="x" aria-label="Elimina spesa" (click)="eliminaSpesa(v.s)">×</button>
@@ -292,23 +292,23 @@ type Voce = VoceInsieme;
           background:var(--card);
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
-    .big{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.1}
+    .big{font-size:2.375rem;font-weight:700;letter-spacing:-.04em;line-height:1.1}
     .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:-4px -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
-    .sub{font-size:13px;color:var(--muted)}
-    .sub.forte{font-size:15px;font-weight:600;color:var(--ink)}
+    .sub{font-size:0.8125rem;color:var(--muted)}
+    .sub.forte{font-size:0.9375rem;font-weight:600;color:var(--ink)}
     /* Chi ha pagato quanto dall'ultimo rimborso */
     .pagati{display:flex;flex-direction:column;gap:7px;margin-top:10px}
     .barra{display:flex;gap:3px;height:10px}
     .barra i{flex:1 1 0;min-width:6px;border-radius:999px;transition:flex-grow .5s cubic-bezier(.3,.7,.3,1)}
     .pagati .io{background:var(--accento)}
     .pagati .lui{background:color-mix(in srgb,var(--ink) 22%,transparent)}
-    .chi{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+    .chi{display:flex;justify-content:space-between;gap:8px;font-size:0.7813rem;color:var(--muted)}
     .chi span{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
     .chi b{color:var(--ink);font-weight:650}
     .chi i{flex:none;width:8px;height:8px;border-radius:50%}
     .saldato{flex:none;display:flex;align-items:center;gap:4px;border:none;border-radius:999px;padding:6px 11px;
-             font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink);
+             font:inherit;font-size:0.7813rem;font-weight:600;cursor:pointer;color:var(--ink);
              background:color-mix(in srgb,var(--c) 18%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);
              transition:transform .12s;-webkit-tap-highlight-color:transparent}
     .saldato:active{transform:scale(.95)}
@@ -318,10 +318,10 @@ type Voce = VoceInsieme;
 
     /* ---------- Condivisione ---------- */
     .collega{display:flex;align-items:center;gap:12px;padding:14px 16px}
-    .collega button,.bottoni button{flex:none;border:none;border-radius:14px;padding:10px 16px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+    .collega button,.bottoni button{flex:none;border:none;border-radius:14px;padding:10px 16px;font:inherit;font-size:0.8438rem;font-weight:600;cursor:pointer}
     .collega button:disabled{opacity:.5;cursor:default}
     .bottoni{display:flex;gap:6px;flex:none}
-    .collegati{display:flex;align-items:center;gap:6px;margin:-4px 4px 0;font-size:12.5px;color:var(--muted)}
+    .collegati{display:flex;align-items:center;gap:6px;margin:-4px 4px 0;font-size:0.7813rem;color:var(--muted)}
     .collegati svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- Nome ---------- */
@@ -329,14 +329,14 @@ type Voce = VoceInsieme;
                  box-shadow:0 0 0 1.5px var(--accento),0 4px 14px -10px var(--ombra)}
     .testo{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
     .testo b{font-weight:600}
-    .testo small{font-size:12px;color:var(--muted)}
-    .chiedi-nome input{width:40%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:6px 0}
+    .testo small{font-size:0.75rem;color:var(--muted)}
+    .chiedi-nome input{width:40%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:6px 0}
 
     /* ---------- Aggiungi (come il bottone della Home) ---------- */
     .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
               border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
               background:color-mix(in srgb,var(--accento) 24%,transparent);
-              color:var(--ink);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;
+              color:var(--ink);font:inherit;font-size:0.9375rem;font-weight:600;letter-spacing:-.01em;
               transition:transform .12s,border-color .2s,background .2s;-webkit-tap-highlight-color:transparent}
     .aggiungi:hover,.aggiungi:active{border-color:color-mix(in srgb,var(--accento) 90%,transparent);
                                      background:color-mix(in srgb,var(--accento) 30%,transparent)}
@@ -346,59 +346,56 @@ type Voce = VoceInsieme;
 
     /* ---------- Elenco ---------- */
     .nav{display:flex;align-items:center;justify-content:space-between}
-    .mese{font-size:16px;font-weight:650;text-transform:capitalize}
+    .mese{font-size:1rem;font-weight:650;text-transform:capitalize}
     .freccia{display:grid;place-items:center;width:34px;height:34px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
              background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
     .freccia svg{width:17px;height:17px;stroke-width:2.2}
     .freccia:disabled{opacity:.3;cursor:default}
     .testa{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding-left:4px}
-    .azzera{display:block;margin:8px auto 0;padding:6px 12px;border:none;border-radius:999px;font:inherit;font-size:13px;font-weight:600;
+    .azzera{display:block;margin:8px auto 0;padding:6px 12px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;font-weight:600;
             color:var(--ink);background:var(--track);cursor:pointer}
-    .totali{display:flex;justify-content:space-between;padding:0 4px;font-size:12.5px;color:var(--muted)}
+    .totali{display:flex;justify-content:space-between;padding:0 4px;font-size:0.7813rem;color:var(--muted)}
     .totali b{color:var(--ink);font-weight:650}
     .lista{padding:0 6px 0 16px}
-    .voce{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+    .voce{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
     .voce:first-child,.giornata + .voce{border-top:none}
     /* Giorni come nel Mese: intestazione del giorno, righe compatte da aprire, "Mostra tutto il mese" */
-    .giornata{display:flex;justify-content:space-between;padding:10px 10px 2px 0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+    .giornata{display:flex;justify-content:space-between;padding:10px 10px 2px 0;font-size:0.75rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
     .compatti{padding:2px 16px}
     .giorno{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;border:none;border-top:1px solid var(--line);background:none;
-            font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+            font:inherit;font-size:0.875rem;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .giorno:first-child{border-top:none}
     .giorno:active{opacity:.6}
     .quando{font-weight:600;white-space:nowrap}
     .pallini{display:flex;flex:1;gap:3px;min-width:0;overflow:hidden}
     .pallini i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
-    .giorno small{color:var(--muted);font-size:12px;white-space:nowrap}
+    .giorno small{color:var(--muted);font-size:0.75rem;white-space:nowrap}
     .giorno .imp{font-weight:600}
     .giorno .nuova-tag{margin:0}
     .giorno svg{flex:none;width:14px;height:14px;color:var(--muted);stroke-width:2.2;transition:transform .2s}
     .giorno.aperto svg{transform:rotate(90deg)}
     .dentro{margin-right:-10px;padding-left:4px;animation:fade .25s ease-out}
     .dentro > .voce:first-child{border-top:1px solid var(--line)}
-    .tutto{align-self:center;padding:8px 16px;border:none;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    .tutto{align-self:center;padding:8px 16px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer;
            color:var(--ink);background:var(--track);-webkit-tap-highlight-color:transparent}
     .tutto:active{opacity:.6}
     .pallino{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
     .icona-rimb{flex:none;width:10px;text-align:center;font-style:normal;color:var(--muted)}
     .icona-acq{flex:none;width:16px;height:16px;margin:0 -3px;color:var(--muted)}
-    /* Righe basse come nel Mese: titolo e "pagato da" su una riga, "tua metà" accanto al totale */
-    .voce .testo{flex-direction:row;align-items:baseline;gap:6px}
-    .voce .testo small{flex:none;white-space:nowrap}
-    /* Telefoni stretti: "da te" e "tua € …" invece di "pagato da te" e "tua metà € …", per lasciare spazio al titolo */
-    @media (max-width:380px){.lungo{display:none}}
-    .titolo{flex:0 1 auto;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
-    .importi{display:flex;flex-direction:row-reverse;align-items:baseline;gap:6px;flex:none;white-space:nowrap}
+    /* Voci su due righe: titolo e totale sopra, "pagato da" e "tua metà" sotto */
+    .voce .testo small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .titolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+    .importi{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;white-space:nowrap}
     .importi b{font-weight:650}
-    .importi small{font-size:11.5px;color:var(--muted)}
+    .importi small{font-size:0.7188rem;color:var(--muted)}
     .rimborso .titolo{color:var(--muted)}
     /* Aggiunta dall'altra persona e non ancora vista */
-    .nuova-tag{font-style:normal;font-weight:700;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;
+    .nuova-tag{font-style:normal;font-weight:700;font-size:0.6563rem;padding:1px 6px;border-radius:999px;margin-right:6px;
                color:var(--su-accento);background:var(--accento);animation:spunta .5s cubic-bezier(.34,1.5,.5,1) both}
     .rimborso.nuova .titolo{color:var(--ink)}
     @keyframes spunta{from{opacity:0;transform:scale(.6)}}
     @media (prefers-reduced-motion:reduce){.nuova-tag{animation:none}}
-    .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;color:var(--ink);background:var(--track)}
+    .rata{font-style:normal;font-weight:600;font-size:0.6563rem;padding:1px 6px;border-radius:999px;margin-right:6px;color:var(--ink);background:var(--track)}
     /* Modifica in linea, come nel Mese */
     .apri{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:0;border:none;background:none;font:inherit;color:inherit;
           text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -408,27 +405,27 @@ type Voce = VoceInsieme;
     .campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .campi label,.campi .largo{display:flex;flex-direction:column;gap:5px;min-width:0}
     .campi .largo{grid-column:1/-1}
-    .campi input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
+    .campi input{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
                  box-shadow:0 0 0 1px var(--line);min-width:0;width:100%;box-sizing:border-box}
     .campi input:focus{outline:none;box-shadow:0 0 0 1.5px var(--ink)}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
-    .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:none;border-radius:999px;font:inherit;font-size:13px;color:var(--ink);
+    .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;color:var(--ink);
           background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
     .chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
     .chip.scelto{background:color-mix(in srgb,var(--c,var(--accento)) 22%,var(--card));box-shadow:inset 0 0 0 1.5px var(--c,var(--accento))}
-    .parte{margin:-4px 0 0;font-size:13px;color:var(--muted)}
+    .parte{margin:-4px 0 0;font-size:0.8125rem;color:var(--muted)}
     .parte b{color:var(--ink);font-weight:650}
     .azioni{display:flex;align-items:center;gap:8px}
     .spazio{flex:1}
-    .azioni button{border:none;border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    .azioni button{border:none;border-radius:999px;padding:9px 14px;font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer}
     .elimina{color:var(--neg);background:color-mix(in srgb,var(--neg) 10%,transparent)}
     .annulla{color:var(--muted);background:none}
     .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
     .salva:disabled{opacity:.3;cursor:default}
-    .x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+    .x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--muted);font-size:1.25rem;line-height:1;cursor:pointer}
     .x:hover{background:color-mix(in srgb,var(--neg) 10%,transparent);color:var(--neg)}
-    .vuoto{margin:0;padding:18px 10px 18px 0;font-size:13px;color:var(--muted);text-align:center}
-    .nota-info{margin:0 4px;font-size:12px;color:var(--muted);line-height:1.45}
+    .vuoto{margin:0;padding:18px 10px 18px 0;font-size:0.8125rem;color:var(--muted);text-align:center}
+    .nota-info{margin:0 4px;font-size:0.75rem;color:var(--muted);line-height:1.45}
 
     @media (prefers-reduced-motion:reduce){.eroe,.aggiungi,.giorno svg,.saldato,.barra i{transition:none}.dentro,.modifica{animation:none}}
   `],

@@ -35,17 +35,17 @@ export type SceltaEliminaRata = 'una' | 'successive';
     <button type="button" class="annulla" (click)="chiudi()">Annulla</button>`,
   styles: [`
     :host{display:flex;flex-direction:column;gap:12px;padding:22px 18px 14px;color:var(--ink);background:var(--card)}
-    h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
-    p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.4}
+    h2{margin:0;font-size:1.125rem;font-weight:650;letter-spacing:-.01em}
+    p{margin:0;font-size:0.8438rem;color:var(--muted);line-height:1.4}
     .scelte{display:flex;flex-direction:column;gap:8px;margin-top:4px}
     .scelta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 14px;border:none;border-radius:16px;
             background:var(--field);box-shadow:inset 0 0 0 1px var(--line);font:inherit;color:var(--ink);text-align:left;cursor:pointer;
             transition:transform .12s}
     .scelta:active{transform:scale(.98)}
     .scelta b{font-weight:600}
-    .scelta small{font-size:12px;color:var(--muted);text-transform:none}
+    .scelta small{font-size:0.75rem;color:var(--muted);text-transform:none}
     .rossa{color:var(--neg);background:color-mix(in srgb,var(--neg) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--neg) 25%,var(--line))}
-    .annulla{align-self:center;border:none;background:none;padding:10px 16px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+    .annulla{align-self:center;border:none;background:none;padding:10px 16px;font:inherit;font-size:0.875rem;font-weight:600;color:var(--muted);cursor:pointer}
     @media (prefers-reduced-motion:reduce){.scelta{transition:none}}
   `],
 })

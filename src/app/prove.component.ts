@@ -55,14 +55,14 @@ import { MODALITA, Modalita, modalita, salvaModalita } from './utente';
     .riga.colonna{flex-direction:column;align-items:stretch;gap:10px}
     .testo{display:flex;flex-direction:column;gap:2px;min-width:0}
     .testo b{font-weight:550}
-    .testo small{font-size:12px;color:var(--muted)}
+    .testo small{font-size:0.75rem;color:var(--muted)}
     .uid{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
     .azione{cursor:pointer;transition:background .15s}
     .azione:hover:not(:disabled),.azione:active:not(:disabled){background:color-mix(in srgb,var(--ink) 4%,transparent)}
     .azione:disabled{cursor:default;opacity:.5}
-    .chevron{color:var(--muted);font-size:18px;line-height:1}
+    .chevron{color:var(--muted);font-size:1.125rem;line-height:1}
     .scelte{display:flex;flex-wrap:wrap;gap:8px}
-    .scelte button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:none;font:inherit;font-size:14px;
+    .scelte button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:none;font:inherit;font-size:0.875rem;
                    color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
     .scelte button.on{background:var(--accento);border-color:var(--accento);color:var(--su-accento)}
     @media (prefers-reduced-motion:reduce){.azione{transition:none}}

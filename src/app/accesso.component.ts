@@ -33,10 +33,10 @@ import { invitoRicevuto } from './coppia';
              display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
              padding:32px 28px;text-align:center;max-width:420px;margin:0 auto}
     .logo{width:84px;height:84px;margin-bottom:4px}
-    h1{margin:0;font-size:30px;font-weight:700;letter-spacing:.02em}
-    p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
-    small{color:var(--muted);font-size:12.5px;line-height:1.5;max-width:300px}
-    .primario{margin-top:10px;padding:14px 26px;border:none;border-radius:16px;font:inherit;font-weight:600;font-size:16px;
+    h1{margin:0;font-size:1.875rem;font-weight:700;letter-spacing:.02em}
+    p{margin:0;color:var(--muted);font-size:0.9375rem;line-height:1.5}
+    small{color:var(--muted);font-size:0.7813rem;line-height:1.5;max-width:300px}
+    .primario{margin-top:10px;padding:14px 26px;border:none;border-radius:16px;font:inherit;font-weight:600;font-size:1rem;
               color:var(--su-accento);background:var(--accento);box-shadow:var(--accento-ombra);cursor:pointer}
     .primario:disabled{opacity:.6;cursor:default}
   `],

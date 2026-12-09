@@ -2,6 +2,9 @@
 
 html {
   height: 100%;
+  // Grandezza di tutto il testo: i font-size sono in rem, quindi basta cambiare questo valore
+  // (106.25% = testo normale a 16px). In percentuale rispetta anche la dimensione del testo scelta nel browser.
+  font-size: 106.25%;
   // Tema: "auto" segue il telefono, oppure chiaro/scuro forzato (vedi applicaTema in utente.ts)
   color-scheme: light dark;
   &[data-tema='chiaro'] { color-scheme: light; }
@@ -83,7 +86,7 @@ html[data-colori='sakura'] {
 body {
   background: var(--bg);
   color: var(--ink);
-  font: 400 15px/1.45 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 400 .9375rem/1.45 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   margin: 0;
   height: 100%;
@@ -95,7 +98,7 @@ body {
 
 /* Elementi condivisi */
 .page { display: flex; flex-direction: column; gap: 28px; padding: 28px 22px 40px; max-width: 560px; margin: 0 auto; }
-.label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.label { font-size: 0.6875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 .num { font-variant-numeric: tabular-nums; }
 .section { display: flex; flex-direction: column; gap: 12px; }
 .list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; }

@@ -71,11 +71,11 @@ import { Categoria, PALETTE } from './models';
     </div>`,
   styles: [`
     .gestione{display:flex;flex-direction:column;gap:22px}
-    .hint{margin:0;color:var(--muted);font-size:13px}
+    .hint{margin:0;color:var(--muted);font-size:0.8125rem}
     .row{gap:4px}
     .nome{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:4px 6px;border-radius:6px}
     .nome:focus{background:var(--field)}
-    .ico{background:none;border:none;font:inherit;font-size:17px;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;flex:none}
+    .ico{background:none;border:none;font:inherit;font-size:1.0625rem;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;flex:none}
     .ico:hover:not(:disabled){background:var(--bg);color:var(--ink)}
     .ico:disabled{opacity:.25;cursor:default}
     .star.on{color:var(--c)}
@@ -88,7 +88,7 @@ import { Categoria, PALETTE } from './models';
     .nuova mat-form-field{flex:1}
     .archiviata{color:var(--muted)}
     .archiviata .dot{opacity:.5}
-    .link{background:none;border:none;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line);padding:0}
+    .link{background:none;border:none;color:var(--ink);font:inherit;font-size:0.8125rem;cursor:pointer;border-bottom:1px solid var(--line);padding:0}
     .vuoto{color:var(--muted)}
 
     /* ---------- Riordino ---------- */
@@ -96,7 +96,7 @@ import { Categoria, PALETTE } from './models';
     .voce:last-child{border-bottom:none}
     .voce .row{border-bottom:none}
     .voce .palette{border-bottom:none;border-top:1px solid var(--line)}
-    .maniglia{display:grid;place-items:center;flex:none;width:24px;height:32px;margin-left:-6px;font-size:16px;color:var(--muted);
+    .maniglia{display:grid;place-items:center;flex:none;width:24px;height:32px;margin-left:-6px;font-size:1rem;color:var(--muted);
               cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .maniglia:active{cursor:grabbing;color:var(--ink)}
     .voce.cdk-drag-preview{border:none;border-radius:12px;padding:0 16px;box-shadow:0 12px 28px -6px var(--ombra),0 0 0 1px var(--line)}

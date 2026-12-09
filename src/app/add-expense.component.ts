@@ -221,7 +221,7 @@ import { salvaComune } from './coppia';
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .blocco{display:flex;flex-direction:column;gap:10px}
     .blocco > .label{padding-left:4px}
-    .vuoto{margin:0;font-size:13px;color:var(--muted)}
+    .vuoto{margin:0;font-size:0.8125rem;color:var(--muted)}
 
     /* ---------- Importo ---------- */
     .importo{position:relative;overflow:hidden;isolation:isolate;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;
@@ -231,38 +231,38 @@ import { salvaComune } from './coppia';
     .bagliore{position:absolute;z-index:-1;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;
               background:var(--c);opacity:.16;filter:blur(40px);transition:background .45s}
     .campo{display:flex;align-items:baseline;gap:6px;cursor:text}
-    .eur{font-size:30px;font-weight:500;color:var(--muted)}
-    .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:54px;font-weight:650;
+    .eur{font-size:1.875rem;font-weight:500;color:var(--muted)}
+    .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:3.375rem;font-weight:650;
                  letter-spacing:-.04em;color:var(--ink);padding:0;line-height:1.1}
     .campo input::placeholder{color:var(--muted);opacity:.35}
-    .tot{color:var(--muted);font-size:13px}
+    .tot{color:var(--muted);font-size:0.8125rem}
     .rapidi{display:flex;gap:8px;flex-wrap:wrap}
-    .rapidi button{border:none;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    .rapidi button{border:none;border-radius:999px;padding:7px 13px;font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer;
                    color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent);
                    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 25%,var(--line));transition:transform .12s,background .2s}
     .rapidi button:active{transform:scale(.93)}
     .rapidi .azzera{color:var(--muted);padding:7px 11px}
-    .riepilogo{display:flex;align-items:center;font-size:12px;color:var(--muted);min-height:18px}
+    .riepilogo{display:flex;align-items:center;font-size:0.75rem;color:var(--muted);min-height:18px}
     .riepilogo .dot{margin-right:7px}
 
     /* ---------- Categorie ---------- */
     .griglia{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .chip{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:15px 14px;border:none;border-radius:18px;
           background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -12px var(--ombra);
-          font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;
+          font:inherit;font-size:0.875rem;color:var(--ink);text-align:left;cursor:pointer;
           transition:background .25s,box-shadow .25s,transform .12s}
     .chip:active{transform:scale(.97)}
     .pallino{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);
              box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent);transition:box-shadow .25s}
     .nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .spunta{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700;
+    .spunta{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:0.6875rem;font-weight:700;
             background:var(--c);color:#fff;opacity:0;transform:scale(.4);transition:opacity .2s,transform .3s cubic-bezier(.34,1.5,.5,1)}
     .chip.on{background:color-mix(in srgb,var(--c) 12%,var(--card));box-shadow:0 0 0 1.5px var(--c),0 8px 18px -12px var(--c);font-weight:600}
     .chip.on .spunta{opacity:1;transform:none}
 
-    .altre{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:4px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+    .altre{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:4px;font:inherit;font-size:0.875rem;color:var(--muted);cursor:pointer}
     .altre b{color:var(--ink);font-weight:500}
-    .freccia{transition:transform .2s;font-size:18px;line-height:1}
+    .freccia{transition:transform .2s;font-size:1.125rem;line-height:1}
     .freccia.su{transform:rotate(180deg)}
     .elenco{padding:0 16px}
     .opz{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 0;background:none;border:none;
@@ -275,7 +275,7 @@ import { salvaComune } from './coppia';
     /* ---------- Quando ---------- */
     .pillole{display:flex;gap:8px}
     .pill{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:1;padding:12px 10px;border:none;border-radius:16px;
-          background:var(--card);box-shadow:0 0 0 1px var(--line);font:inherit;font-size:14px;font-weight:550;color:var(--ink);
+          background:var(--card);box-shadow:0 0 0 1px var(--line);font:inherit;font-size:0.875rem;font-weight:550;color:var(--ink);
           cursor:pointer;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s}
     .pill.on{background:var(--accento);color:var(--su-accento);box-shadow:none}
     .calendario{flex:1.4}
@@ -290,7 +290,7 @@ import { salvaComune } from './coppia';
                 font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .rate-testa .testo{flex:1;display:flex;flex-direction:column;min-width:0}
     .rate-testa .testo > span{font-weight:550}
-    .rate-testa small{font-size:12px;color:var(--muted)}
+    .rate-testa small{font-size:0.75rem;color:var(--muted)}
     .rate-icona{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--track);transition:background .25s,color .25s}
     .rate-icona svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .attivo .rate-icona{background:var(--accento);color:var(--su-accento)}
@@ -305,33 +305,33 @@ import { salvaComune } from './coppia';
     .rate-corpo.solo{padding-top:14px}
     .numeri{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
     .numeri button{height:40px;border:none;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
-                   font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .12s}
+                   font:inherit;font-size:0.9375rem;font-weight:600;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .12s}
     .numeri button:active{transform:scale(.93)}
     .numeri button.on{background:var(--accento);color:var(--su-accento);box-shadow:none}
     .modo{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
     .modo .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:var(--card);
                  box-shadow:0 1px 6px -1px var(--ombra),0 0 0 1px var(--line);transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
     .modo .thumb.destra{transform:translateX(100%)}
-    .modo button{position:relative;z-index:1;border:none;background:none;padding:9px 4px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;
+    .modo button{position:relative;z-index:1;border:none;background:none;padding:9px 4px;font:inherit;font-size:0.8125rem;font-weight:600;color:var(--muted);cursor:pointer;
                  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .modo button.on{color:var(--ink)}
     .anteprima{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin-top:6px;padding:12px 14px;border-radius:14px;
                background:color-mix(in srgb,var(--pos) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pos) 22%,var(--line))}
     .anteprima b{font-weight:650}
-    .anteprima > span{font-size:12px;color:var(--muted)}
+    .anteprima > span{font-size:0.75rem;color:var(--muted)}
     .anteprima span b{color:var(--ink)}
     .mesi{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-    .mesi span{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-transform:capitalize}
+    .mesi span{font-size:0.7188rem;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-transform:capitalize}
 
     /* ---------- Nota ---------- */
     .nota{display:flex;align-items:center;gap:10px;padding:4px 16px;color:var(--muted);cursor:text}
-    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:12px 0}
+    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:12px 0}
     .nota input::placeholder{color:var(--muted)}
     .nota:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
 
     /* ---------- Invio ---------- */
     .invia{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;margin-top:4px;border:none;border-radius:20px;
-           background:var(--accento);color:var(--su-accento);font:inherit;font-size:16px;font-weight:650;letter-spacing:-.01em;cursor:pointer;
+           background:var(--accento);color:var(--su-accento);font:inherit;font-size:1rem;font-weight:650;letter-spacing:-.01em;cursor:pointer;
            box-shadow:var(--accento-ombra);transition:background .35s,opacity .25s,transform .12s}
     .invia:active:not(:disabled){transform:scale(.98)}
     .invia:disabled{opacity:.3;cursor:default;box-shadow:none}

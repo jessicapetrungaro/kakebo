@@ -237,17 +237,17 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
     .nav{display:flex;align-items:center;justify-content:space-between;margin:0 -4px 0}
-    .mese{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
+    .mese{display:inline-flex;align-items:center;gap:7px;font-size:1rem;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
     .segno-mese{font-size:20px;flex:none}
     .freccia{display:grid;place-items:center;width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
              background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:transform .12s,opacity .2s}
     .freccia svg{width:16px;height:16px;stroke-width:2.2}
     .freccia:active:not(:disabled){transform:scale(.9)}
     .freccia:disabled{opacity:.25;cursor:default}
-    .torna{align-self:flex-start;margin:-4px 0 4px;border:none;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;font-weight:550;
+    .torna{align-self:flex-start;margin:-4px 0 4px;border:none;border-radius:999px;padding:5px 11px;font:inherit;font-size:0.75rem;font-weight:550;
            cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent)}
-    .big{font-size:32px;font-weight:650;letter-spacing:-.04em;line-height:1.05}
-    .di{margin-left:6px;font-size:15px;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
+    .big{font-size:2rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
+    .di{margin-left:6px;font-size:0.9375rem;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
     .meter{height:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin-top:4px}
     /* Come nella Home: verde sotto l'80% del budget, arancione dall'80%, rossa dal 90% */
     .meter > div{height:100%;border-radius:inherit;background:var(--pos);transition:width .8s cubic-bezier(.2,.8,.3,1),background .45s}
@@ -259,15 +259,15 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .bilancio.aperta{box-shadow:inset 0 0 0 1.5px var(--ink)}
     .bilancio .col{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:0 6px}
     .bilancio .col + .col{border-left:1px solid var(--line)}
-    .bilancio .t{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+    .bilancio .t{display:flex;align-items:center;gap:4px;font-size:0.75rem;color:var(--muted)}
     .bilancio .t svg{width:14px;height:14px;flex:none;stroke-width:2.2}
-    .bilancio .v{font-size:14px;font-weight:650;white-space:nowrap}
+    .bilancio .v{font-size:0.875rem;font-weight:650;white-space:nowrap}
     .bilancio .pos{color:var(--pos)}
     .matita{position:absolute;right:5px;top:5px;width:11px;height:11px;color:var(--muted)}
     /* Stesso stile di "Aggiungi spesa" nella Home */
     .bilancio.invito{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0;border-radius:18px;
                      border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);box-shadow:none;
-                     background:color-mix(in srgb,var(--accento) 24%,transparent);font-size:15px;font-weight:600;letter-spacing:-.01em;
+                     background:color-mix(in srgb,var(--accento) 24%,transparent);font-size:0.9375rem;font-weight:600;letter-spacing:-.01em;
                      transition:transform .12s,border-color .2s,background .2s}
     .bilancio.invito:hover,.bilancio.invito:active,.bilancio.invito.aperta{border-color:color-mix(in srgb,var(--accento) 90%,transparent);
                      background:color-mix(in srgb,var(--accento) 30%,transparent)}
@@ -286,7 +286,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
 
     /* ---------- Spese ---------- */
     .spese{padding-top:2px}
-    .giornata{display:flex;justify-content:space-between;padding:10px 0 4px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+    .giornata{display:flex;justify-content:space-between;padding:10px 0 4px;font-size:0.75rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
     .riga-spesa{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
     .giornata + .riga-spesa{border-top:none}
     .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:8px 0;border:none;
@@ -302,7 +302,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .testo{display:flex;flex-direction:column;min-width:0}
     .titolo{flex:0 1 auto;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .testo .cat{flex:0 2 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .testo small{color:var(--muted);font-size:12px;line-height:1.3}
+    .testo small{color:var(--muted);font-size:0.75rem;line-height:1.3}
     .modifica{margin:0 -8px 12px;padding:14px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
               display:flex;flex-direction:column;gap:14px;animation:fade .25s ease-out}
     .campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -310,42 +310,42 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .campi .largo{grid-column:1/-1}
     .campi .largo{display:flex;flex-direction:column;gap:5px}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
-    .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:none;border-radius:999px;font:inherit;font-size:13px;color:var(--ink);
+    .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;color:var(--ink);
           background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
     .chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
     .chip.scelto{background:color-mix(in srgb,var(--c) 22%,var(--card));box-shadow:inset 0 0 0 1.5px var(--c)}
-    .campi input,.campi select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
+    .campi input,.campi select{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
                                box-shadow:0 0 0 1px var(--line);min-width:0;width:100%;box-sizing:border-box;transition:box-shadow .2s}
     .campi input:focus,.campi select:focus{outline:none;box-shadow:0 0 0 1.5px var(--ink)}
     .azioni{display:flex;align-items:center;gap:8px}
     .spazio{flex:1}
-    .azioni button{border:none;border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:transform .12s,opacity .2s}
+    .azioni button{border:none;border-radius:999px;padding:9px 14px;font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer;transition:transform .12s,opacity .2s}
     .azioni button:active:not(:disabled){transform:scale(.95)}
     .elimina{display:flex;align-items:center;gap:6px;color:var(--neg);background:color-mix(in srgb,var(--neg) 10%,transparent)}
     .elimina svg{width:15px;height:15px}
     .annulla{color:var(--muted);background:none}
-    .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;flex:none;white-space:nowrap;
+    .rata{font-style:normal;font-weight:600;font-size:0.6563rem;padding:1px 6px;border-radius:999px;flex:none;white-space:nowrap;
           color:var(--ink);background:var(--track)}
     .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
     .salva:disabled{opacity:.3;cursor:default}
     /* Giorni compattati: una riga per giorno, si apre toccandola */
     .compatti{padding:2px 16px}
-    .tutto{align-self:center;padding:8px 16px;border:none;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    .tutto{align-self:center;padding:8px 16px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer;
            color:var(--ink);background:var(--track);-webkit-tap-highlight-color:transparent}
     .tutto:active{opacity:.6}
     .giorno{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;border:none;border-top:1px solid var(--line);background:none;
-            font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+            font:inherit;font-size:0.875rem;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .giorno:first-child{border-top:none}
     .giorno:active{opacity:.6}
     .quando{font-weight:600;white-space:nowrap}
     .pallini{display:flex;flex:1;gap:3px;min-width:0;overflow:hidden}
     .pallini i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
-    .giorno small{color:var(--muted);font-size:12px;white-space:nowrap}
+    .giorno small{color:var(--muted);font-size:0.75rem;white-space:nowrap}
     .giorno svg{flex:none;width:14px;height:14px;color:var(--muted);stroke-width:2.2;transition:transform .2s}
     .giorno.aperto svg{transform:rotate(90deg)}
     .dentro{padding-left:4px;animation:fade .25s ease-out}
     .dentro > .riga-spesa:first-child{border-top:none}
-    .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:14px;color:var(--muted);text-align:center}
+    .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:0.875rem;color:var(--muted);text-align:center}
     .segno-vuoto{font-size:40px;opacity:.35}
 
     /* ---------- Entrate e budget del mese ---------- */
@@ -355,15 +355,15 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .voce{cursor:text}
     .voce:first-child{border-top:none}
     .voce .testo,.risultato .testo{flex:1}
-    .segno{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:700;line-height:1;
+    .segno{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;font-size:0.875rem;font-weight:700;line-height:1;
            color:var(--c,var(--ink));background:color-mix(in srgb,var(--c,var(--ink)) 13%,transparent)}
     .risultato{border-top:1.5px dashed var(--line)}
     .risultato .segno{color:var(--on-ink);background:var(--ink)}
-    .risultato b{font-size:17px;font-weight:700;letter-spacing:-.02em}
+    .risultato b{font-size:1.0625rem;font-weight:700;letter-spacing:-.02em}
     .euro{display:flex;align-items:center;gap:6px;flex:none;padding:8px 12px;border-radius:12px;background:var(--card);
           box-shadow:0 0 0 1px var(--line);color:var(--muted);transition:box-shadow .2s}
     .euro:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
-    .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:right;padding:0}
+    .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;font-weight:600;color:var(--ink);text-align:right;padding:0}
     .euro input::placeholder{color:var(--muted)}
 
     @media (prefers-reduced-motion:reduce){.eroe,.bilancio,.meter > div,.barra > div{transition:none}.modifica,.dentro{animation:none}.giorno svg{transition:none}}

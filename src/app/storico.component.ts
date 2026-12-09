@@ -135,19 +135,19 @@ interface RigaMese {
     .eroe{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:8px;
           background:var(--card);
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
-    .big{font-size:46px;font-weight:650;letter-spacing:-.04em;line-height:1.05}
-    .sub{font-size:13px;color:var(--muted)}
+    .big{font-size:2.875rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
+    .sub{font-size:0.8125rem;color:var(--muted)}
     .tessere{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
     .tessera{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;min-width:0;
              background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
     .t{display:flex;flex-direction:column;gap:1px;min-width:0}
-    .t b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .t b{font-size:0.9375rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .badge{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%}
     .badge svg{width:16px;height:16px;stroke-width:2.2}
     .badge.su{color:var(--pos);background:color-mix(in srgb,var(--pos) 14%,transparent)}
     .badge.giu{color:var(--neg);background:color-mix(in srgb,var(--neg) 14%,transparent)}
 
-    .future{display:flex;align-items:center;gap:8px;margin-top:2px;padding:10px 12px;border-radius:14px;font-size:13px;color:var(--muted);
+    .future{display:flex;align-items:center;gap:8px;margin-top:2px;padding:10px 12px;border-radius:14px;font-size:0.8125rem;color:var(--muted);
             background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
     .future svg{width:17px;height:17px;flex:none}
     .future b{color:var(--ink);font-weight:650}
@@ -159,9 +159,9 @@ interface RigaMese {
            font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .top{display:flex;align-items:center;gap:10px}
     .nome{flex:1;min-width:0;font-weight:650;text-transform:capitalize;display:flex;align-items:center;gap:8px}
-    .ora{font-size:10px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;
+    .ora{font-size:0.625rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;
          color:var(--muted);background:var(--track)}
-    .saldo{font-size:13px;font-weight:650;padding:4px 10px;border-radius:999px;white-space:nowrap;
+    .saldo{font-size:0.8125rem;font-weight:650;padding:4px 10px;border-radius:999px;white-space:nowrap;
            color:var(--pos);background:color-mix(in srgb,var(--pos) 12%,transparent)}
     .saldo.meno{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
     .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s}
@@ -169,26 +169,26 @@ interface RigaMese {
     .meter{height:6px;border-radius:999px;background:var(--track);overflow:hidden}
     .meter > div{height:100%;border-radius:inherit;background:var(--ink);transition:width .8s cubic-bezier(.2,.8,.3,1)}
     .meter.oltre > div{background:var(--neg)}
-    .dett{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+    .dett{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)}
     .dett b{color:var(--ink);font-weight:600}
 
     .espanso{margin:0 12px 12px;padding:6px 12px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
-             font-size:13px;animation:fade .3s ease-out}
+             font-size:0.8125rem;animation:fade .3s ease-out}
     .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;color:var(--muted)}
     .r .num{color:var(--ink);font-weight:550}
     .r.cat{color:var(--ink)}
     .obiettivo{display:flex;align-items:center;gap:8px}
-    .stato{font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
+    .stato{font-size:0.6875rem;font-weight:650;padding:2px 8px;border-radius:999px;color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
     .stato.ok{color:var(--pos);background:color-mix(in srgb,var(--pos) 12%,transparent)}
     .segmenti{display:flex;gap:2px;height:6px;margin:8px 0 4px}
     .segmenti span{flex-basis:0;min-width:4px;border-radius:999px}
     .n{display:flex;align-items:center;gap:10px;min-width:0}
     .pallino{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}
     .modifica{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;padding:11px;border:none;border-radius:14px;
-              font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--on-ink);background:var(--ink);transition:transform .12s}
+              font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer;color:var(--on-ink);background:var(--ink);transition:transform .12s}
     .modifica:active{transform:scale(.98)}
     .modifica svg{width:16px;height:16px}
-    .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:14px;color:var(--muted);text-align:center}
+    .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:0.875rem;color:var(--muted);text-align:center}
     .segno-vuoto{font-size:40px;opacity:.35}
 
     @media (prefers-reduced-motion:reduce){.chev,.meter > div{transition:none}.espanso{animation:none}}

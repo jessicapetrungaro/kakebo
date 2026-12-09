@@ -245,7 +245,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
       @if (admin()) { <app-prove /> }
     </div>`,
   styles: [`
-    h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.03em}
+    h1{margin:0;font-size:1.875rem;font-weight:650;letter-spacing:-.03em}
     .page{gap:24px}
     .gruppo{display:flex;flex-direction:column;gap:8px}
     .gruppo > .label{padding-left:4px}
@@ -255,7 +255,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .riga:first-child{border-top:none}
     .testo{display:flex;flex-direction:column;gap:2px;min-width:0}
     .testo b{font-weight:550}
-    .testo small{font-size:12px;color:var(--muted)}
+    .testo small{font-size:0.75rem;color:var(--muted)}
     .testo small.evidenza{color:var(--pos)}
     .azione{cursor:pointer;transition:background .15s}
     .azione:hover:not(:disabled),.azione:active:not(:disabled){background:color-mix(in srgb,var(--ink) 4%,transparent)}
@@ -267,7 +267,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .interruttore.on::after{transform:translateX(16px)}
     .azione:disabled .interruttore{opacity:.4}
     @media (prefers-reduced-motion:reduce){.interruttore,.interruttore::after{transition:none}}
-    .chevron{color:var(--muted);font-size:18px;line-height:1}
+    .chevron{color:var(--muted);font-size:1.125rem;line-height:1}
     .chevron.ruota{transition:transform .25s}
     .chevron.ruota.aperto{transform:rotate(90deg)}
     .gestione-categorie{padding:4px 16px 18px;border-top:1px solid var(--line);animation:fade .25s ease-out}
@@ -281,7 +281,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .valore-campo{display:flex;align-items:center;gap:6px;flex:none;width:44%;min-width:0;padding:8px 10px 8px 12px;border-radius:12px;
                   background:var(--field);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
     .valore-campo:focus-within{box-shadow:inset 0 0 0 1.5px var(--accento)}
-    .valore-campo input{flex:1;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:0}
+    .valore-campo input{flex:1;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:0}
     .valore-campo input::placeholder{color:var(--muted)}
     .matita{flex:none;width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .valore-campo:focus-within .matita{stroke:var(--accento)}
@@ -289,7 +289,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .segmentato{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:12px;background:var(--track)}
     .segmentato .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:9px;background:var(--accento);
                        box-shadow:var(--accento-ombra);transition:transform .4s cubic-bezier(.34,1.3,.5,1)}
-    .segmentato button{position:relative;z-index:1;border:none;background:none;font:inherit;font-size:13px;font-weight:550;
+    .segmentato button{position:relative;z-index:1;border:none;background:none;font:inherit;font-size:0.8125rem;font-weight:550;
                        color:var(--muted);padding:8px 0;cursor:pointer;transition:color .25s}
     .segmentato button.on{color:var(--su-accento)}
 
@@ -306,12 +306,12 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               background:color-mix(in srgb,var(--ink) 3%,var(--card))}
     .pannello.rosso{background:color-mix(in srgb,var(--neg) 8%,var(--card))}
     .pannello.rosso > b{color:var(--neg)}
-    .pannello p{margin:0;font-size:13px;line-height:1.5}
+    .pannello p{margin:0;font-size:0.8125rem;line-height:1.5}
     .pannello label{display:flex;flex-direction:column;gap:6px}
-    .pannello input{font:inherit;font-size:16px;letter-spacing:.08em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+    .pannello input{font:inherit;font-size:1rem;letter-spacing:.08em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
     .pannello input:focus{outline:none;border-color:var(--neg)}
     .azioni{display:flex;justify-content:flex-end;align-items:center;gap:16px}
-    .secondario{background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+    .secondario{background:none;border:none;padding:0;font:inherit;font-size:0.8125rem;color:var(--muted);cursor:pointer}
     .primario{border:none;border-radius:10px;padding:10px 16px;background:var(--ink);color:var(--on-ink);font:inherit;font-weight:600;cursor:pointer}
     .primario.rosso{background:var(--neg);color:#fff}
     .primario:disabled{opacity:.35;cursor:default}

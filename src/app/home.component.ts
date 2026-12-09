@@ -114,7 +114,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
           min-height:calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
     .firma{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted)}
     .firma app-marchio{font-size:16px}
-    .firma span{font-family:'Zen Kurenaido',cursive;font-size:15px;line-height:1.2}
+    .firma span{font-family:'Zen Kurenaido',cursive;font-size:0.9375rem;line-height:1.2}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .neg{color:var(--neg)}
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -128,21 +128,21 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     /* Durante la schermata di avvio la filigrana resta spenta: si disegna quando la Home diventa visibile */
     :host-context(html.in-avvio) .filigrana{display:none}
     .intesta{display:flex;flex-direction:column;gap:2px;min-width:0}
-    .saluto{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .data{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
+    .saluto{font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .data{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.75rem;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
 
     .corpo{flex:1;display:flex;flex-direction:column;gap:16px}
     /* Budget residuo: cifra grande, al posto del saluto */
     .oggi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-block:auto;color:var(--ink)}
     /* Cifra grande: riempie la card, un po' più piccola sui telefoni stretti */
     .oggi h1{margin:0;font-size:clamp(44px,14vw,56px);font-weight:700;letter-spacing:-.04em;line-height:1.05}
-    .oggi h1 small{font-size:20px;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
-    .riga-oggi{font-size:14px;color:var(--muted)}
-    .speso-oggi{font-size:14px;color:var(--muted)}
+    .oggi h1 small{font-size:1.25rem;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
+    .riga-oggi{font-size:0.875rem;color:var(--muted)}
+    .speso-oggi{font-size:0.875rem;color:var(--muted)}
     .speso-oggi b{font-weight:700;color:var(--pos)}
     .speso-oggi.oltre b{color:var(--neg)}
     .oggi.sforato .riga-oggi,.oggi.sforato h1{color:var(--neg)}
-    .oggi.senza-entrate h1{font-size:30px}
+    .oggi.senza-entrate h1{font-size:1.875rem}
     /* Senza entrate l'invito è un bottone che apre il Mese */
     button.oggi{padding:0;border:none;background:none;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .oggi.senza-entrate .riga-oggi::after{content:' →'}
@@ -154,7 +154,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
                  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .12s}
     .disponibile:active{transform:scale(.985)}
     .disp-riga{display:flex;align-items:center;gap:10px}
-    .disp-etichetta{flex:1;font-size:13px;color:var(--muted);min-width:0}
+    .disp-etichetta{flex:1;font-size:0.8125rem;color:var(--muted);min-width:0}
     .disp-etichetta.avviso{color:var(--neg)}
     .disponibile .chev{flex:none;width:16px;height:16px;margin-right:-4px;color:var(--muted);stroke-width:2.2}
     .barra{display:block;height:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
@@ -162,20 +162,20 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     /* Barra verde sotto l'80% del budget, arancione dall'80%, rossa dal 90% */
     .barra.attenzione > span{background:var(--avviso)}
     .barra.oltre > span{background:var(--neg)}
-    .disp-nota{font-size:12px;color:var(--muted)}
+    .disp-nota{font-size:0.75rem;color:var(--muted)}
 
     .chiedi-nome{display:flex;gap:8px;padding:5px;border-radius:16px;background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
     .chiedi-nome:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
-    .chiedi-nome input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:8px 10px}
+    .chiedi-nome input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--ink);font:inherit;font-size:1rem;padding:8px 10px}
     .chiedi-nome input::placeholder{color:var(--muted)}
-    .chiedi-nome button{border:none;border-radius:12px;background:var(--accento);color:var(--su-accento);font:inherit;font-weight:600;font-size:13px;padding:0 16px;cursor:pointer}
+    .chiedi-nome button{border:none;border-radius:12px;background:var(--accento);color:var(--su-accento);font:inherit;font-weight:600;font-size:0.8125rem;padding:0 16px;cursor:pointer}
 
     /* ---------- AGGIUNGI ---------- */
     /* Riquadro tratteggiato con una velatura tenue del colore del tema; testo nell'inchiostro, leggibile con ogni tema */
     .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
               border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
               background:color-mix(in srgb,var(--accento) 24%,transparent);
-              color:var(--ink);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;
+              color:var(--ink);font:inherit;font-size:0.9375rem;font-weight:600;letter-spacing:-.01em;
               transition:transform .12s,border-color .2s,background .2s;-webkit-tap-highlight-color:transparent}
     .aggiungi:hover,.aggiungi:active{border-color:color-mix(in srgb,var(--accento) 90%,transparent);
                                      background:color-mix(in srgb,var(--accento) 30%,transparent)}
@@ -193,11 +193,11 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
                background:color-mix(in srgb,var(--c) 14%,transparent)}
     .ins-icona svg{width:19px;height:19px}
     .ins-testo{flex:1;display:flex;flex-direction:column;min-width:0}
-    .ins-testo small{font-size:11px;color:var(--muted)}
-    .ins-nuove{margin-left:7px;font-weight:700;font-size:10px;padding:0 6px;border-radius:999px;color:var(--su-accento);background:var(--accento)}
+    .ins-testo small{font-size:0.6875rem;color:var(--muted)}
+    .ins-nuove{margin-left:7px;font-weight:700;font-size:0.625rem;padding:0 6px;border-radius:999px;color:var(--su-accento);background:var(--accento)}
     .ins-testo span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .ins-cifra{flex:none;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--c)}
-    .ins-cifra.ok{font-size:16px}
+    .ins-cifra{flex:none;font-size:1.0625rem;font-weight:700;letter-spacing:-.02em;color:var(--c)}
+    .ins-cifra.ok{font-size:1rem}
     .insieme .chev{flex:none;width:16px;height:16px;color:var(--muted);stroke-width:2.2}
 
     @media (prefers-reduced-motion:reduce){

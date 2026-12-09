@@ -36,19 +36,19 @@ export interface DatiSalda { saldo: number; altro: string; }
     </div>`,
   styles: [`
     :host{display:flex;flex-direction:column;gap:12px;padding:22px 18px 14px;color:var(--ink);background:var(--card)}
-    h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
-    p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.4}
+    h2{margin:0;font-size:1.125rem;font-weight:650;letter-spacing:-.01em}
+    p{margin:0;font-size:0.8438rem;color:var(--muted);line-height:1.4}
     .campo{display:flex;align-items:center;gap:8px;margin-top:4px;padding:10px 14px;border-radius:16px;
            background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
     .campo:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
-    .euro{font-size:22px;font-weight:600;color:var(--muted)}
-    input{flex:1;min-width:0;border:none;outline:none;background:none;font:inherit;font-size:26px;font-weight:650;color:var(--ink);padding:0}
-    .tutto{flex:none;border:none;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);
+    .euro{font-size:1.375rem;font-weight:600;color:var(--muted)}
+    input{flex:1;min-width:0;border:none;outline:none;background:none;font:inherit;font-size:1.625rem;font-weight:650;color:var(--ink);padding:0}
+    .tutto{flex:none;border:none;border-radius:999px;padding:6px 11px;font:inherit;font-size:0.7813rem;font-weight:600;color:var(--ink);
            background:var(--track);cursor:pointer}
-    .esito{font-size:12.5px;padding:0 4px}
+    .esito{font-size:0.7813rem;padding:0 4px}
     .errore{color:var(--neg)}
     .azioni{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-    .azioni button{border:none;border-radius:999px;padding:10px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+    .azioni button{border:none;border-radius:999px;padding:10px 16px;font:inherit;font-size:0.875rem;font-weight:600;cursor:pointer}
     .annulla{color:var(--muted);background:none}
     .salda{color:var(--su-accento);background:var(--accento);padding:10px 22px !important}
     .salda:disabled{opacity:.3;cursor:default}

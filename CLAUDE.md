@@ -70,6 +70,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 
 - Nomi di variabili, funzioni e commenti in italiano.
 - Prettier: `printWidth` 100, apici singoli, indentazione 2 spazi.
+- Grandezze del testo in `rem` (mai `px`), così si regolano tutte insieme da `html { font-size }` in `styles.scss`. Fanno eccezione le misure del logo (`app-marchio`, `.filigrana`, `.segno-*`), che restano in `px`.
 - Colori sempre da variabili CSS (`--ink`, `--muted`, `--card`, `--accento`, `--pos`, `--neg`…). Le categorie usano `var(--cat-0..7)`, che cambiano col tema: solo per pallini e barre, mai per il testo.
 - Tema chiaro/scuro con `color-scheme` + `light-dark()`; temi colore (indaco, shu, matcha, ebicha, seiji, sakura) via `data-colori` su `<html>`.
 - Rispetta `prefers-reduced-motion` nelle animazioni e le safe area di iPhone (`env(safe-area-inset-*)`).

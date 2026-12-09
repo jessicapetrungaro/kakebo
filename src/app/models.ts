@@ -7,11 +7,11 @@ export interface Categoria {
   archiviata?: boolean;   // nascosta, ma conservata perché ha spese registrate
 }
 
-// Colori delle categorie: otto "posti" i cui colori reali dipendono dal tema scelto
-// (--cat-0 … --cat-7 in styles.scss, set validati anche per daltonici). Così cambiando tema
-// le categorie cambiano colore senza toccare il database. Ordine fisso: le nuove categorie
+// Colori delle categorie: dodici "posti" (--cat-0 … --cat-11 in styles.scss), ognuno con un colore
+// per il tema chiaro e uno per lo scuro (validati anche per daltonici). Il database salva solo il posto,
+// così i colori si possono ritoccare senza toccare i dati. Ordine fisso: le nuove categorie
 // prendono il primo posto libero. Da usare per pallini e barre, mai per il testo.
-export const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--cat-${i})`);
+export const PALETTE = Array.from({ length: 12 }, (_, i) => `var(--cat-${i})`);
 
 /** Palette esadecimale della versione 1.3 → posto della palette a temi. */
 const PALETTE_V3: Record<string, string> = {

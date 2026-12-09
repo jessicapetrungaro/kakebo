@@ -45,42 +45,44 @@ html {
   --accento-ombra: 0 12px 26px -12px color-mix(in srgb, var(--accento) 55%, transparent);
 }
 
-// Temi di colore (Impostazioni → Aspetto). Indaco è il predefinito.
-// --aurora-*: bagliori della Home. --cat-*: colori delle categorie, set validati (anche per daltonici).
-@mixin categorie($c...) { @for $i from 1 through length($c) { --cat-#{$i - 1}: #{nth($c, $i)}; } }
+// Colori delle categorie: 12 posti, uguali per tutti i temi, ognuno una coppia chiaro/scuro.
+// Ordine scelto perché due posti vicini restino distinguibili anche per i daltonici (validato).
+:root {
+  --cat-0: light-dark(#4f8f3a, #6fa852);  --cat-1: light-dark(#5a5fb8, #8a8ee0);
+  --cat-2: light-dark(#2e9478, #4fae8e);  --cat-3: light-dark(#8a6cc4, #a68ce0);
+  --cat-4: light-dark(#d8693a, #e07e4e);  --cat-5: light-dark(#0f8aa6, #2ea9c2);
+  --cat-6: light-dark(#8a8a2a, #9c9c38);  --cat-7: light-dark(#b4508f, #d27ab0);
+  --cat-8: light-dark(#c08a12, #c49428);  --cat-9: light-dark(#d06a8c, #dc7496);
+  --cat-10: light-dark(#3a72c4, #6a9ae0); --cat-11: light-dark(#b04a3a, #d8705c);
+}
 
+// Temi di colore (Impostazioni → Aspetto). Indaco è il predefinito. --aurora-*: bagliori della Home.
 :root, html[data-colori='indaco'] {
   --accento: light-dark(#2b4c7e, #4a6fa8);
   --aurora-1: #2b4c7e; --aurora-2: #0b8aa3; --aurora-3: #d9708c;
-  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #d9708c, #c99410, #3f8a3a, #3f7cc0, #b5523b);
 }
 html[data-colori='shu'] {
   --accento: #c4502b;
   --neg: light-dark(#a3304c, #e2708a);   // il rosso dei negativi non deve confondersi col vermiglio
   --aurora-1: #c4502b; --aurora-2: #c99410; --aurora-3: #d9708c;
-  @include categorie(#0b8aa3, #c99410, #8a6cc0, #3f8a3a, #d9708c, #3f7cc0, #e0703a, #a8559e);
 }
 html[data-colori='matcha'] {
   --accento: #5b7a2b;
   --pos: light-dark(#2c7a66, #6cc0a8);   // il verde dei positivi non deve confondersi col matcha
   --aurora-1: #5b7a2b; --aurora-2: #c99410; --aurora-3: #0b8aa3;
-  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #d9708c, #c99410, #3f8a3a, #3f7cc0, #b5523b);
 }
 html[data-colori='ebicha'] {
   --accento: light-dark(#7c3a46, #a04f5c);
   --aurora-1: #7c3a46; --aurora-2: #e0703a; --aurora-3: #c99410;
-  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #c99410, #d9708c, #3f8a3a, #3f7cc0, #b5523b);
 }
 html[data-colori='seiji'] {
   --accento: #2f7a72;
   --aurora-1: #2f7a72; --aurora-2: #3f8a3a; --aurora-3: #d9708c;
-  @include categorie(#3f7cc0, #e0703a, #8a6cc0, #d9708c, #3f8a3a, #c99410, #b5523b, #0b8aa3);
 }
 html[data-colori='sakura'] {
   --accento: light-dark(#f2b6c6, #e9a3b6);
   --su-accento: light-dark(#5c2235, #3a1420);   // rosa chiaro: testo prugna scuro invece del bianco
   --aurora-1: #f2a7bb; --aurora-2: #d9708c; --aurora-3: #8a6cc0;
-  @include categorie(#0b8aa3, #e0703a, #8a6cc0, #c99410, #d9708c, #3f8a3a, #3f7cc0, #b5523b);
 }
 
 body {

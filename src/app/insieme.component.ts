@@ -338,7 +338,7 @@ type Voce = VoceInsieme;
     .totali{display:flex;justify-content:space-between;padding:0 4px;font-size:12.5px;color:var(--muted)}
     .totali b{color:var(--ink);font-weight:650}
     .lista{padding:0 6px 0 16px}
-    .voce{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+    .voce{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
     .voce:first-child,.giornata + .voce{border-top:none}
     /* Giorni come nel Mese: intestazione del giorno, righe compatte da aprire, "Mostra tutto il mese" */
     .giornata{display:flex;justify-content:space-between;padding:10px 10px 2px 0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
@@ -363,8 +363,11 @@ type Voce = VoceInsieme;
     .pallino{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
     .icona-rimb{flex:none;width:10px;text-align:center;font-style:normal;color:var(--muted)}
     .icona-acq{flex:none;width:16px;height:16px;margin:0 -3px;color:var(--muted)}
-    .titolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
-    .importi{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+    /* Righe basse come nel Mese: titolo e "pagato da" su una riga, "tua metà" accanto al totale */
+    .voce .testo{flex-direction:row;align-items:baseline;gap:6px}
+    .voce .testo small{flex:none;white-space:nowrap}
+    .titolo{flex:0 1 auto;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+    .importi{display:flex;flex-direction:row-reverse;align-items:baseline;gap:6px;flex:none;white-space:nowrap}
     .importi b{font-weight:650}
     .importi small{font-size:11.5px;color:var(--muted)}
     .rimborso .titolo{color:var(--muted)}

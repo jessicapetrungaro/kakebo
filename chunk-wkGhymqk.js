@@ -1,0 +1,1 @@
+import{C as vI,T as yx,a as Hs,c as QE,g as mx,l as RI,m as gx,r as Ex,u as _x}from"./chunk-CrzJ1qB7.js";export{gx as accediConGoogle,RI as app,Hs as auth,mx as completaRedirect,yx as eliminaUtente,Ex as esci,vI as firestore,QE as onAuthStateChanged,_x as preparaEliminazione};

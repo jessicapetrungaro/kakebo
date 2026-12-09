@@ -21,9 +21,10 @@ export interface InfoVoce {
 
 /**
  * Raggruppa per giorno voci già ordinate dalla più recente (l'ordine dentro il giorno resta
- * quello ricevuto). Etichetta "Oggi", "Ieri" o la data breve.
+ * quello ricevuto). Etichetta "Oggi", "Ieri" o la data scritta da `formato` (di base la data breve).
  */
-export function raggruppaPerGiorno<T>(voci: T[], oggi: string, info: (v: T) => InfoVoce): Giorno<T>[] {
+export function raggruppaPerGiorno<T>(voci: T[], oggi: string, info: (v: T) => InfoVoce,
+                                      formato: (data: string) => string = dataBreve): Giorno<T>[] {
   const ieri = new Date(oggi + 'T12:00');
   ieri.setDate(ieri.getDate() - 1);
   const chiaveIeri = ieri.toLocaleDateString('sv-SE');
@@ -32,7 +33,7 @@ export function raggruppaPerGiorno<T>(voci: T[], oggi: string, info: (v: T) => I
     const { data, importo, categoria } = info(v);
     let g = gruppi[gruppi.length - 1];
     if (g?.data !== data) {
-      const etichetta = data === oggi ? 'Oggi' : data === chiaveIeri ? 'Ieri' : dataBreve(data);
+      const etichetta = data === oggi ? 'Oggi' : data === chiaveIeri ? 'Ieri' : formato(data);
       g = { data, etichetta, totale: 0, voci: [], categorie: [] };
       gruppi.push(g);
     }
@@ -42,6 +43,9 @@ export function raggruppaPerGiorno<T>(voci: T[], oggi: string, info: (v: T) => I
   }
   return gruppi;
 }
+
+/** Data come giorno/mese a due cifre: "2026-12-07" → "07/12". */
+export const dataNumerica = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
 
 /**
  * Come mostrare i giorni: in evidenza oggi o, se oggi non c'è niente, ieri; gli altri giorni

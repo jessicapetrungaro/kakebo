@@ -6,10 +6,10 @@ import { eliminaConRate } from './elimina-rata.component';
 import { chiediSaldo } from './salda.component';
 import { saldiDelMese, speseDelMese, statoInsieme } from './dati';
 import { Condivisa, Saldo, Spesa, aggiungiMesi, nomeMese, quotaMia } from './models';
-import { Giorno, raggruppaPerGiorno, vistaGiorni } from './giorni';
+import { Giorno, dataNumerica, raggruppaPerGiorno, vistaGiorni } from './giorni';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
-import { nomePartner, salvaNomePartner } from './utente';
+import { modalita, nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { evidenziate } from './novita-insieme';
@@ -36,6 +36,8 @@ type Voce = VoceInsieme;
       <!-- SALDO: chi deve quanto, da tutte le spese in comune non ancora saldate -->
       <section class="card eroe fade" [style.--c]="saldo() > 0 ? 'var(--pos)' : saldo() < 0 ? 'var(--neg)' : 'var(--accento)'">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <!-- In Solo Insieme questa è la prima pagina: marchio in filigrana come nella Home -->
+        @if (soloInsieme()) { <app-marchio class="filigrana" animato aria-hidden="true" /> }
         <div class="testa-saldo">
           <span class="label">Saldo con {{ altro() }}</span>
           @if (saldo() !== 0) {
@@ -123,7 +125,7 @@ type Voce = VoceInsieme;
           <button type="button" class="freccia" aria-label="Mese precedente" (click)="vai(-1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
           </button>
-          <span class="mese">{{ nomeMese(mese()) }}</span>
+          <span class="mese">@if (soloInsieme()) { <app-marchio class="segno-mese" animato aria-hidden="true" /> }{{ nomeMese(mese()) }}</span>
           <button type="button" class="freccia" aria-label="Mese successivo" [disabled]="mese() >= periodo.meseCorrente()" (click)="vai(1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
           </button>
@@ -291,6 +293,9 @@ type Voce = VoceInsieme;
     .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
     .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin:0 -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
+    /* Marchio in filigrana (Solo Insieme), come nella Home; spento durante la schermata di avvio */
+    .filigrana{position:absolute;z-index:-1;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
+    :host-context(html.in-avvio) .filigrana{display:none}
     .sub{font-size:0.875rem;color:var(--muted)}
     .sub.forte{font-size:1rem;font-weight:600;color:var(--ink)}
     /* Chi ha pagato quanto dall'ultimo rimborso */
@@ -344,7 +349,8 @@ type Voce = VoceInsieme;
 
     /* ---------- Elenco ---------- */
     .nav{display:flex;align-items:center;justify-content:space-between}
-    .mese{font-size:1rem;font-weight:650;text-transform:capitalize}
+    .mese{display:inline-flex;align-items:center;gap:7px;font-size:1rem;font-weight:650;text-transform:capitalize}
+    .segno-mese{font-size:22px;flex:none}
     .freccia{display:grid;place-items:center;width:34px;height:34px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
              background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
     .freccia svg{width:17px;height:17px;stroke-width:2.2}
@@ -443,6 +449,8 @@ export class InsiemeComponent {
   nuova = (v: Spesa | Saldo) => !!v.cloud && evidenziate().has(v.cloud);
 
   nome = nomePartner;
+  /** In Solo Insieme manca la Home: il marchio va sulla card del saldo e accanto al mese. */
+  soloInsieme = computed(() => modalita() === 'insieme');
   /** Nome da mostrare anche se non è ancora stato impostato. */
   altro = computed(() => this.nome() || 'Partner');
 
@@ -559,7 +567,7 @@ export class InsiemeComponent {
   /** Voci per giorno; il totale del giorno conta gli scontrini interi e gli acquisti per l'altro (non i rimborsi). */
   giorni = computed(() => raggruppaPerGiorno(this.filtrate(), this.periodo.oggi(), v =>
     v.tipo === 'spesa' ? { data: v.data, importo: v.s.condivisa!.totale, categoria: v.s.categoria }
-      : { data: v.data, importo: v.r.tipo === 'acquisto' ? v.r.importo : 0 }));
+      : { data: v.data, importo: v.r.tipo === 'acquisto' ? v.r.importo : 0 }, dataNumerica));
   /** Con un filtro attivo si vedono tutti i giorni aperti. */
   vista = computed(() => vistaGiorni(this.giorni(), this.filtroAttivo(), this.tuttoIlMese()));
   /** "Mostra tutto il mese" e giorni compatti aperti a mano: si richiudono cambiando mese. */

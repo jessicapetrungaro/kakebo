@@ -14,7 +14,7 @@ import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { evidenziate } from './novita-insieme';
 import { accedi, account, messaggioErroreAccesso } from './account';
-import { accettaInvito, condivisione, coppia, creaInvito, dimenticaInvito, eliminaComune, invitoRicevuto, leggiInvito, salvaComune } from './coppia';
+import { accettaInvito, condivisione, coppia, dimenticaInvito, eliminaComune, invitoNascosto, invitoRicevuto, leggiInvito, linkInviato, mandaInvito, nascondiInvito, salvaComune } from './coppia';
 import { FiltroSpeseComponent } from './filtro-spese.component';
 import { FILTRO_VUOTO, FiltroSpese, TipoFiltro, VoceInsieme, filtraInsieme, filtriAttivi } from './filtro-spese';
 
@@ -66,14 +66,10 @@ type Voce = VoceInsieme;
           </div>
         }      </section>
 
-      <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account Google + invito) -->
-      @if (account() !== undefined) {
-        @if (condivisione()) {
-          <p class="collegati fade">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-            Condivise con {{ altro() }}: ognuno vede le stesse spese in comune
-          </p>
-        } @else if (!account()) {
+      <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account Google + invito).
+           Da collegati non si mostra niente: lo stato del collegamento è in Impostazioni → Insieme -->
+      @if (account() !== undefined && !condivisione()) {
+        @if (!account()) {
           <section class="card collega fade">
             <span class="testo">
               <b>{{ invito() ? 'Hai ricevuto un invito' : 'Condividi con ' + altro() }}</b>
@@ -92,13 +88,17 @@ type Voce = VoceInsieme;
               <button type="button" class="pieno" [disabled]="lavoro()" (click)="accetta()">Accetta</button>
             </span>
           </section>
-        } @else if (coppia() !== undefined) {
-          <section class="card collega fade">
+        } @else if (coppia() !== undefined && !invitoNascosto()) {
+          <!-- "Non ora" la nasconde: l'invito resta in Impostazioni → Insieme -->
+          <section class="card collega a-capo fade">
             <span class="testo">
               <b>Condividi con {{ altro() }}</b>
               <small>{{ linkInviato() ? 'Quando ' + altro() + ' apre il link e accede con Google, siete collegati' : 'Manda un link: vedrete entrambi le stesse spese in comune' }}</small>
             </span>
-            <button type="button" class="pieno" [disabled]="lavoro()" (click)="invita()">{{ linkInviato() ? 'Rimanda' : 'Invita' }}</button>
+            <span class="bottoni">
+              <button type="button" class="vuoto-btn" [disabled]="lavoro()" (click)="nonOra()">Non ora</button>
+              <button type="button" class="pieno" [disabled]="lavoro()" (click)="invita()">{{ linkInviato() ? 'Rimanda' : 'Invita' }}</button>
+            </span>
           </section>
         }
       }
@@ -287,23 +287,23 @@ type Voce = VoceInsieme;
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- Saldo ---------- */
-    /* Come la card della Home: aurora coi colori del tema e contorno neutro */
-    .eroe{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:6px;
+    /* Come la card del Mese: stessi spazi e cifra della stessa grandezza; aurora coi colori del tema e contorno neutro */
+    .eroe{position:relative;overflow:hidden;isolation:isolate;padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px;
           background:var(--card);
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
-    .big{font-size:2.375rem;font-weight:700;letter-spacing:-.04em;line-height:1.1}
-    .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:-4px -4px 0 0}
+    .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
+    .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin:0 -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
-    .sub{font-size:0.8125rem;color:var(--muted)}
-    .sub.forte{font-size:0.9375rem;font-weight:600;color:var(--ink)}
+    .sub{font-size:0.875rem;color:var(--muted)}
+    .sub.forte{font-size:1rem;font-weight:600;color:var(--ink)}
     /* Chi ha pagato quanto dall'ultimo rimborso */
-    .pagati{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+    .pagati{display:flex;flex-direction:column;gap:8px;margin-top:8px}
     .barra{display:flex;gap:3px;height:10px}
     .barra i{flex:1 1 0;min-width:6px;border-radius:999px;transition:flex-grow .5s cubic-bezier(.3,.7,.3,1)}
     .pagati .io{background:var(--accento)}
     .pagati .lui{background:color-mix(in srgb,var(--ink) 22%,transparent)}
-    .chi{display:flex;justify-content:space-between;gap:8px;font-size:0.7813rem;color:var(--muted)}
+    .chi{display:flex;justify-content:space-between;gap:8px;font-size:0.8125rem;color:var(--muted)}
     .chi span{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
     .chi b{color:var(--ink);font-weight:650}
     .chi i{flex:none;width:8px;height:8px;border-radius:50%}
@@ -321,8 +321,10 @@ type Voce = VoceInsieme;
     .collega button,.bottoni button{flex:none;border:none;border-radius:14px;padding:10px 16px;font:inherit;font-size:0.8438rem;font-weight:600;cursor:pointer}
     .collega button:disabled{opacity:.5;cursor:default}
     .bottoni{display:flex;gap:6px;flex:none}
-    .collegati{display:flex;align-items:center;gap:6px;margin:-4px 4px 0;font-size:0.7813rem;color:var(--muted)}
-    .collegati svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+    /* Testo sopra e bottoni sotto a destra: con due bottoni accanto il testo resterebbe troppo stretto */
+    .collega.a-capo{flex-wrap:wrap}
+    .collega.a-capo .testo{flex:1 1 100%}
+    .collega.a-capo .bottoni{margin-left:auto}
 
     /* ---------- Nome ---------- */
     .chiedi-nome{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;
@@ -408,6 +410,9 @@ type Voce = VoceInsieme;
     .campi input{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
                  box-shadow:0 0 0 1px var(--line);min-width:0;width:100%;box-sizing:border-box}
     .campi input:focus{outline:none;box-shadow:0 0 0 1.5px var(--ink)}
+    /* iPhone: senza appearance:none il campo data non si restringe e sfora dalla colonna */
+    .campi input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:calc(1.45em + 20px)}
+    .campi input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
     .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;color:var(--ink);
           background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
@@ -457,7 +462,8 @@ export class InsiemeComponent {
   invito = invitoRicevuto;
   /** Nome di chi ha mandato l'invito, letto dal cloud dopo l'accesso. */
   invitoDa = signal('');
-  linkInviato = signal(false);
+  linkInviato = linkInviato;
+  invitoNascosto = invitoNascosto;
   /** Accesso, invito o accettazione in corso. */
   lavoro = signal(false);
 
@@ -485,17 +491,13 @@ export class InsiemeComponent {
 
   invita() {
     return this.inLavoro(async () => {
-      const link = await creaInvito();
-      const testo = `Dividiamo le spese su Quadra: apri il link e accedi con Google ${link}`;
-      try {
-        if (navigator.share) { await navigator.share({ text: testo }); this.linkInviato.set(true); return; }
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
-      }
-      await navigator.clipboard?.writeText(link);
-      this.linkInviato.set(true);
-      this.snack.open('Link copiato: mandalo a ' + this.altro(), undefined, { duration: 3000 });
+      if (await mandaInvito() === 'copiato') this.snack.open('Link copiato: mandalo a ' + this.altro(), undefined, { duration: 3000 });
     });
+  }
+
+  nonOra() {
+    nascondiInvito();
+    this.snack.open('Puoi invitare ' + this.altro() + ' quando vuoi da Impostazioni', undefined, { duration: 3000 });
   }
 
   accetta() {

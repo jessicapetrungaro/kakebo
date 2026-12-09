@@ -317,6 +317,9 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .campi input,.campi select{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
                                box-shadow:0 0 0 1px var(--line);min-width:0;width:100%;box-sizing:border-box;transition:box-shadow .2s}
     .campi input:focus,.campi select:focus{outline:none;box-shadow:0 0 0 1.5px var(--ink)}
+    /* iPhone: senza appearance:none il campo data non si restringe e sfora dalla colonna */
+    .campi input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:calc(1.45em + 20px)}
+    .campi input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     .azioni{display:flex;align-items:center;gap:8px}
     .spazio{flex:1}
     .azioni button{border:none;border-radius:999px;padding:9px 14px;font:inherit;font-size:0.8125rem;font-weight:600;cursor:pointer;transition:transform .12s,opacity .2s}

@@ -1,7 +1,7 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { eliminaConRate } from './elimina-rata.component';
 import { meseDi, meseSalvato, pronto, salvaMese, salvaSpese, speseDelMese } from './dati';
 import { salvaComune } from './coppia';
@@ -10,14 +10,17 @@ import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
-import { nomePartner } from './utente';
+import { modalita, nomePartner } from './utente';
+import { FiltroSpeseComponent } from './filtro-spese.component';
+import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-spese';
 
-interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa[] }
+/** Spese di un giorno; categorie = quelle usate nel giorno, per i pallini della riga compatta. */
+interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa[]; categorie: string[] }
 
 @Component({
   selector: 'app-summary',
   standalone: true,
-  imports: [DecimalPipe, MatSnackBarModule, MarchioComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, FiltroSpeseComponent],
   template: `
     <div class="page">
 
@@ -131,12 +134,53 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
         </div>
       </section>
 
-      <!-- SPESE DEL MESE, raggruppate per giorno -->
+      <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati; col filtro si vedono tutti aperti -->
       <section class="blocco fade" style="animation-delay:.12s">
-        <span class="label">Spese del mese · {{ spese().length }}</span>
-        @for (g of giorni(); track g.data) {
+        <div class="testa-spese">
+          <span class="label">Spese del mese · {{ filtroAttivo() ? filtrate().length + ' di ' + spese().length : spese().length }}</span>
+          @if (spese().length) {
+            <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [comune]="modalita() !== 'mese'" />
+          }
+        </div>
+        @for (g of vista().evidenza; track g.data) {
           <div class="card lista spese">
             <div class="giornata"><span>{{ g.etichetta }}</span><span class="num">€ {{ g.totale | number: '1.2-2' }}</span></div>
+            <ng-container *ngTemplateOutlet="elenco; context: { $implicit: g }" />
+          </div>
+        }
+        @if (vista().compatti.length) {
+          <div class="card lista compatti">
+            @for (g of vista().compatti; track g.data) {
+              <button type="button" class="giorno" [class.aperto]="aperti().has(g.data)" [attr.aria-expanded]="aperti().has(g.data)"
+                      (click)="alternaGiorno(g.data)">
+                <span class="quando">{{ g.etichetta }}</span>
+                <span class="pallini" aria-hidden="true">
+                  @for (c of g.categorie; track c) { <i [style.--c]="cat.colore(c)"></i> }
+                </span>
+                <small>{{ g.spese.length }} {{ g.spese.length === 1 ? 'spesa' : 'spese' }}</small>
+                <span class="num imp">€ {{ g.totale | number: '1.2-2' }}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
+              </button>
+              @if (aperti().has(g.data)) {
+                <div class="dentro"><ng-container *ngTemplateOutlet="elenco; context: { $implicit: g }" /></div>
+              }
+            }
+          </div>
+        }
+        @if (!giorni().length) {
+          <div class="card vuoto">
+            <app-marchio class="segno-vuoto" aria-hidden="true" />
+            @if (filtroAttivo()) {
+              Nessuna spesa con questi filtri.
+              <button type="button" class="annulla" (click)="filtro.set(filtroVuoto)">Azzera i filtri</button>
+            } @else {
+              Nessuna spesa registrata in questo mese.
+            }
+          </div>
+        }
+
+        <!-- Righe delle spese di un giorno, con la modifica in linea -->
+        <ng-template #elenco let-g>
             @for (s of g.spese; track s.id) {
               <!-- Riga: toccando si apre la modifica; la X accanto elimina subito (con "Annulla" nel messaggio) -->
               <div class="riga-spesa">
@@ -145,9 +189,10 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 <i class="pallino"></i>
                 <span class="testo">
                   <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
-                  @if (s.nota || s.rata || s.condivisa) {
-                    <small>@if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }@if (s.condivisa) { <i class="rata">{{ s.daAltro ? 'Aggiunta da ' + altro() : s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }{{ s.nota ? cat.get(s.categoria)?.nome : '' }}</small>
-                  }
+                  <!-- Tutto su una riga: titolo, etichette (rata, in comune) e categoria se il titolo è la nota -->
+                  @if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }
+                  @if (s.condivisa) { <i class="rata">{{ s.daAltro ? 'Aggiunta da ' + altro() : s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }
+                  @if (s.nota) { <small class="cat">{{ cat.get(s.categoria)?.nome }}</small> }
                 </span>
                 <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
               </button>
@@ -168,12 +213,14 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                                (input)="aggiorna('importo', +$any($event.target).value)" /></label>
                       <label><span class="label">Data</span>
                         <input type="date" [value]="b.data" [max]="b.rata ? null : periodo.oggi()" (input)="aggiorna('data', $any($event.target).value)" /></label>
-                      <label class="largo"><span class="label">Categoria</span>
-                        <select [value]="b.categoria" (change)="aggiorna('categoria', $any($event.target).value)">
+                      <!-- Categorie come chip col pallino colorato (una select non può mostrare i colori) -->
+                      <div class="largo" role="radiogroup" aria-label="Categoria"><span class="label">Categoria</span>
+                        <div class="chips">
                           @for (c of categorieScelta(b.categoria); track c.id) {
-                            <option [value]="c.id" [selected]="c.id === b.categoria">{{ c.nome }}</option>
+                            <button type="button" class="chip" role="radio" [class.scelto]="c.id === b.categoria" [attr.aria-checked]="c.id === b.categoria"
+                                    [style.--c]="c.colore" (click)="aggiorna('categoria', c.id)"><i></i>{{ c.nome }}</button>
                           }
-                        </select></label>
+                        </div></div>
                       <label class="largo"><span class="label">Nota</span>
                         <input type="text" [value]="b.nota ?? ''" placeholder="Facoltativa" (input)="aggiorna('nota', $any($event.target).value)" /></label>
                     </div>
@@ -190,13 +237,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                 }
               }
             }
-          </div>
-        } @empty {
-          <div class="card vuoto">
-            <app-marchio class="segno-vuoto" aria-hidden="true" />
-            Nessuna spesa registrata in questo mese.
-          </div>
-        }
+        </ng-template>
       </section>
 
     </div>`,
@@ -204,7 +245,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .page{gap:18px}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .blocco{display:flex;flex-direction:column;gap:10px}
-    .blocco > .label{padding-left:4px}
+    .testa-spese{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding-left:4px}
     .neg{color:var(--neg)}
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
@@ -276,10 +317,10 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
 
     /* ---------- Spese ---------- */
     .spese{padding-top:2px}
-    .giornata{display:flex;justify-content:space-between;padding:12px 0 6px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+    .giornata{display:flex;justify-content:space-between;padding:10px 0 4px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
     .riga-spesa{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
     .giornata + .riga-spesa{border-top:none}
-    .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:12px 0;border:none;
+    .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:8px 0;border:none;
            background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     /* X per eliminare al volo: discreta, rossa solo quando la si tocca */
     .x{display:grid;place-items:center;flex:none;width:32px;height:32px;margin-right:-6px;padding:0;border:none;border-radius:50%;
@@ -288,15 +329,22 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .x:hover,.x:active{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
     .x:active{transform:scale(.9)}
     .spesa:active{opacity:.6}
-    .spesa .testo{flex:1}
+    .spesa .testo{flex:1;flex-direction:row;align-items:center;gap:6px}
     .testo{display:flex;flex-direction:column;min-width:0}
-    .titolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .testo small{color:var(--muted);font-size:12px}
+    .titolo{flex:0 1 auto;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .testo .cat{flex:0 2 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .testo small{color:var(--muted);font-size:12px;line-height:1.3}
     .modifica{margin:0 -8px 12px;padding:14px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
               display:flex;flex-direction:column;gap:14px;animation:fade .25s ease-out}
     .campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .campi label{display:flex;flex-direction:column;gap:5px;min-width:0}
     .campi .largo{grid-column:1/-1}
+    .campi .largo{display:flex;flex-direction:column;gap:5px}
+    .chips{display:flex;flex-wrap:wrap;gap:6px}
+    .chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:none;border-radius:999px;font:inherit;font-size:13px;color:var(--ink);
+          background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+    .chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+    .chip.scelto{background:color-mix(in srgb,var(--c) 22%,var(--card));box-shadow:inset 0 0 0 1.5px var(--c)}
     .campi input,.campi select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
                                box-shadow:0 0 0 1px var(--line);min-width:0;width:100%;box-sizing:border-box;transition:box-shadow .2s}
     .campi input:focus,.campi select:focus{outline:none;box-shadow:0 0 0 1.5px var(--ink)}
@@ -307,10 +355,24 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .elimina{display:flex;align-items:center;gap:6px;color:var(--neg);background:color-mix(in srgb,var(--neg) 10%,transparent)}
     .elimina svg{width:15px;height:15px}
     .annulla{color:var(--muted);background:none}
-    .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;
+    .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;flex:none;white-space:nowrap;
           color:var(--ink);background:var(--track)}
     .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
     .salva:disabled{opacity:.3;cursor:default}
+    /* Giorni compattati: una riga per giorno, si apre toccandola */
+    .compatti{padding:2px 16px}
+    .giorno{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;border:none;border-top:1px solid var(--line);background:none;
+            font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .giorno:first-child{border-top:none}
+    .giorno:active{opacity:.6}
+    .quando{font-weight:600;white-space:nowrap}
+    .pallini{display:flex;flex:1;gap:3px;min-width:0;overflow:hidden}
+    .pallini i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
+    .giorno small{color:var(--muted);font-size:12px;white-space:nowrap}
+    .giorno svg{flex:none;width:14px;height:14px;color:var(--muted);stroke-width:2.2;transition:transform .2s}
+    .giorno.aperto svg{transform:rotate(90deg)}
+    .dentro{padding-left:4px;animation:fade .25s ease-out}
+    .dentro > .riga-spesa:first-child{border-top:none}
     .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:14px;color:var(--muted);text-align:center}
     .segno-vuoto{font-size:40px;opacity:.35}
 
@@ -332,7 +394,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:right;padding:0}
     .euro input::placeholder{color:var(--muted)}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.bagliore,.bilancio,.meter > div,.barra > div{transition:none}.modifica{animation:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.bagliore,.bilancio,.meter > div,.barra > div{transition:none}.modifica,.dentro{animation:none}.giorno svg{transition:none}}
   `],
 })
 export class SummaryComponent {
@@ -388,7 +450,7 @@ export class SummaryComponent {
 
   // ---- Elenco e modifica delle singole spese ----
   giorni = computed<Giorno[]>(() => {
-    const ordinate = [...this.spese()].sort((a, b) => b.data.localeCompare(a.data) || (b.creata ?? 0) - (a.creata ?? 0));
+    const ordinate = [...this.filtrate()].sort((a, b) => b.data.localeCompare(a.data) || (b.creata ?? 0) - (a.creata ?? 0));
     const ieri = new Date(this.periodo.oggi() + 'T12:00');
     ieri.setDate(ieri.getDate() - 1);
     const chiaveIeri = ieri.toLocaleDateString('sv-SE');
@@ -397,14 +459,49 @@ export class SummaryComponent {
       let g = gruppi[gruppi.length - 1];
       if (g?.data !== s.data) {
         const etichetta = s.data === this.periodo.oggi() ? 'Oggi' : s.data === chiaveIeri ? 'Ieri' : dataBreve(s.data);
-        g = { data: s.data, etichetta, totale: 0, spese: [] };
+        g = { data: s.data, etichetta, totale: 0, spese: [], categorie: [] };
         gruppi.push(g);
       }
       g.spese.push(s);
       g.totale += s.importo;
+      if (!g.categorie.includes(s.categoria)) g.categorie.push(s.categoria);
     }
     return gruppi;
   });
+
+  // ---- Filtro e giorni compattati ----
+  modalita = modalita;
+  filtroVuoto = FILTRO_VUOTO;
+  filtro = signal<FiltroSpese>(FILTRO_VUOTO);
+  filtroAttivo = computed(() => filtriAttivi(this.filtro()) > 0);
+  filtrate = computed(() => filtraSpese(this.spese(), this.filtro(), id => this.cat.get(id)?.nome ?? ''));
+  /** Categorie proposte nel filtro: quelle usate nel mese, più quelle già scelte. */
+  categorieFiltro = computed(() => {
+    const ids = new Set([...this.spese().map(s => s.categoria), ...this.filtro().categorie]);
+    return this.cat.tutte().filter(c => ids.has(c.id));
+  });
+  /**
+   * In evidenza le spese di oggi o, se oggi non ce ne sono, quelle di ieri; gli altri giorni
+   * sono righe compatte da aprire. Con un filtro attivo si vedono tutti i giorni aperti.
+   */
+  vista = computed(() => {
+    const giorni = this.giorni();
+    if (this.filtroAttivo()) return { evidenza: giorni, compatti: [] };
+    const primo = giorni[0];
+    const recente = primo && (primo.etichetta === 'Oggi' || primo.etichetta === 'Ieri');
+    return recente ? { evidenza: [primo], compatti: giorni.slice(1) } : { evidenza: [], compatti: giorni };
+  });
+  /** Giorni compatti aperti a mano: si richiudono cambiando mese. */
+  aperti = linkedSignal<string, Set<string>>({ source: this.chiave, computation: () => new Set() });
+  alternaGiorno(data: string) {
+    const nuovi = new Set(this.aperti());
+    if (nuovi.has(data)) {
+      nuovi.delete(data);
+      if (this.giorni().find(g => g.data === data)?.spese.some(s => s.id === this.bozza()?.id)) this.bozza.set(null);
+    } else nuovi.add(data);
+    this.aperti.set(nuovi);
+  }
+
   bozza = signal<Spesa | null>(null);
 
   apriSpesa(s: Spesa) { this.bozza.set(this.bozza()?.id === s.id ? null : { ...s }); }

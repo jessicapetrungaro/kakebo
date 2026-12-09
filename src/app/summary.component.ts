@@ -5,7 +5,7 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { eliminaConRate } from './elimina-rata.component';
 import { meseDi, meseSalvato, pronto, salvaMese, salvaSpese, speseDelMese } from './dati';
 import { salvaComune } from './coppia';
-import { Spesa, aggiungiMesi, dataBreve, nomeMese, righeCategorie } from './models';
+import { Spesa, aggiungiMesi, dataBreve, nomeMese } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
@@ -16,6 +16,8 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
 
 /** Spese di un giorno; categorie = quelle usate nel giorno, per i pallini della riga compatta. */
 interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa[]; categorie: string[] }
+/** Giorni con spese mostrati nella lista del mese prima di "Mostra tutto il mese". */
+const GIORNI_VISIBILI = 7;
 
 @Component({
   selector: 'app-summary',
@@ -112,30 +114,8 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
 
       </section>
 
-      <!-- PER CATEGORIA -->
-      <section class="card categorie fade" style="animation-delay:.08s">
-        <div class="testa-cat">
-          <span class="label">Per categoria</span>
-          <b class="num">€ {{ uscite() | number: '1.2-2' }}</b>
-        </div>
-        <div class="segmenti" role="img" [attr.aria-label]="descrizioneSegmenti()">
-          @for (r of righe(); track r.c.id) {
-            @if (r.tot > 0) { <span [style.flex-grow]="r.tot" [style.background]="r.c.colore"></span> }
-          }
-          @if (uscite() === 0) { <span class="barra-vuota"></span> }
-        </div>
-        <div class="leggenda">
-          @for (r of righe(); track r.c.id) {
-            <div class="voce-leg" [class.zero]="r.tot === 0" [style.--c]="r.c.colore">
-              <span class="n"><i class="dot"></i>{{ r.c.nome }}</span>
-              <small class="num">€ {{ r.tot | number: '1.0-0' }} · {{ perc(r.tot) | number: '1.0-0' }}%</small>
-            </div>
-          }
-        </div>
-      </section>
-
       <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati; col filtro si vedono tutti aperti -->
-      <section class="blocco fade" style="animation-delay:.12s">
+      <section class="blocco fade" style="animation-delay:.08s">
         <div class="testa-spese">
           <span class="label">Spese del mese · {{ filtroAttivo() ? filtrate().length + ' di ' + spese().length : spese().length }}</span>
           @if (spese().length) {
@@ -166,6 +146,11 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
               }
             }
           </div>
+        }
+        @if (vista().nascosti) {
+          <button type="button" class="tutto" (click)="tuttoIlMese.set(true)">
+            Mostra tutto il mese · altri {{ vista().nascosti }} {{ vista().nascosti === 1 ? 'giorno' : 'giorni' }}
+          </button>
         }
         @if (!giorni().length) {
           <div class="card vuoto">
@@ -302,18 +287,6 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .pallino{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
     .n{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
     .imp{font-weight:600}
-    .categorie{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-    .testa-cat{display:flex;justify-content:space-between;align-items:baseline}
-    .testa-cat b{font-size:14px;font-weight:650}
-    .segmenti{display:flex;gap:2px;height:8px}
-    .segmenti span{flex-basis:0;min-width:4px;border-radius:999px;transition:flex-grow .6s cubic-bezier(.2,.8,.3,1)}
-    .segmenti .barra-vuota{flex:1;background:var(--track)}
-    .leggenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 10px}
-    .voce-leg{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:13px}
-    .voce-leg .n{gap:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-    .voce-leg .dot{width:8px;height:8px;margin-right:7px;vertical-align:1px}
-    .voce-leg small{padding-left:15px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .voce-leg.zero{opacity:.5}
 
     /* ---------- Spese ---------- */
     .spese{padding-top:2px}
@@ -361,6 +334,9 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .salva:disabled{opacity:.3;cursor:default}
     /* Giorni compattati: una riga per giorno, si apre toccandola */
     .compatti{padding:2px 16px}
+    .tutto{align-self:center;padding:8px 16px;border:none;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+           color:var(--ink);background:var(--track);-webkit-tap-highlight-color:transparent}
+    .tutto:active{opacity:.6}
     .giorno{display:flex;align-items:center;gap:10px;width:100%;padding:9px 0;border:none;border-top:1px solid var(--line);background:none;
             font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .giorno:first-child{border-top:none}
@@ -426,16 +402,6 @@ export class SummaryComponent {
   impAperte = signal(false);
   private chiudiCambiandoMese = effect(() => { this.chiave(); untracked(() => this.impAperte.set(false)); });
   private apriSeVuoto = effect(() => { if (this.mancaEntrate()) this.impAperte.set(true); });
-  /** Righe della card categorie: prima le spese fisse del mese (in grigio), poi le categorie. */
-  righe = computed(() => [
-    { c: { id: 'spese-fisse', nome: 'Spese fisse', colore: 'var(--muted)' }, tot: this.mese().speseFisse },
-    ...righeCategorie(this.cat.tutte(), this.spese()),
-  ]);
-  perc = (tot: number) => this.uscite() > 0 ? (tot / this.uscite()) * 100 : 0;
-  descrizioneSegmenti = computed(() => this.uscite() === 0
-    ? 'Nessuna spesa in questo mese'
-    : 'Ripartizione delle spese: ' + this.righe().filter(r => r.tot > 0)
-        .map(r => `${r.c.nome} ${Math.round(this.perc(r.tot))}%`).join(', '));
   /** Colore della barra del budget, come nella Home: arancione dall'80% usato, rosso dal 90% (o se si è sforato). */
   livello = computed<'ok' | 'attenzione' | 'oltre'>(() =>
     this.usato() >= 90 || this.residuo() < 0 ? 'oltre' : this.usato() >= 80 ? 'attenzione' : 'ok');
@@ -482,15 +448,22 @@ export class SummaryComponent {
   });
   /**
    * In evidenza le spese di oggi o, se oggi non ce ne sono, quelle di ieri; gli altri giorni
-   * sono righe compatte da aprire. Con un filtro attivo si vedono tutti i giorni aperti.
+   * sono righe compatte da aprire. Si vedono solo gli ultimi 7 giorni con spese, gli altri
+   * con "Mostra tutto il mese". Con un filtro attivo si vedono tutti i giorni aperti.
    */
   vista = computed(() => {
     const giorni = this.giorni();
-    if (this.filtroAttivo()) return { evidenza: giorni, compatti: [] };
-    const primo = giorni[0];
+    if (this.filtroAttivo()) return { evidenza: giorni, compatti: [], nascosti: 0 };
+    const visibili = this.tuttoIlMese() ? giorni : giorni.slice(0, GIORNI_VISIBILI);
+    const nascosti = giorni.length - visibili.length;
+    const primo = visibili[0];
     const recente = primo && (primo.etichetta === 'Oggi' || primo.etichetta === 'Ieri');
-    return recente ? { evidenza: [primo], compatti: giorni.slice(1) } : { evidenza: [], compatti: giorni };
+    return recente
+      ? { evidenza: [primo], compatti: visibili.slice(1), nascosti }
+      : { evidenza: [], compatti: visibili, nascosti };
   });
+  /** "Mostra tutto il mese": si richiude cambiando mese. */
+  tuttoIlMese = linkedSignal<string, boolean>({ source: this.chiave, computation: () => false });
   /** Giorni compatti aperti a mano: si richiudono cambiando mese. */
   aperti = linkedSignal<string, Set<string>>({ source: this.chiave, computation: () => new Set() });
   alternaGiorno(data: string) {

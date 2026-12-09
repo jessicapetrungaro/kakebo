@@ -14,9 +14,11 @@ import { MarchioComponent } from './marchio.component';
 import { evidenziate } from './novita-insieme';
 import { accedi, account, messaggioErroreAccesso } from './account';
 import { accettaInvito, condivisione, coppia, creaInvito, dimenticaInvito, eliminaComune, invitoRicevuto, leggiInvito, salvaComune } from './coppia';
+import { FiltroSpeseComponent } from './filtro-spese.component';
+import { FILTRO_VUOTO, FiltroSpese, TipoFiltro, VoceInsieme, filtraInsieme, filtriAttivi } from './filtro-spese';
 
-/** Una riga dell'elenco del mese: spesa in comune o rimborso. */
-type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: string; r: Saldo };
+/** Una riga dell'elenco del mese: spesa in comune, acquisto per l'altra persona o rimborso. */
+type Voce = VoceInsieme;
 
 /**
  * Spese in comune, divise sempre a metà. Ogni spesa entra nel mese come una spesa normale
@@ -26,7 +28,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
 @Component({
   selector: 'app-insieme',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, FiltroSpeseComponent],
   template: `
     <div class="page">
 
@@ -119,13 +121,19 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
         </div>
 
         @if (voci().length) {
+          <div class="testa">
+            <span class="label">Voci del mese · {{ filtroAttivo() ? filtrate().length + ' di ' + voci().length : voci().length }}</span>
+            <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [tipi]="tipiFiltro()" />
+          </div>
+        }
+        @if (filtrate().length) {
           <div class="totali num">
             <span>Spese con {{ altro() }} <b>€ {{ totaleMese() | number: '1.2-2' }}</b></span>
             <span>La tua parte <b>€ {{ tuaMetaMese() | number: '1.2-2' }}</b></span>
           </div>
         }
 
-        <!-- Come nel Mese: in evidenza oggi (o ieri), gli altri giorni compattati, solo gli ultimi 7 giorni -->
+        <!-- Come nel Mese: in evidenza oggi (o ieri), gli altri giorni compattati, solo gli ultimi 7 giorni; col filtro tutti aperti -->
         @for (g of vista().evidenza; track g.data) {
           <div class="card lista">
             <div class="giornata"><span>{{ g.etichetta }}</span><span class="num">{{ soloRimborsi(g) ? 'Rimborso ' : '' }}€ {{ totaleGiorno(g) | number: '1.2-2' }}</span></div>
@@ -160,6 +168,11 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
         @if (!voci().length) {
           <div class="card lista">
             <p class="vuoto"><app-marchio class="segno-vuoto" aria-hidden="true" />Nessuna spesa con {{ altro() }} in questo mese.</p>
+          </div>
+        } @else if (!filtrate().length) {
+          <div class="card lista">
+            <p class="vuoto"><app-marchio class="segno-vuoto" aria-hidden="true" />Nessuna voce con questi filtri.
+              <button type="button" class="azzera" (click)="filtro.set(filtroVuoto)">Azzera i filtri</button></p>
           </div>
         }
 
@@ -319,6 +332,9 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
              background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
     .freccia svg{width:17px;height:17px;stroke-width:2.2}
     .freccia:disabled{opacity:.3;cursor:default}
+    .testa{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding-left:4px}
+    .azzera{display:block;margin:8px auto 0;padding:6px 12px;border:none;border-radius:999px;font:inherit;font-size:13px;font-weight:600;
+            color:var(--ink);background:var(--track);cursor:pointer}
     .totali{display:flex;justify-content:space-between;padding:0 4px;font-size:12.5px;color:var(--muted)}
     .totali b{color:var(--ink);font-weight:650}
     .lista{padding:0 6px 0 16px}
@@ -515,11 +531,27 @@ export class InsiemeComponent {
       ...saldi.map(r => ({ tipo: 'saldo' as const, data: r.data, r })),
     ].sort((a, b) => b.data.localeCompare(a.data));
   });
+  // ---- Filtro (come nel Mese, con chi ha pagato e i rimborsi al posto di personali/in comune) ----
+  filtroVuoto = FILTRO_VUOTO;
+  filtro = signal<FiltroSpese>(FILTRO_VUOTO);
+  filtroAttivo = computed(() => filtriAttivi(this.filtro()) > 0);
+  filtrate = computed(() => filtraInsieme(this.voci(), this.filtro(), id => this.cat.get(id)?.nome ?? ''));
+  tipiFiltro = computed<{ id: TipoFiltro; nome: string }[]>(() => [
+    { id: 'tutte', nome: 'Tutte' }, { id: 'io', nome: 'Pagate da te' }, { id: 'altro', nome: 'Pagate da ' + this.altro() },
+    { id: 'rimborsi', nome: 'Rimborsi' }, { id: 'rate', nome: 'A rate' },
+  ]);
+  /** Categorie proposte nel filtro: quelle usate nel mese, più quelle già scelte. */
+  categorieFiltro = computed(() => {
+    const ids = new Set([...this.datiMese().spese.map(s => s.categoria), ...this.filtro().categorie]);
+    return this.cat.tutte().filter(c => ids.has(c.id));
+  });
+
   /** Voci per giorno; il totale del giorno conta come totaleMese: scontrini interi e acquisti, non i rimborsi. */
-  giorni = computed(() => raggruppaPerGiorno(this.voci(), this.periodo.oggi(), v =>
+  giorni = computed(() => raggruppaPerGiorno(this.filtrate(), this.periodo.oggi(), v =>
     v.tipo === 'spesa' ? { data: v.data, importo: v.s.condivisa!.totale, categoria: v.s.categoria }
       : { data: v.data, importo: v.r.tipo === 'acquisto' ? v.r.importo : 0 }));
-  vista = computed(() => vistaGiorni(this.giorni(), false, this.tuttoIlMese()));
+  /** Con un filtro attivo si vedono tutti i giorni aperti. */
+  vista = computed(() => vistaGiorni(this.giorni(), this.filtroAttivo(), this.tuttoIlMese()));
   /** "Mostra tutto il mese" e giorni compatti aperti a mano: si richiudono cambiando mese. */
   tuttoIlMese = linkedSignal<string, boolean>({ source: this.mese, computation: () => false });
   aperti = linkedSignal<string, Set<string>>({ source: this.mese, computation: () => new Set() });
@@ -578,9 +610,10 @@ export class InsiemeComponent {
   totaleGiorno = (g: Giorno<Voce>) => this.soloRimborsi(g)
     ? g.voci.reduce((t, v) => t + (v.tipo === 'saldo' ? v.r.importo : 0), 0)
     : g.totale;
-  totaleMese = computed(() => this.datiMese().spese.reduce((t, s) => t + s.condivisa!.totale, 0)
-    + this.datiMese().saldi.filter(r => r.tipo === 'acquisto').reduce((t, r) => t + r.importo, 0));
-  tuaMetaMese = computed(() => this.datiMese().spese.reduce((t, s) => t + s.importo, 0));
+  /** Totali delle voci filtrate (senza filtri, di tutto il mese): scontrini interi e acquisti, non i rimborsi. */
+  totaleMese = computed(() => this.filtrate().reduce((t, v) =>
+    t + (v.tipo === 'spesa' ? v.s.condivisa!.totale : v.r.tipo === 'acquisto' ? v.r.importo : 0), 0));
+  tuaMetaMese = computed(() => this.filtrate().reduce((t, v) => t + (v.tipo === 'spesa' ? v.s.importo : 0), 0));
 
   vai(n: number) {
     const k = aggiungiMesi(this.mese(), n);

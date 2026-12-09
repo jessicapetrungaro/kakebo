@@ -86,11 +86,15 @@ export class FiltroSpeseComponent {
   categorie = input<Categoria[]>([]);
   /** Se false (modalità Solo Mese) non si propongono "Personali" e "In comune". */
   comune = input(true);
+  /** Tipi da proporre al posto di quelli del Mese (in Insieme: chi ha pagato, rimborsi). */
+  tipiPropri = input<{ id: TipoFiltro; nome: string }[] | null>(null, { alias: 'tipi' });
 
   aperto = signal(false);
   vuoto = FILTRO_VUOTO;
   quanti = computed(() => filtriAttivi(this.filtro()));
   tipi = computed(() => {
+    const propri = this.tipiPropri();
+    if (propri) return propri;
     const tutti: { id: TipoFiltro; nome: string }[] = [
       { id: 'tutte', nome: 'Tutte' }, { id: 'personali', nome: 'Personali' }, { id: 'comune', nome: 'In comune' }, { id: 'rate', nome: 'A rate' },
     ];

@@ -204,12 +204,26 @@ export class App {
     applicaColori(colori());
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applicaTema(tema()));
 
-    // Quando la PWA scarica una nuova versione in background, propone di aggiornare
+    // Aggiornamenti della PWA. Il service worker cerca una versione nuova solo quando la pagina si carica, ma sul
+    // telefono l'app di solito riprende dal background senza ricaricarsi: la cerca anche ogni volta che torna in primo
+    // piano (al massimo ogni 10 minuti) e ogni ora. Quando è pronta lo snackbar resta finché non si tocca, e se un
+    // altro snackbar lo ha coperto ricompare al ritorno nell'app.
     if (this.sw.isEnabled) {
-      this.sw.versionUpdates.pipe(filter(e => e.type === 'VERSION_READY')).subscribe(() => {
-        this.snack.open('Nuova versione disponibile', 'Aggiorna', { duration: 15000 })
-          .onAction().subscribe(() => location.reload());
+      let pronta = false, ultimoControllo = Date.now();
+      const proponi = () => this.snack.open('Nuova versione disponibile', 'Aggiorna').onAction().subscribe(() => location.reload());
+      const controlla = () => {
+        if (pronta || Date.now() - ultimoControllo < 10 * 60_000) return;
+        ultimoControllo = Date.now();
+        this.sw.checkForUpdate().catch(e => console.warn('Controllo aggiornamenti non riuscito', e));
+      };
+      this.sw.versionUpdates.pipe(filter(e => e.type === 'VERSION_READY')).subscribe(() => { pronta = true; proponi(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if (pronta) proponi(); else controlla();
       });
+      setInterval(controlla, 60 * 60_000);
+      // Versione in cache rotta (file mancanti sul server): l'unica cosa sensata è ricaricare
+      this.sw.unrecoverable.subscribe(() => location.reload());
     }
   }
 

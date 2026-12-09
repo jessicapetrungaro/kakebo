@@ -1,0 +1,60 @@
+import { dataBreve } from './models';
+
+/** Voci (spese, rimborsi…) di un giorno; categorie = quelle usate nel giorno, per i pallini della riga compatta. */
+export interface Giorno<T> {
+  data: string;
+  etichetta: string;
+  totale: number;
+  voci: T[];
+  categorie: string[];
+}
+
+/** Giorni con voci mostrati in una lista del mese prima di "Mostra tutto il mese". */
+export const GIORNI_VISIBILI = 7;
+
+/** Cosa serve di una voce per raggrupparla: data, quanto conta nel totale del giorno e categoria (facoltativa). */
+export interface InfoVoce {
+  data: string;
+  importo: number;
+  categoria?: string;
+}
+
+/**
+ * Raggruppa per giorno voci già ordinate dalla più recente (l'ordine dentro il giorno resta
+ * quello ricevuto). Etichetta "Oggi", "Ieri" o la data breve.
+ */
+export function raggruppaPerGiorno<T>(voci: T[], oggi: string, info: (v: T) => InfoVoce): Giorno<T>[] {
+  const ieri = new Date(oggi + 'T12:00');
+  ieri.setDate(ieri.getDate() - 1);
+  const chiaveIeri = ieri.toLocaleDateString('sv-SE');
+  const gruppi: Giorno<T>[] = [];
+  for (const v of voci) {
+    const { data, importo, categoria } = info(v);
+    let g = gruppi[gruppi.length - 1];
+    if (g?.data !== data) {
+      const etichetta = data === oggi ? 'Oggi' : data === chiaveIeri ? 'Ieri' : dataBreve(data);
+      g = { data, etichetta, totale: 0, voci: [], categorie: [] };
+      gruppi.push(g);
+    }
+    g.voci.push(v);
+    g.totale += importo;
+    if (categoria && !g.categorie.includes(categoria)) g.categorie.push(categoria);
+  }
+  return gruppi;
+}
+
+/**
+ * Come mostrare i giorni: in evidenza oggi o, se oggi non c'è niente, ieri; gli altri giorni
+ * sono righe compatte da aprire. Si vedono solo i primi GIORNI_VISIBILI giorni, a meno di
+ * tuttoIlMese. Con tuttiAperti (es. un filtro attivo) si vedono tutti i giorni aperti.
+ */
+export function vistaGiorni<T>(giorni: Giorno<T>[], tuttiAperti: boolean, tuttoIlMese: boolean) {
+  if (tuttiAperti) return { evidenza: giorni, compatti: [] as Giorno<T>[], nascosti: 0 };
+  const visibili = tuttoIlMese ? giorni : giorni.slice(0, GIORNI_VISIBILI);
+  const nascosti = giorni.length - visibili.length;
+  const primo = visibili[0];
+  const recente = primo && (primo.etichetta === 'Oggi' || primo.etichetta === 'Ieri');
+  return recente
+    ? { evidenza: [primo], compatti: visibili.slice(1), nascosti }
+    : { evidenza: [] as Giorno<T>[], compatti: visibili, nascosti };
+}

@@ -5,7 +5,8 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { eliminaConRate } from './elimina-rata.component';
 import { meseDi, meseSalvato, pronto, salvaMese, salvaSpese, speseDelMese } from './dati';
 import { salvaComune } from './coppia';
-import { Spesa, aggiungiMesi, dataBreve, nomeMese } from './models';
+import { Spesa, aggiungiMesi, nomeMese } from './models';
+import { raggruppaPerGiorno, vistaGiorni } from './giorni';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
@@ -13,11 +14,6 @@ import { numeroAnimato } from './anima';
 import { modalita, nomePartner } from './utente';
 import { FiltroSpeseComponent } from './filtro-spese.component';
 import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-spese';
-
-/** Spese di un giorno; categorie = quelle usate nel giorno, per i pallini della riga compatta. */
-interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa[]; categorie: string[] }
-/** Giorni con spese mostrati nella lista del mese prima di "Mostra tutto il mese". */
-const GIORNI_VISIBILI = 7;
 
 @Component({
   selector: 'app-summary',
@@ -137,7 +133,7 @@ const GIORNI_VISIBILI = 7;
                 <span class="pallini" aria-hidden="true">
                   @for (c of g.categorie; track c) { <i [style.--c]="cat.colore(c)"></i> }
                 </span>
-                <small>{{ g.spese.length }} {{ g.spese.length === 1 ? 'spesa' : 'spese' }}</small>
+                <small>{{ g.voci.length }} {{ g.voci.length === 1 ? 'spesa' : 'spese' }}</small>
                 <span class="num imp">€ {{ g.totale | number: '1.2-2' }}</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
               </button>
@@ -166,7 +162,7 @@ const GIORNI_VISIBILI = 7;
 
         <!-- Righe delle spese di un giorno, con la modifica in linea -->
         <ng-template #elenco let-g>
-            @for (s of g.spese; track s.id) {
+            @for (s of g.voci; track s.id) {
               <!-- Riga: toccando si apre la modifica; la X accanto elimina subito (con "Annulla" nel messaggio) -->
               <div class="riga-spesa">
               <button type="button" class="spesa" [class.aperta]="bozza()?.id === s.id" [style.--c]="cat.colore(s.categoria)"
@@ -415,24 +411,9 @@ export class SummaryComponent {
   ricavoAssoluto = computed(() => Math.abs(this.ricavo()));
 
   // ---- Elenco e modifica delle singole spese ----
-  giorni = computed<Giorno[]>(() => {
+  giorni = computed(() => {
     const ordinate = [...this.filtrate()].sort((a, b) => b.data.localeCompare(a.data) || (b.creata ?? 0) - (a.creata ?? 0));
-    const ieri = new Date(this.periodo.oggi() + 'T12:00');
-    ieri.setDate(ieri.getDate() - 1);
-    const chiaveIeri = ieri.toLocaleDateString('sv-SE');
-    const gruppi: Giorno[] = [];
-    for (const s of ordinate) {
-      let g = gruppi[gruppi.length - 1];
-      if (g?.data !== s.data) {
-        const etichetta = s.data === this.periodo.oggi() ? 'Oggi' : s.data === chiaveIeri ? 'Ieri' : dataBreve(s.data);
-        g = { data: s.data, etichetta, totale: 0, spese: [], categorie: [] };
-        gruppi.push(g);
-      }
-      g.spese.push(s);
-      g.totale += s.importo;
-      if (!g.categorie.includes(s.categoria)) g.categorie.push(s.categoria);
-    }
-    return gruppi;
+    return raggruppaPerGiorno(ordinate, this.periodo.oggi(), s => s);
   });
 
   // ---- Filtro e giorni compattati ----
@@ -451,17 +432,7 @@ export class SummaryComponent {
    * sono righe compatte da aprire. Si vedono solo gli ultimi 7 giorni con spese, gli altri
    * con "Mostra tutto il mese". Con un filtro attivo si vedono tutti i giorni aperti.
    */
-  vista = computed(() => {
-    const giorni = this.giorni();
-    if (this.filtroAttivo()) return { evidenza: giorni, compatti: [], nascosti: 0 };
-    const visibili = this.tuttoIlMese() ? giorni : giorni.slice(0, GIORNI_VISIBILI);
-    const nascosti = giorni.length - visibili.length;
-    const primo = visibili[0];
-    const recente = primo && (primo.etichetta === 'Oggi' || primo.etichetta === 'Ieri');
-    return recente
-      ? { evidenza: [primo], compatti: visibili.slice(1), nascosti }
-      : { evidenza: [], compatti: visibili, nascosti };
-  });
+  vista = computed(() => vistaGiorni(this.giorni(), this.filtroAttivo(), this.tuttoIlMese()));
   /** "Mostra tutto il mese": si richiude cambiando mese. */
   tuttoIlMese = linkedSignal<string, boolean>({ source: this.chiave, computation: () => false });
   /** Giorni compatti aperti a mano: si richiudono cambiando mese. */
@@ -470,7 +441,7 @@ export class SummaryComponent {
     const nuovi = new Set(this.aperti());
     if (nuovi.has(data)) {
       nuovi.delete(data);
-      if (this.giorni().find(g => g.data === data)?.spese.some(s => s.id === this.bozza()?.id)) this.bozza.set(null);
+      if (this.giorni().find(g => g.data === data)?.voci.some(s => s.id === this.bozza()?.id)) this.bozza.set(null);
     } else nuovi.add(data);
     this.aperti.set(nuovi);
   }

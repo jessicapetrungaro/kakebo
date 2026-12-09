@@ -6,7 +6,7 @@ import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { numeroNovita } from './novita-insieme';
 
-import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
+import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 
 @Component({
   selector: 'app-home',
@@ -66,7 +66,8 @@ import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
       </section>
 
       <!-- INSIEME: chi deve quanto all'altra persona; compare solo se si usano le spese in comune -->
-      @if (insieme().usato) {
+      <!-- In Solo Mese niente Insieme (le spese in comune restano nei dati) -->
+      @if (insieme().usato && modalita() !== 'mese') {
         <button type="button" class="card insieme fade" style="animation-delay:.06s" (click)="apriInsieme.emit()"
                 [style.--c]="insieme().saldo > 0 ? 'var(--pos)' : insieme().saldo < 0 ? 'var(--neg)' : 'var(--accento)'">
           <span class="ins-icona" aria-hidden="true">
@@ -197,6 +198,7 @@ export class HomeComponent {
   insieme = computed(() => statoInsieme(this.periodo.oggi()));
   saldoInsiemeAnim = numeroAnimato(computed(() => Math.abs(this.insieme().saldo)));
   altro = computed(() => nomePartner() || 'Partner');
+  modalita = modalita;
   /** Spese in comune aggiunte dall'altra persona e non ancora viste. */
   novita = numeroNovita;
   private chiave = this.periodo.meseCorrente;

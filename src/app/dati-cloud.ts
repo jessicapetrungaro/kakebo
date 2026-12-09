@@ -7,8 +7,8 @@ import { DocMese, Istantanea, Preferenze, categoriaVersoDoc, leggiCategorie, leg
 import { categorie, datiMesi, datiUtente, modificheInAttesa, sincronizzato } from './dati';
 import { condivisione, coppia } from './coppia';
 import { saldoVersoCloud, spesaVersoCloud } from './comune';
-import { Colori, TEMI_COLORE, Tema, applicaColori, applicaTema, colori, nomePartner, nomeUtente, salvaNomePartner, salvaNomeUtente,
-         seguiPreferenze, tema } from './utente';
+import { Colori, TEMI_COLORE, Tema, applicaColori, applicaTema, colori, modalita, modalitaValida, nomePartner, nomeUtente,
+         salvaModalita, salvaNomePartner, salvaNomeUtente, seguiPreferenze, tema } from './utente';
 
 // Dati dell'account su Firestore (struttura in ./personale): li ascolta, li scrive e al primo accesso sposta
 // sull'account i dati salvati sul telefono dalla versione precedente dell'app.
@@ -158,9 +158,10 @@ async function scriviUnione(telefono: Istantanea): Promise<{ ok: boolean; arriva
 
 // ---------- Preferenze ----------
 
-const preferenzeLocali = (): Preferenze => ({ nome: nomeUtente(), partner: nomePartner(), tema: tema(), colori: colori() });
+const preferenzeLocali = (): Preferenze => ({ nome: nomeUtente(), partner: nomePartner(), tema: tema(), colori: colori(),
+                                               ...(modalita() ? { modalita: modalita()! } : {}) });
 /** Per confrontare due preferenze senza badare all'ordine dei campi (Firestore li restituisce in ordine alfabetico). */
-const testoPreferenze = (p?: Preferenze) => JSON.stringify([p?.nome ?? '', p?.partner ?? '', p?.tema ?? '', p?.colori ?? '']);
+const testoPreferenze = (p?: Preferenze) => JSON.stringify([p?.nome ?? '', p?.partner ?? '', p?.tema ?? '', p?.colori ?? '', p?.modalita ?? '']);
 
 /** Al primo allineamento vince l'account (le preferenze vuote non coprono quelle del telefono); poi ogni modifica va sull'account. */
 function allineaPreferenze(id: string) {
@@ -170,6 +171,8 @@ function allineaPreferenze(id: string) {
     if (p.partner) salvaNomePartner(p.partner);
     if (p.tema === 'auto' || p.tema === 'chiaro' || p.tema === 'scuro') applicaTema(p.tema as Tema);
     if (TEMI_COLORE.some(t => t.v === p.colori)) applicaColori(p.colori as Colori);
+    // Chi l'ha già scelta su un altro telefono non se la vede richiedere
+    if (modalitaValida(p.modalita)) salvaModalita(p.modalita);
   }
   let scritte = testoPreferenze(p);
   const scrivi = () => {

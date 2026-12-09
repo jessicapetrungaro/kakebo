@@ -8,7 +8,7 @@ import { Spesa, dataBreve, dividiInRate, nomeMese, quotaMia, stessoGiornoTraMesi
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
-import { nomePartner } from './utente';
+import { modalita, nomePartner } from './utente';
 import { salvaComune } from './coppia';
 
 @Component({
@@ -41,8 +41,11 @@ import { salvaComune } from './coppia';
         </span>
       </section>
 
-      <!-- IN COMUNE: la spesa si divide con il partner (stessa struttura della card "a rate") -->
+      <!-- IN COMUNE: la spesa si divide con il partner (stessa struttura della card "a rate").
+           In Solo Insieme è sempre in comune: niente interruttore, solo il corpo. In Solo Mese la card non c'è. -->
+      @if (!maiInComune()) {
       <section class="card rate fade" style="animation-delay:.04s" [class.attivo]="inComune()">
+        @if (!sempreInComune()) {
         <button type="button" class="rate-testa" role="switch" [attr.aria-checked]="inComune()" (click)="inComune.set(!inComune())">
           <span class="rate-icona" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6" /></svg>
@@ -53,9 +56,10 @@ import { salvaComune } from './coppia';
           </span>
           <span class="interruttore" aria-hidden="true"><i></i></span>
         </button>
+        }
 
         @if (inComune()) {
-          <div class="rate-corpo">
+          <div class="rate-corpo" [class.solo]="sempreInComune()">
             <span class="label">Chi ha pagato?</span>
             <div class="modo">
               <span class="thumb" [class.destra]="pagatoDa() === 'altro'"></span>
@@ -75,13 +79,14 @@ import { salvaComune } from './coppia';
 
             @if (importo()) {
               <div class="anteprima">
-                <span>{{ aRate() ? 'Nei tuoi mesi, in tutto' : 'Nel tuo mese' }} <b class="num">{{ perAltro() ? 'niente' : '€ ' + (mia() | number: '1.2-2') }}</b></span>
+                <span>{{ sempreInComune() ? 'La tua parte' : aRate() ? 'Nei tuoi mesi, in tutto' : 'Nel tuo mese' }} <b class="num">{{ perAltro() ? 'niente' : '€ ' + (mia() | number: '1.2-2') }}</b></span>
                 <span>{{ pagatoDa() === 'io' ? altro() + ' ti deve' : 'Devi a ' + altro() }} <b class="num">€ {{ debito() | number: '1.2-2' }}</b>{{ aRate() ? ', una rata al mese' : '' }}</span>
               </div>
             }
           </div>
         }
       </section>
+      }
 
       <!-- CATEGORIA: un acquisto fatto tutto per il partner non è una mia spesa, quindi niente categoria -->
       @if (!perAltro()) {
@@ -297,6 +302,7 @@ import { salvaComune } from './coppia';
 
     .rate-corpo{display:flex;flex-direction:column;gap:10px;padding:2px 16px 16px;animation:fade .25s ease-out}
     .rate-corpo .label{margin-top:4px}
+    .rate-corpo.solo{padding-top:14px}
     .numeri{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
     .numeri button{height:40px;border:none;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
                    font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .12s}
@@ -435,8 +441,12 @@ export class AddExpenseComponent {
     new Date(d + 'T12:00').toLocaleDateString('it-IT', { month: 'short', ...(d.slice(0, 4) !== this.data().slice(0, 4) ? { year: '2-digit' } : {}) })));
 
   // ---- In comune con il partner ----
-  /** Parte dall'input (aperta da Insieme), ma si può accendere o spegnere a mano. */
-  inComune = linkedSignal(() => this.comune());
+  /** Solo Insieme: ogni spesa è in comune (la propria quota finisce comunque nel mese, come sempre). */
+  sempreInComune = computed(() => modalita() === 'insieme');
+  /** Solo Mese: nessuna spesa in comune. */
+  maiInComune = computed(() => modalita() === 'mese');
+  /** Parte dall'input (aperta da Insieme), ma si può accendere o spegnere a mano, tranne in Solo Insieme e Solo Mese. */
+  inComune = linkedSignal(() => this.sempreInComune() || (!this.maiInComune() && this.comune()));
   /** Nome da mostrare anche se non è ancora stato impostato. */
   altro = computed(() => nomePartner() || 'Partner');
   pagatoDa = signal<'io' | 'altro'>('io');
@@ -492,7 +502,7 @@ export class AddExpenseComponent {
       this.divisione.set('meta');
       this.pagatoDa.set('io');
       // La prossima apertura riparte da come la chiede la shell (Home: spesa normale, Insieme: in comune)
-      this.inComune.set(this.comune());
+      this.inComune.set(this.sempreInComune() || (!this.maiInComune() && this.comune()));
     } else if (this.aRate()) {
       const gruppo = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const importi = this.importiRate(), date = this.dateRate(), di = importi.length;

@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CategorieComponent } from './categorie.component';
 import { MarchioComponent } from './marchio.component';
+import { ProveComponent } from './prove.component';
+import { admin } from './admin';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, creaBackup, leggiBackup } from './backup';
@@ -8,14 +10,14 @@ import { modificheInAttesa, ripristina, statoSalvataggio, tuttiIDati } from './d
 import { PeriodoService } from './periodo.service';
 import { avvisiAttivi, motivoNoAvvisi, scegliAvvisi } from './avvisi-insieme';
 import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
-import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomePartner, nomeUtente, salvaNomePartner, salvaNomeUtente, tema } from './utente';
+import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
 
 @Component({
   selector: 'app-impostazioni',
   standalone: true,
-  imports: [MatSnackBarModule, CategorieComponent, MarchioComponent],
+  imports: [MatSnackBarModule, CategorieComponent, MarchioComponent, ProveComponent],
   template: `
     <div class="page">
       <h1>Impostazioni</h1>
@@ -33,6 +35,19 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
             </span>
           </label>
+          <!-- Come si usa l'app: cambia subito menu e pagine (e si salva sull'account) -->
+          <div class="riga colonna">
+            <span class="testo"><b>Come usi Quadra</b><small>{{ descrizioneModalita() }}</small></span>
+            <div class="segmentato" role="radiogroup" aria-label="Come usi Quadra">
+              <span class="thumb" [style.transform]="'translateX(' + indiceModalita() * 100 + '%)'"></span>
+              @for (m of modalitaOpzioni; track m.v) {
+                <button type="button" role="radio" [attr.aria-checked]="modalita() === m.v" [class.on]="modalita() === m.v"
+                        (click)="scegliModalita(m.v)">{{ m.label }}</button>
+              }
+            </div>
+          </div>
+          <!-- In Solo Mese niente partner né avvisi di Insieme -->
+          @if (modalita() !== 'mese') {
           <label class="riga campo">
             <span class="testo"><b>Spese in comune con</b><small>Chi divide con te le spese</small></span>
             <span class="valore-campo">
@@ -50,6 +65,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </span>
             <span class="interruttore" [class.on]="avvisi()" aria-hidden="true"></span>
           </button>
+          }
         </div>
       </section>
 
@@ -208,6 +224,9 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
           </button>
         </div>
       </section>
+
+      <!-- PROVE: solo per gli admin (vedi admin.ts) -->
+      @if (admin()) { <app-prove /> }
     </div>`,
   styles: [`
     h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.03em}
@@ -288,6 +307,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
   `],
 })
 export class ImpostazioniComponent {
+  admin = admin;
   categorieAperte = signal(false);
   private snack = inject(MatSnackBar);
   private sw = inject(SwUpdate);
@@ -296,6 +316,16 @@ export class ImpostazioniComponent {
   versione = VERSIONE_APP;
   nome = nomeUtente;
   partner = nomePartner;
+  modalita = modalita;
+  /** Etichette corte: devono stare in tre sul telefono. */
+  modalitaOpzioni: { v: Modalita; label: string; testo: string }[] = [
+    { v: 'insieme', label: 'Insieme', testo: 'Solo le spese in comune e il saldo' },
+    { v: 'mese', label: 'Mese', testo: 'Solo il tuo budget del mese' },
+    { v: 'completa', label: 'Tutto', testo: 'Spese in comune e budget del mese' },
+  ];
+  indiceModalita = computed(() => Math.max(0, this.modalitaOpzioni.findIndex(m => m.v === this.modalita())));
+  descrizioneModalita = computed(() => this.modalitaOpzioni[this.indiceModalita()].testo);
+  scegliModalita(m: Modalita) { salvaModalita(m); }
 
   // ---- Profilo ----
   salvaNome(input: HTMLInputElement) {
@@ -383,7 +413,7 @@ export class ImpostazioniComponent {
     clearTimeout(this.timerEsportazione);
     this.esportazione.set('lavoro');
     // Niente attese artificiali qui: su iPhone la condivisione va aperta subito dopo il tocco, o viene bloccata
-    const file = creaBackup(tuttiIDati(), nomeUtente(), nomePartner());
+    const file = creaBackup(tuttiIDati(), nomeUtente(), nomePartner(), modalita());
     this.esportazione.set('fermo');
     try {
       if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); this.backupFatto(); return; }
@@ -417,10 +447,11 @@ export class ImpostazioniComponent {
   }
 
   async importa(b: Backup) {
-    const nomePrima = nomeUtente(), partnerPrima = nomePartner();
+    const nomePrima = nomeUtente(), partnerPrima = nomePartner(), modalitaPrima = modalita();
     const copia = await ripristina(b);
     if (b.nome) salvaNomeUtente(b.nome);
     if (b.partner) salvaNomePartner(b.partner);
+    if (b.modalita) salvaModalita(b.modalita);
     this.daImportare.set(null);
     this.periodo.meseSelezionato.set(this.periodo.meseCorrente());
     const ref = this.snack.open('Backup importato', 'Annulla', { duration: 10000 });
@@ -428,6 +459,7 @@ export class ImpostazioniComponent {
       await ripristina(copia);
       salvaNomeUtente(nomePrima);
       salvaNomePartner(partnerPrima);
+      if (modalitaPrima) salvaModalita(modalitaPrima);
       this.snack.open('Importazione annullata', undefined, { duration: 2000 });
     });
   }

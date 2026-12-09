@@ -1,24 +1,54 @@
 import { TestBed } from '@angular/core/testing';
+import { provideServiceWorker } from '@angular/service-worker';
 import { App } from './app';
+import { datiUtente } from './dati';
+import { CHIAVI_LOCALI, modalita, salvaModalita } from './utente';
 
 describe('App', () => {
+  beforeAll(() => {
+    // jsdom non ha matchMedia (lo usa il tema)
+    window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-    })
-      .compileComponents();
+      providers: [provideServiceWorker('ngsw-worker.js', { enabled: false })],
+    }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  it('si crea', () => {
+    expect(TestBed.createComponent(App).componentInstance).toBeTruthy();
   });
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, kakebo');
+  it('il menu segue la modalità e il tab passa alla prima voce se sparisce', () => {
+    salvaModalita('completa');
+    const app = TestBed.createComponent(App).componentInstance;
+    app.vai('storico');
+    expect(app.tab()).toBe('storico');
+
+    salvaModalita('insieme');
+    expect(app.voci().map(v => v.id)).toEqual(['insieme', 'impostazioni']);
+    expect(app.tab()).toBe('insieme');
+    app.vai('mese');   // non è nel menu: ignorato
+    expect(app.tab()).toBe('insieme');
+
+    salvaModalita('mese');
+    expect(app.voci().some(v => v.id === 'insieme')).toBe(false);
+    expect(app.tab()).toBe('home');
+  });
+
+  it('la modalità già scelta sull\'account si applica appena arrivano le preferenze', () => {
+    localStorage.removeItem(CHIAVI_LOCALI.modalita);
+    modalita.set(null);
+    TestBed.createComponent(App);
+    datiUtente.set({ categorie: [], preferenze: { modalita: 'sbagliata' } });
+    TestBed.tick();
+    expect(modalita()).toBeNull();
+    datiUtente.set({ categorie: [], preferenze: { modalita: 'insieme' } });
+    TestBed.tick();
+    expect(modalita()).toBe('insieme');
+    expect(localStorage.getItem(CHIAVI_LOCALI.modalita)).toBe('insieme');
+    datiUtente.set(null);
   });
 });

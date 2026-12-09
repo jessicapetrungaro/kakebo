@@ -8,16 +8,18 @@ export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tem
   /** Spese in comune aggiunte dall'altra persona e non ancora viste in Insieme (vedi novita-insieme.ts). */
   insiemeNuove: 'kakebo-insieme-nuove',
   /** Avvisi del browser per le spese in comune aggiunte dall'altra persona (vedi avvisi-insieme.ts). */
-  avvisiInsieme: 'kakebo-avvisi-insieme' } as const;
+  avvisiInsieme: 'kakebo-avvisi-insieme',
+  /** Come si usa l'app: solo Insieme, solo Mese o tutte e due (vedi Modalita). */
+  modalita: 'kakebo-modalita' } as const;
 
-// Nome, partner, tema e colori vengono salvati anche sull'account Google (vedi dati-cloud.ts); sul telefono restano
+// Nome, partner, tema, colori e modalità vengono salvati anche sull'account Google (vedi dati-cloud.ts); sul telefono restano
 // per applicare subito tema e colori all'apertura, prima ancora dell'accesso.
 let alCambio: (() => void) | undefined;
-/** Chiama fn a ogni modifica di nome, partner, tema o colori. */
+/** Chiama fn a ogni modifica di nome, partner, tema, colori o modalità. */
 export function seguiPreferenze(fn: () => void) { alCambio = fn; }
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '2.1.2';
+export const VERSIONE_APP = '2.2.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');
@@ -71,5 +73,21 @@ export function applicaColori(c: Colori) {
   colori.set(c);
   localStorage.setItem(CHIAVI_LOCALI.colori, c);
   document.documentElement.dataset['colori'] = c;
+  alCambio?.();
+}
+
+// ---------- Modalità: come si usa l'app ----------
+/** completa = Insieme e Mese; insieme = solo le spese in comune; mese = solo il budget personale. */
+export type Modalita = 'completa' | 'insieme' | 'mese';
+export const MODALITA: readonly Modalita[] = ['completa', 'insieme', 'mese'];
+export const modalitaValida = (v: unknown): v is Modalita => MODALITA.includes(v as Modalita);
+
+const modalitaSalvata = localStorage.getItem(CHIAVI_LOCALI.modalita);
+/** null = non ancora scelta: l'app chiede di sceglierla. */
+export const modalita = signal<Modalita | null>(modalitaValida(modalitaSalvata) ? modalitaSalvata : null);
+
+export function salvaModalita(m: Modalita) {
+  localStorage.setItem(CHIAVI_LOCALI.modalita, m);
+  modalita.set(m);
   alCambio?.();
 }

@@ -3,7 +3,7 @@ import { SwPush, SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
 import { ImpostazioniComponent } from './impostazioni.component';
-import { applicaColori, applicaTema, colori, nomePartner, tema } from './utente';
+import { Modalita, applicaColori, applicaTema, colori, modalita, modalitaValida, nomePartner, salvaModalita, tema } from './utente';
 import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
@@ -11,28 +11,34 @@ import { StoricoComponent } from './storico.component';
 import { InsiemeComponent } from './insieme.component';
 import { account, avviaFirebase } from './account';
 import { leggiInvitoDaUrl } from './coppia';
-import { avviso, pronto } from './dati';
+import { avviso, datiUtente, pronto } from './dati';
 import { AccessoComponent } from './accesso.component';
+import { ModalitaComponent } from './modalita.component';
+import { rivediModalita } from './admin';
 import { chiudiEvidenza, numeroNovita, seguiNovita, segnaInsiemeVisto } from './novita-insieme';
 import { avvisiAttivi, mostraNotifica, testoNovita } from './avvisi-insieme';
+import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
 
 @Component({
   selector: 'app-root',
-  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, ImpostazioniComponent, AccessoComponent],
+  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, ImpostazioniComponent, AccessoComponent, ModalitaComponent],
   template: `
     <!-- I dati stanno sull'account: prima l'accesso con Google, poi l'app (appena i dati sono arrivati) -->
     @if (!pronto()) {
       <app-accesso [stato]="fase()" />
+    } @else if (!modalita() || rivediModalita()) {
+      <!-- Prima apertura (anche per gli account già esistenti): come usare l'app. Gli admin la rivedono dal pannello Prove -->
+      <app-modalita (scelta)="scegliModalita($event)" />
     } @else {
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
-    <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
-      <span class="pillola" [class.nascosta]="tab() === AGGIUNGI"[style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
-      @for (v of voci; track v.label; let i = $index) {
-        <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)"
-                [attr.aria-label]="i === INSIEME && numeroNovita() ? etichettaNovita() : null">
+    <nav class="menu" aria-label="Sezioni" [style.--n]="voci().length">
+      <span class="pillola" [class.nascosta]="tab() === 'aggiungi'" [style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
+      @for (v of voci(); track v.id) {
+        <button type="button" [class.on]="tab() === v.id" [attr.aria-current]="tab() === v.id ? 'page' : null" (click)="vai(v.id)"
+                [attr.aria-label]="v.id === 'insieme' && numeroNovita() ? etichettaNovita() : null">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="v.icona" /></svg>
           <span>{{ v.label }}</span>
-          @if (i === INSIEME && numeroNovita()) {
+          @if (v.id === 'insieme' && numeroNovita()) {
             <!-- Spese in comune aggiunte dall'altra persona e non ancora viste -->
             <b class="badge num" aria-hidden="true">{{ numeroNovita() > 9 ? '9+' : numeroNovita() }}</b>
           }
@@ -44,13 +50,14 @@ import { avvisiAttivi, mostraNotifica, testoNovita } from './avvisi-insieme';
     <!-- Swipe a destra/sinistra per passare al tab vicino (vedi inizioTocco/fineTocco) -->
     <main [class.avanti]="verso() > 0" [class.indietro]="verso() < 0"
           (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
-      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="apriAggiungi()" (mostraMese)="vai(1)" (apriInsieme)="vai(2)" /></section>
-      <section class="vista" [hidden]="tab() !== 1"><app-summary /></section>
-      <section class="vista" [hidden]="tab() !== 2"><app-insieme (aggiungi)="apriAggiungi(true)" /></section>
-      <section class="vista" [hidden]="tab() !== 3"><app-storico (modifica)="vai(1)" /></section>
-      <section class="vista" [hidden]="tab() !== 4"><app-impostazioni /></section>
+      <!-- Le pagine fuori dal menu della modalità restano montate ma non si raggiungono (tab non le può valere) -->
+      <section class="vista" [hidden]="tab() !== 'home'"><app-home (aggiungi)="apriAggiungi()" (mostraMese)="vai('mese')" (apriInsieme)="vai('insieme')" /></section>
+      <section class="vista" [hidden]="tab() !== 'mese'"><app-summary /></section>
+      <section class="vista" [hidden]="tab() !== 'insieme'"><app-insieme (aggiungi)="apriAggiungi(true)" /></section>
+      <section class="vista" [hidden]="tab() !== 'storico'"><app-storico (modifica)="vai('mese')" /></section>
+      <section class="vista" [hidden]="tab() !== 'impostazioni'"><app-impostazioni /></section>
       <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home o da Insieme (già "in comune") -->
-      <section class="vista" [hidden]="tab() !== AGGIUNGI"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
+      <section class="vista" [hidden]="tab() !== 'aggiungi'"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
     </main>
     }`,
   styles: [`
@@ -93,21 +100,21 @@ import { avvisiAttivi, mostraNotifica, testoNovita } from './avvisi-insieme';
   `],
 })
 export class App {
-  tab = signal(0);
   pronto = pronto;
+  modalita = modalita;
+  rivediModalita = rivediModalita;
   /** Cosa mostra la schermata prima dell'app. */
   fase = computed(() => account() === undefined ? 'collegamento' : account() ? 'caricamento' : 'accesso');
 
-  voci = [
-    { label: 'Home', icona: 'M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z' },
-    { label: 'Mese', icona: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6.5A1.5 1.5 0 0 1 5 5zM3.5 10h17M8 3v4M16 3v4' },
-    { label: 'Insieme', icona: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6' },
-    { label: 'Storico', icona: 'M5 20v-8M12 20V5M19 20v-5' },
-    { label: 'Impostazioni', icona: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
-  ];
-  /** Aggiungi spesa è una pagina in più, dopo le voci del menu: si apre dal bottone della Home. */
-  readonly AGGIUNGI = this.voci.length;
-  readonly INSIEME = 2;
+  /** Voci del menu, in base alla modalità (vedi menu.ts). */
+  voci = computed(() => vociDelMenu(modalita()));
+  /** Pagina mostrata: se cambiando modalità sparisce dal menu, si passa alla prima voce del nuovo menu. */
+  tab = linkedSignal<Voce[], IdTab>({
+    source: this.voci,
+    computation: (voci, prima) => tabValido(prima?.value ?? voci[0].id, voci),
+  });
+  /** Posizione nel menu (Aggiungi viene dopo l'ultima voce): serve per pillola, swipe e verso dell'animazione. */
+  private posizione = (id: IdTab) => id === 'aggiungi' ? this.voci().length : this.voci().findIndex(v => v.id === id);
 
   numeroNovita = numeroNovita;
   etichettaNovita = computed(() => numeroNovita() === 1 ? 'Insieme, 1 spesa nuova' : `Insieme, ${numeroNovita()} spese nuove`);
@@ -116,8 +123,8 @@ export class App {
   /** Posizione della pillola del menu: con Aggiungi aperta resta (nascosta) sull'ultima voce visitata,
    *  invece di finire in una sesta posizione che non esiste, fuori dal menu. */
   posPillola = linkedSignal<number, number>({
-    source: this.tab,
-    computation: (t, prima) => t < this.voci.length ? t : (prima?.value ?? 0),
+    source: () => this.posizione(this.tab()),
+    computation: (p, prima) => p < this.voci().length ? p : (prima?.value ?? 0),
   });
 
   private snack = inject(MatSnackBar);
@@ -143,17 +150,35 @@ export class App {
     });
 
     // Aperta da un link di invito a dividere le spese: va direttamente su Insieme, dove si accetta
-    if (leggiInvitoDaUrl()) this.tab.set(2);
+    // (in Solo Mese no: si chiede se passare a Insieme e Mese, vedi sotto)
+    this.daInvito = leggiInvitoDaUrl();
+    if (this.daInvito) this.tab.set(tabValido('insieme', this.voci()));
     // Aperta dal tocco su una notifica di Insieme (…/?tab=insieme): va su Insieme e toglie il parametro dall'indirizzo
     const url = new URL(location.href);
     if (url.searchParams.get('tab') === 'insieme') {
-      this.tab.set(this.INSIEME);
+      this.tab.set(tabValido('insieme', this.voci()));
       url.searchParams.delete('tab');
       history.replaceState(history.state, '', url.href);
     }
 
     // Firebase (account Google e dati) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
+
+    // Modalità già scelta su un altro telefono: la applica appena arrivano le preferenze dell'account, anche dalla
+    // cache, senza aspettare l'allineamento con il server (vedi allineaPreferenze), così la scelta non compare per un attimo
+    effect(() => {
+      const m = datiUtente()?.preferenze?.modalita;
+      if (!untracked(modalita) && modalitaValida(m)) untracked(() => salvaModalita(m));
+    });
+
+    // Link di invito aperto in Solo Mese (anche scelta subito dopo l'apertura): chiede se passare a Insieme e Mese.
+    // L'invito resta salvato: se non si passa ora, si ritrova in Insieme cambiando modalità da Impostazioni.
+    effect(() => {
+      if (!pronto() || modalita() !== 'mese' || !this.daInvito) return;
+      this.daInvito = false;
+      untracked(() => this.snack.open('Hai ricevuto un invito a dividere le spese. Passi a Insieme e Mese?', 'Sì', { duration: 15000 })
+        .onAction().subscribe(() => { salvaModalita('completa'); this.vai('insieme'); }));
+    });
 
     // Messaggi dai moduli dei dati (per esempio: dati del telefono spostati sull'account)
     effect(() => {
@@ -165,30 +190,32 @@ export class App {
     // Novità di Insieme: viste dopo qualche secondo su Insieme con l'app in primo piano (o uscendo da Insieme, vedi vai)
     document.addEventListener('visibilitychange', () => this.visibile.set(document.visibilityState === 'visible'));
     effect(onCleanup => {
-      if (!pronto() || this.tab() !== this.INSIEME || !this.visibile() || !numeroNovita()) return;
+      if (!pronto() || this.tab() !== 'insieme' || !this.visibile() || !numeroNovita()) return;
       const t = setTimeout(segnaInsiemeVisto, 4000);
       onCleanup(() => clearTimeout(t));
     });
     // Avvisi per le novità di Insieme: su Insieme basta l'evidenza; con l'app aperta altrove uno snackbar (sempre:
     // è dentro l'app, non serve permesso); con l'app in background una notifica del sistema, se gli avvisi sono attivi
+    // In Solo Mese niente avvisi: le novità restano registrate e ricompaiono tornando a Insieme e Mese
     seguiNovita(voci => {
+      if (modalita() === 'mese') return;
       const visibile = document.visibilityState === 'visible';
-      const scelta = visibile ? (this.tab() === this.INSIEME ? 'niente' : 'snackbar') : avvisiAttivi() ? 'notifica' : 'niente';
+      const scelta = visibile ? (this.tab() === 'insieme' ? 'niente' : 'snackbar') : avvisiAttivi() ? 'notifica' : 'niente';
       if (location.hostname === 'localhost') {
         console.info(`Novità di Insieme (${voci.length}) → ${scelta}`, { visibile, tab: this.tab(), avvisiAttivi: avvisiAttivi() });
       }
       const t = testoNovita(voci, nomePartner() || 'Partner');
       if (scelta === 'notifica') mostraNotifica(t.titolo, t.testo);
-      else if (scelta === 'snackbar') this.snack.open(t.breve, 'Vedi', { duration: 6000 }).onAction().subscribe(() => this.vai(this.INSIEME));
+      else if (scelta === 'snackbar') this.snack.open(t.breve, 'Vedi', { duration: 6000 }).onAction().subscribe(() => this.vai('insieme'));
     });
     // In locale: quadraProva() nella console finge l'arrivo di spese dell'altra persona (vedi prova-avvisi.ts)
     if (location.hostname === 'localhost') import('./prova-avvisi').then(m => m.preparaProve());
     // Tocco sulla notifica con Quadra già aperta: il service worker la porta in primo piano, qui si apre Insieme
-    if (this.swPush.isEnabled) this.swPush.notificationClicks.subscribe(() => this.vai(this.INSIEME));
+    if (this.swPush.isEnabled) this.swPush.notificationClicks.subscribe(() => this.vai('insieme'));
 
     // Badge sull'icona dell'app installata, dove il telefono lo permette
     effect(() => {
-      const n = numeroNovita();
+      const n = modalita() === 'mese' ? 0 : numeroNovita();
       if (!('setAppBadge' in navigator)) return;
       (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => undefined);
     });
@@ -196,7 +223,7 @@ export class App {
     // Tasto/gesto "indietro" del telefono con Aggiungi aperta: torna alla pagina di partenza invece di uscire dall'app
     window.addEventListener('popstate', () => {
       if (this.ignoraPop) { this.ignoraPop = false; return; }
-      if (this.tab() === this.AGGIUNGI) this.vai(this.aggiunta().da, false);
+      if (this.tab() === 'aggiungi') this.vai(this.aggiunta().da, false);
     });
 
     // Tema salvato; in "automatico" aggiorna il colore della barra di sistema se il telefono cambia tema
@@ -227,20 +254,31 @@ export class App {
     }
   }
 
+  /** Prima scelta della modalità. Se l'app è stata aperta da un invito il tab è già Insieme (vedi il costruttore). */
+  scegliModalita(m: Modalita) {
+    salvaModalita(m);
+    rivediModalita.set(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  /** Aperta da un link di invito, non ancora gestito. */
+  private daInvito = false;
+
   /** Direzione dell'ultimo cambio di tab: +1 verso destra, -1 verso sinistra (decide da che lato entra la pagina). */
   verso = signal(0);
 
-  /** Cambia sezione e torna in cima, dove c'è il menu. */
-  vai(i: number, sistemaCronologia = true) {
-    if (i === this.tab()) return;
+  /** Cambia sezione e torna in cima, dove c'è il menu. Una pagina che non è nel menu della modalità viene ignorata. */
+  vai(id: IdTab, sistemaCronologia = true) {
+    id = tabValido(id, this.voci());
+    if (id === this.tab()) return;
     // Uscendo da Aggiungi (con "← Home" o dal menu) toglie la voce aggiunta alla cronologia
-    if (sistemaCronologia && this.tab() === this.AGGIUNGI && history.state?.aggiungi) {
+    if (sistemaCronologia && this.tab() === 'aggiungi' && history.state?.aggiungi) {
       this.ignoraPop = true;
       history.back();
     }
-    if (this.tab() === this.INSIEME) chiudiEvidenza();
-    this.verso.set(Math.sign(i - this.tab()));
-    this.tab.set(i);
+    if (this.tab() === 'insieme') chiudiEvidenza();
+    this.verso.set(Math.sign(this.posizione(id) - this.posizione(this.tab())));
+    this.tab.set(id);
     window.scrollTo({ top: 0 });
   }
 
@@ -248,16 +286,16 @@ export class App {
   private ignoraPop = false;
 
   /** Come è stata aperta Aggiungi: spesa in comune o no, e il tab a cui tornare. */
-  aggiunta = signal({ comune: false, da: 0 });
+  aggiunta = signal<{ comune: boolean; da: IdTab }>({ comune: false, da: 'home' });
 
   apriAggiungi(comune = false) {
-    const da = this.tab() < this.voci.length ? this.tab() : 0;
+    const da = this.tab() === 'aggiungi' ? this.voci()[0].id : this.tab();
     this.aggiunta.set({ comune, da });
     history.pushState({ aggiungi: true }, '');
-    this.vai(this.AGGIUNGI);
+    this.vai('aggiungi');
   }
 
-  /** Torna al tab da cui si era partiti (Insieme se aperta da lì, altrimenti Home). */
+  /** Torna al tab da cui si era partiti (se nel frattempo è sparito dal menu, vai va sulla prima voce). */
   chiudiAggiungi() { this.vai(this.aggiunta().da); }
 
   // ---- Swipe tra i tab ----
@@ -292,9 +330,9 @@ export class App {
     // Swipe: abbastanza lungo, soprattutto orizzontale e non troppo lento
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || durata > 700) return;
     // In Aggiungi lo swipe verso destra torna alla pagina di partenza, come un "indietro"
-    if (this.tab() === this.AGGIUNGI) { if (dx > 0) this.chiudiAggiungi(); return; }
-    const prossimo = this.tab() + (dx < 0 ? 1 : -1);
-    if (prossimo >= 0 && prossimo < this.voci.length) this.vai(prossimo);
+    if (this.tab() === 'aggiungi') { if (dx > 0) this.chiudiAggiungi(); return; }
+    const prossimo = this.voci()[this.posizione(this.tab()) + (dx < 0 ? 1 : -1)];
+    if (prossimo) this.vai(prossimo.id);
   }
 
   /**

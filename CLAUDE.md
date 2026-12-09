@@ -29,7 +29,9 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 
 | File | Cosa fa |
 |---|---|
-| `app.ts` | Shell: menu a pillola con i tab (Home, Aggiungi, Mese, Insieme, Storico), swipe tra tab, Impostazioni aperte dall'ingranaggio della Home. Le pagine restano montate e solo nascoste (`[hidden]`), così i form non perdono i dati. |
+| `app.ts` | Shell: menu a pillola con i tab, swipe tra tab, Aggiungi aperta dai bottoni di Home e Insieme. Tab identificati da id (`IdTab`), mai da indici: il menu cambia con la modalità. Le pagine restano montate e solo nascoste (`[hidden]`), così i form non perdono i dati. |
+| `menu.ts` | Voci del menu per ogni modalità (`vociDelMenu`) e `tabValido` (se il tab sparisce dal menu si va sulla prima voce). Funzioni pure |
+| `modalita.component.ts` | Scelta iniziale della modalità (Solo Insieme / Solo Mese / Insieme e Mese), mostrata dopo l'accesso finché non è scelta |
 | `home.component.ts` | Home: quanto si può spendere al giorno, riepilogo, scorciatoie |
 | `add-expense.component.ts` | Aggiungi spesa (anche a rate e in comune) |
 | `summary.component.ts` | Pagina Mese: entrate, spese fisse, risparmio, spese del mese |
@@ -48,7 +50,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `coppia.ts`, `coppia-cloud.ts`, `comune.ts` | Spese in comune condivise in `coppie/{id}`, inviti, conversioni |
 | `models.ts` | Interfacce (`Spesa`, `Mese`, `Categoria`, `Saldo`, `Condivisa`, `Rata`) e funzioni pure (`calcolaSaldo`, `quotaMia`, `dividiInRate`…) |
 | `periodo.service.ts` | Data corrente condivisa (`oggi`, `meseCorrente`, `meseSelezionato`), prepara il mese nuovo |
-| `utente.ts` | Preferenze in localStorage, tema/colori, `VERSIONE_APP` |
+| `utente.ts` | Preferenze in localStorage, tema/colori, `modalita`, `VERSIONE_APP` |
 | `styles.scss` | Variabili CSS globali e temi colore |
 
 ## Dati
@@ -59,6 +61,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 - Il vecchio database Dexie `'kakebo'` serve solo a `migrazione.ts`: non rinominarlo. Se cambiano i dati aggiorna anche `creaBackup`/`leggiBackup`.
 - Spese in comune: campo facoltativo `condivisa` sulla `Spesa` (`importo` è la propria quota, `condivisa.totale` lo scontrino intero). I rimborsi tra le due persone vanno in `saldi`.
 - **Preferenze in localStorage** (`utente.ts`, `CHIAVI_LOCALI`), copiate anche in `utenti/{uid}.preferenze` (al primo allineamento vince l'account): le chiavi restano `kakebo-*` anche dopo il cambio nome, non rinominarle.
+- **Modalità** (`modalita` in `utente.ts`, chiave `kakebo-modalita`, anche in `preferenze` e nel backup): `'completa'` (Insieme e Mese), `'insieme'` (solo spese in comune: menu Insieme + Impostazioni, form sempre in comune) o `'mese'` (solo budget: niente Insieme in menu, Home, form, Impostazioni e avvisi). `null` = non ancora scelta, l'app mostra `app-modalita`. Cambia solo cosa si vede: i dati restano tutti (in Solo Insieme la propria quota va comunque nel mese).
 - Date come stringhe `AAAA-MM-GG` (`toLocaleDateString('sv-SE')`), mesi come `AAAA-MM`. Locale `it-IT` per numeri e date.
 
 ## Convenzioni

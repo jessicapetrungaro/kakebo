@@ -1,14 +1,16 @@
 import { CATEGORIE_INIZIALI, Categoria, Mese, PALETTE, Saldo, Spesa, coloreValido, convertiColore } from './models';
 import type { Istantanea } from './personale';
+import { Modalita, modalitaValida } from './utente';
 
 // Backup su file (JSON): una copia in più dei dati dell'account, da esportare e reimportare.
 
-export interface Backup extends Istantanea { nome?: string; partner?: string; esportato?: string; }
+export interface Backup extends Istantanea { nome?: string; partner?: string; modalita?: Modalita; esportato?: string; }
 
-/** Crea il file di backup con tutti i dati, il nome e il nome di chi divide le spese. */
-export function creaBackup(dati: Istantanea, nome: string, partner = ''): File {
+/** Crea il file di backup con tutti i dati, il nome, il nome di chi divide le spese e la modalità. */
+export function creaBackup(dati: Istantanea, nome: string, partner = '', modalita: Modalita | null = null): File {
   const contenuto = {
     app: 'quadra', formato: 4, esportato: new Date().toISOString(), nome: nome || undefined, partner: partner || undefined,
+    modalita: modalita ?? undefined,
     spese: dati.spese, mesi: dati.mesi, categorie: dati.categorie, saldi: dati.saldi,
   };
   const giorno = new Date().toLocaleDateString('sv-SE');
@@ -84,5 +86,7 @@ export function leggiBackup(testo: string): Backup {
   }
 
   return { spese, mesi, categorie, saldi, nome: isStr(d.nome) ? d.nome : undefined, partner: isStr(d.partner) ? d.partner : undefined,
+           // Facoltativa: i backup precedenti alla 2.2 non la hanno
+           modalita: modalitaValida(d.modalita) ? d.modalita : undefined,
            esportato: isStr(d.esportato) && !isNaN(Date.parse(d.esportato)) ? d.esportato : undefined };
 }

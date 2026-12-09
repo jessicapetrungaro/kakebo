@@ -3,7 +3,7 @@ import { coppia } from './coppia';
 import { Novita, aggiungiNovita, apriRegistro, nuoveInsieme, registroDi } from './novita-insieme';
 import { avvisiAttivi } from './avvisi-insieme';
 
-// Solo in locale (caricato da app.ts su localhost): prove degli avvisi di Insieme dalla console del browser,
+// In locale (caricato da app.ts su localhost) e dal pannello Prove degli admin: prove degli avvisi di Insieme,
 // senza scrivere niente su Firestore. Finge l'arrivo di voci dell'altra persona e passa da tutta la catena vera:
 // registro delle novità, badge, evidenza in Insieme, snackbar o notifica.
 //   quadraProva()             una spesa
@@ -12,7 +12,7 @@ import { avvisiAttivi } from './avvisi-insieme';
 //   quadraProva(3)            tre spese insieme
 //   setTimeout(quadraProva, 5000)   poi passa a un'altra finestra: arriva la notifica del sistema
 
-type Prova = 'spesa' | 'rimborso' | 'rate' | number;
+export type Prova = 'spesa' | 'rimborso' | 'rate' | number;
 const PROVA = 'uid-prova';
 let contatore = 0;
 
@@ -22,7 +22,8 @@ function percorsi(coll: 'spese' | 'saldi', quanti: number): string[] {
   return Array.from({ length: quanti }, (_, i) => liberi[i] ?? `coppie/prova/${coll}/prova-${++contatore}`);
 }
 
-function prova(cosa: Prova = 'spesa') {
+/** Usata anche dal pannello Prove in Impostazioni (prove.component.ts). */
+export function prova(cosa: Prova = 'spesa') {
   const id = coppia()?.id ?? 'prova';
   if (!registroDi(id)) apriRegistro(id);
   const data = new Date().toLocaleDateString('sv-SE');

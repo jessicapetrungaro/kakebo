@@ -9,7 +9,7 @@ export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tem
   storico: 'kakebo-coppia-storico' } as const;
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '1.14.0';
+export const VERSIONE_APP = '1.15.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');

@@ -54,19 +54,7 @@ type Voce = VoceInsieme;
           <span class="sub forte">{{ saldo() > 0 ? altro() + ' ti deve' : 'Devi a ' + altro() }}</span>
           <span class="big num">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
         }
-        <!-- Dall'ultimo rimborso: chi ha pagato quanto (scontrini interi e acquisti per l'altro) -->
-        @if (stato().quante) {
-          <div class="pagati">
-            <div class="barra" role="img" [attr.aria-label]="'Hai pagato € ' + (stato().pagatoIo | number: '1.2-2') + ', ' + altro() + ' € ' + (stato().pagatoAltro | number: '1.2-2')">
-              <i class="io" [style.flex-grow]="stato().pagatoIo"></i>
-              <i class="lui" [style.flex-grow]="stato().pagatoAltro"></i>
-            </div>
-            <div class="chi num" aria-hidden="true">
-              <span><i class="io"></i>Tu <b>€ {{ stato().pagatoIo | number: '1.2-2' }}</b></span>
-              <span>{{ altro() }} <b>€ {{ stato().pagatoAltro | number: '1.2-2' }}</b><i class="lui"></i></span>
-            </div>
-          </div>
-        }      </section>
+      </section>
 
       <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account Google + invito).
            Da collegati non si mostra niente: lo stato del collegamento è in Impostazioni → Insieme -->
@@ -116,7 +104,7 @@ type Voce = VoceInsieme;
       <!-- NUOVA SPESA IN COMUNE: si apre la pagina Aggiungi, già con la spesa in comune -->
       <button class="aggiungi fade" style="animation-delay:.05s" type="button" (click)="aggiungi.emit()">
         <span class="piu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
-        Aggiungi spesa con {{ altro() }}
+        Aggiungi spesa
       </button>
 
       <!-- ELENCO DEL MESE -->
@@ -133,9 +121,16 @@ type Voce = VoceInsieme;
 
         @if (voci().length) {
           <div class="testa">
-            <span class="label">Voci del mese · {{ filtroAttivo() ? filtrate().length + ' di ' + voci().length : voci().length }}</span>
+            <!-- Info: la spiegazione della lista si apre e si chiude toccando l'icona -->
+            <button type="button" class="info" aria-label="Come funziona la lista" aria-controls="nota-insieme"
+                    [attr.aria-expanded]="info()" (click)="info.set(!info())">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" /></svg>
+            </button>
             <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [tipi]="tipiFiltro()" />
           </div>
+          @if (info()) {
+            <p class="nota-info" id="nota-insieme">Tocca una spesa per modificarla: le modifiche valgono anche per {{ altro() }}, tranne la categoria. Gli acquisti fatti tutti per {{ altro() }} contano solo nel saldo.</p>
+          }
         }
 
         <!-- Come nel Mese: in evidenza oggi (o ieri), gli altri giorni compattati, solo gli ultimi 7 giorni; col filtro tutti aperti -->
@@ -275,7 +270,6 @@ type Voce = VoceInsieme;
             }
           }
         </ng-template>
-        <p class="nota-info">Tocca una spesa per modificarla: le modifiche valgono anche per {{ altro() }}, tranne la categoria. Gli acquisti fatti tutti per {{ altro() }} contano solo nel saldo.</p>
       </section>
     </div>`,
   styles: [`
@@ -298,16 +292,6 @@ type Voce = VoceInsieme;
     :host-context(html.in-avvio) .filigrana{display:none}
     .sub{font-size:0.875rem;color:var(--muted)}
     .sub.forte{font-size:1rem;font-weight:600;color:var(--ink)}
-    /* Chi ha pagato quanto dall'ultimo rimborso */
-    .pagati{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-    .barra{display:flex;gap:3px;height:10px}
-    .barra i{flex:1 1 0;min-width:6px;border-radius:999px;transition:flex-grow .5s cubic-bezier(.3,.7,.3,1)}
-    .pagati .io{background:var(--accento)}
-    .pagati .lui{background:color-mix(in srgb,var(--ink) 22%,transparent)}
-    .chi{display:flex;justify-content:space-between;gap:8px;font-size:0.8125rem;color:var(--muted)}
-    .chi span{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
-    .chi b{color:var(--ink);font-weight:650}
-    .chi i{flex:none;width:8px;height:8px;border-radius:50%}
     .saldato{flex:none;display:flex;align-items:center;gap:4px;border:none;border-radius:999px;padding:6px 11px;
              font:inherit;font-size:0.7813rem;font-weight:600;cursor:pointer;color:var(--ink);
              background:color-mix(in srgb,var(--c) 18%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);
@@ -355,7 +339,12 @@ type Voce = VoceInsieme;
              background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
     .freccia svg{width:17px;height:17px;stroke-width:2.2}
     .freccia:disabled{opacity:.3;cursor:default}
-    .testa{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding-left:4px}
+    /* Info a sinistra, filtro a destra */
+    .testa{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+    .info{display:grid;place-items:center;width:30px;height:30px;padding:0;border:none;border-radius:50%;cursor:pointer;
+          color:var(--muted);background:none;-webkit-tap-highlight-color:transparent}
+    .info[aria-expanded=true]{color:var(--ink);background:var(--track)}
+    .info svg{width:19px;height:19px}
     .azzera{display:block;margin:8px auto 0;padding:6px 12px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;font-weight:600;
             color:var(--ink);background:var(--track);cursor:pointer}
     .lista{padding:0 6px 0 16px}
@@ -432,9 +421,9 @@ type Voce = VoceInsieme;
     .x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--muted);font-size:1.25rem;line-height:1;cursor:pointer}
     .x:hover{background:color-mix(in srgb,var(--neg) 10%,transparent);color:var(--neg)}
     .vuoto{margin:0;padding:18px 10px 18px 0;font-size:0.8125rem;color:var(--muted);text-align:center}
-    .nota-info{margin:0 4px;font-size:0.75rem;color:var(--muted);line-height:1.45}
+    .nota-info{margin:0 4px;font-size:0.75rem;color:var(--muted);line-height:1.45;animation:fade .25s ease-out}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.aggiungi,.giorno svg,.saldato,.barra i{transition:none}.dentro,.modifica{animation:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.aggiungi,.giorno svg,.saldato{transition:none}.dentro,.modifica,.nota-info{animation:none}}
   `],
 })
 export class InsiemeComponent {
@@ -549,6 +538,8 @@ export class InsiemeComponent {
       ...saldi.map(r => ({ tipo: 'saldo' as const, data: r.data, r })),
     ].sort((a, b) => b.data.localeCompare(a.data));
   });
+  /** Spiegazione della lista aperta dall'icona info. */
+  info = signal(false);
   // ---- Filtro (come nel Mese, con chi ha pagato e i rimborsi al posto di personali/in comune) ----
   filtroVuoto = FILTRO_VUOTO;
   filtro = signal<FiltroSpese>(FILTRO_VUOTO);

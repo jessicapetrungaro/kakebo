@@ -175,7 +175,7 @@ import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .ins-icona svg{width:19px;height:19px}
     .ins-testo{flex:1;display:flex;flex-direction:column;min-width:0}
     .ins-testo small{font-size:11px;color:var(--muted)}
-    .ins-nuove{font-weight:700;font-size:10px;padding:0 6px;border-radius:999px;color:var(--su-accento);background:var(--accento)}
+    .ins-nuove{margin-left:7px;font-weight:700;font-size:10px;padding:0 6px;border-radius:999px;color:var(--su-accento);background:var(--accento)}
     .ins-testo span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ins-cifra{flex:none;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--c)}
     .ins-cifra.ok{font-size:16px}

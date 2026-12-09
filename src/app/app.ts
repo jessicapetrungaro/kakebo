@@ -169,16 +169,20 @@ export class App {
       const t = setTimeout(segnaInsiemeVisto, 4000);
       onCleanup(() => clearTimeout(t));
     });
-    // Avvisi per le novità di Insieme: su Insieme basta l'evidenza; con l'app aperta altrove uno snackbar;
-    // con l'app in background una notifica del sistema
+    // Avvisi per le novità di Insieme: su Insieme basta l'evidenza; con l'app aperta altrove uno snackbar (sempre:
+    // è dentro l'app, non serve permesso); con l'app in background una notifica del sistema, se gli avvisi sono attivi
     seguiNovita(voci => {
-      if (!avvisiAttivi()) return;
       const visibile = document.visibilityState === 'visible';
-      if (visibile && this.tab() === this.INSIEME) return;
+      const scelta = visibile ? (this.tab() === this.INSIEME ? 'niente' : 'snackbar') : avvisiAttivi() ? 'notifica' : 'niente';
+      if (location.hostname === 'localhost') {
+        console.info(`Novità di Insieme (${voci.length}) → ${scelta}`, { visibile, tab: this.tab(), avvisiAttivi: avvisiAttivi() });
+      }
       const t = testoNovita(voci, nomePartner() || 'Partner');
-      if (!visibile) { mostraNotifica(t.titolo, t.testo); return; }
-      this.snack.open(t.breve, 'Vedi', { duration: 6000 }).onAction().subscribe(() => this.vai(this.INSIEME));
+      if (scelta === 'notifica') mostraNotifica(t.titolo, t.testo);
+      else if (scelta === 'snackbar') this.snack.open(t.breve, 'Vedi', { duration: 6000 }).onAction().subscribe(() => this.vai(this.INSIEME));
     });
+    // In locale: quadraProva() nella console finge l'arrivo di spese dell'altra persona (vedi prova-avvisi.ts)
+    if (location.hostname === 'localhost') import('./prova-avvisi').then(m => m.preparaProve());
     // Tocco sulla notifica con Quadra già aperta: il service worker la porta in primo piano, qui si apre Insieme
     if (this.swPush.isEnabled) this.swPush.notificationClicks.subscribe(() => this.vai(this.INSIEME));
 

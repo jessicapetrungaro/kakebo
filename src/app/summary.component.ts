@@ -232,36 +232,36 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
 
     /* ---------- Riepilogo ---------- */
     /* Come la card della Home: aurora coi colori del tema e contorno neutro */
-    .eroe{position:relative;overflow:hidden;isolation:isolate;padding:8px 14px 12px;display:flex;flex-direction:column;gap:4px;
+    .eroe{position:relative;overflow:hidden;isolation:isolate;padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px;
           background:var(--card);
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
     .nav{display:flex;align-items:center;justify-content:space-between;margin:0 -4px 0}
-    .mese{display:inline-flex;align-items:center;gap:7px;font-size:1rem;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
-    .segno-mese{font-size:20px;flex:none}
-    .freccia{display:grid;place-items:center;width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
+    .mese{display:inline-flex;align-items:center;gap:7px;font-size:1.0625rem;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
+    .segno-mese{font-size:22px;flex:none}
+    .freccia{display:grid;place-items:center;width:32px;height:32px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
              background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:transform .12s,opacity .2s}
     .freccia svg{width:16px;height:16px;stroke-width:2.2}
     .freccia:active:not(:disabled){transform:scale(.9)}
     .freccia:disabled{opacity:.25;cursor:default}
     .torna{align-self:flex-start;margin:-4px 0 4px;border:none;border-radius:999px;padding:5px 11px;font:inherit;font-size:0.75rem;font-weight:550;
            cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent)}
-    .big{font-size:2rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
-    .di{margin-left:6px;font-size:0.9375rem;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
-    .meter{height:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin-top:4px}
+    .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
+    .di{margin-left:6px;font-size:1rem;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
+    .meter{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin-top:4px}
     /* Come nella Home: verde sotto l'80% del budget, arancione dall'80%, rossa dal 90% */
     .meter > div{height:100%;border-radius:inherit;background:var(--pos);transition:width .8s cubic-bezier(.2,.8,.3,1),background .45s}
     .meter.attenzione > div{background:var(--avviso)}
     .meter.oltre > div{background:var(--neg)}
-    .bilancio{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:4px 0 0;padding:6px 0;border:none;
+    .bilancio{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:6px 0 0;padding:10px 0;border:none;
               border-radius:14px;font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;
               background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
     .bilancio.aperta{box-shadow:inset 0 0 0 1.5px var(--ink)}
-    .bilancio .col{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:0 6px}
+    .bilancio .col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:0 6px}
     .bilancio .col + .col{border-left:1px solid var(--line)}
-    .bilancio .t{display:flex;align-items:center;gap:4px;font-size:0.75rem;color:var(--muted)}
+    .bilancio .t{display:flex;align-items:center;gap:4px;font-size:0.8125rem;color:var(--muted)}
     .bilancio .t svg{width:14px;height:14px;flex:none;stroke-width:2.2}
-    .bilancio .v{font-size:0.875rem;font-weight:650;white-space:nowrap}
+    .bilancio .v{font-size:1rem;font-weight:650;white-space:nowrap}
     .bilancio .pos{color:var(--pos)}
     .matita{position:absolute;right:5px;top:5px;width:11px;height:11px;color:var(--muted)}
     /* Stesso stile di "Aggiungi spesa" nella Home */

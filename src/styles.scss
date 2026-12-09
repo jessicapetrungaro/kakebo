@@ -3,8 +3,8 @@
 html {
   height: 100%;
   // Grandezza di tutto il testo: i font-size sono in rem, quindi basta cambiare questo valore
-  // (106.25% = testo normale a 16px). In percentuale rispetta anche la dimensione del testo scelta nel browser.
-  font-size: 106.25%;
+  // (112.5% = testo normale a circa 17px). In percentuale rispetta anche la dimensione del testo scelta nel browser.
+  font-size: 112.5%;
   // Tema: "auto" segue il telefono, oppure chiaro/scuro forzato (vedi applicaTema in utente.ts)
   color-scheme: light dark;
   &[data-tema='chiaro'] { color-scheme: light; }

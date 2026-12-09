@@ -13,6 +13,7 @@ import { account, avviaFirebase } from './account';
 import { leggiInvitoDaUrl } from './coppia';
 import { avviso, pronto } from './dati';
 import { AccessoComponent } from './accesso.component';
+import { chiudiEvidenza, numeroNovita, segnaInsiemeVisto } from './novita-insieme';
 
 @Component({
   selector: 'app-root',
@@ -26,9 +27,14 @@ import { AccessoComponent } from './accesso.component';
     <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
       <span class="pillola" [class.nascosta]="tab() === AGGIUNGI"[style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
       @for (v of voci; track v.label; let i = $index) {
-        <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)">
+        <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)"
+                [attr.aria-label]="i === INSIEME && numeroNovita() ? etichettaNovita() : null">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="v.icona" /></svg>
           <span>{{ v.label }}</span>
+          @if (i === INSIEME && numeroNovita()) {
+            <!-- Spese in comune aggiunte dall'altra persona e non ancora viste -->
+            <b class="badge num" aria-hidden="true">{{ numeroNovita() > 9 ? '9+' : numeroNovita() }}</b>
+          }
         </button>
       }
     </nav>
@@ -75,8 +81,14 @@ import { AccessoComponent } from './accesso.component';
     button.on{color:var(--su-accento)}
     button:active svg{transform:scale(.88)}
     svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+    /* Badge delle novità: sopra l'icona, staccato dal binario; sulla pillola i colori si invertono */
+    .badge{position:absolute;top:1px;left:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;
+           background:var(--accento);color:var(--su-accento);box-shadow:0 0 0 2px var(--card);
+           font-size:10px;font-weight:700;line-height:16px;text-align:center;animation:badge .4s cubic-bezier(.34,1.5,.5,1)}
+    button.on .badge{background:var(--su-accento);color:var(--accento);box-shadow:none}
+    @keyframes badge{from{transform:scale(0)}}
 
-    @media (prefers-reduced-motion:reduce){.vista:not([hidden]){animation:none}.pillola{transition:none}}
+    @media (prefers-reduced-motion:reduce){.vista:not([hidden]),.badge{animation:none}.pillola{transition:none}}
   `],
 })
 export class App {
@@ -94,6 +106,12 @@ export class App {
   ];
   /** Aggiungi spesa è una pagina in più, dopo le voci del menu: si apre dal bottone della Home. */
   readonly AGGIUNGI = this.voci.length;
+  readonly INSIEME = 2;
+
+  numeroNovita = numeroNovita;
+  etichettaNovita = computed(() => numeroNovita() === 1 ? 'Insieme, 1 spesa nuova' : `Insieme, ${numeroNovita()} spese nuove`);
+  /** La pagina è in primo piano sul telefono (non in background). */
+  private visibile = signal(document.visibilityState === 'visible');
   /** Posizione della pillola del menu: con Aggiungi aperta resta (nascosta) sull'ultima voce visitata,
    *  invece di finire in una sesta posizione che non esiste, fuori dal menu. */
   posPillola = linkedSignal<number, number>({
@@ -135,6 +153,20 @@ export class App {
       untracked(() => { avviso.set(null); this.snack.open(testo, 'OK', { duration: 5000 }); });
     });
 
+    // Novità di Insieme: viste dopo qualche secondo su Insieme con l'app in primo piano (o uscendo da Insieme, vedi vai)
+    document.addEventListener('visibilitychange', () => this.visibile.set(document.visibilityState === 'visible'));
+    effect(onCleanup => {
+      if (!pronto() || this.tab() !== this.INSIEME || !this.visibile() || !numeroNovita()) return;
+      const t = setTimeout(segnaInsiemeVisto, 4000);
+      onCleanup(() => clearTimeout(t));
+    });
+    // Badge sull'icona dell'app installata, dove il telefono lo permette
+    effect(() => {
+      const n = numeroNovita();
+      if (!('setAppBadge' in navigator)) return;
+      (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => undefined);
+    });
+
     // Tasto/gesto "indietro" del telefono con Aggiungi aperta: torna alla pagina di partenza invece di uscire dall'app
     window.addEventListener('popstate', () => {
       if (this.ignoraPop) { this.ignoraPop = false; return; }
@@ -166,6 +198,7 @@ export class App {
       this.ignoraPop = true;
       history.back();
     }
+    if (this.tab() === this.INSIEME) chiudiEvidenza();
     this.verso.set(Math.sign(i - this.tab()));
     this.tab.set(i);
     window.scrollTo({ top: 0 });

@@ -4,7 +4,9 @@ import { signal } from '@angular/core';
 // Le chiavi restano «kakebo-…» anche dopo il cambio di nome: cambiarle farebbe perdere le impostazioni salvate.
 export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner',
   /** Invito a dividere le spese ricevuto da un link, in attesa di essere accettato. */
-  invito: 'kakebo-invito' } as const;
+  invito: 'kakebo-invito',
+  /** Spese in comune aggiunte dall'altra persona e non ancora viste in Insieme (vedi novita-insieme.ts). */
+  insiemeNuove: 'kakebo-insieme-nuove' } as const;
 
 // Nome, partner, tema e colori vengono salvati anche sull'account Google (vedi dati-cloud.ts); sul telefono restano
 // per applicare subito tema e colori all'apertura, prima ancora dell'accesso.

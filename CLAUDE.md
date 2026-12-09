@@ -1,0 +1,82 @@
+# Quadra (ex Kakebo)
+
+App per gestire le spese personali e quelle in comune, basata sul metodo Kakebo. PWA in italiano, pensata per il telefono. Rispondi e scrivi commenti in italiano.
+
+## Stack
+
+- Angular 22, componenti standalone, **signals** (`signal`, `computed`, `linkedSignal`, `effect`), nuovo control flow (`@if`, `@for`). Niente NgModule, niente router: i tab sono gestiti a mano in `app.ts`.
+- Angular Material 22 (usato poco: button, form-field, input, snack-bar). Lo stile è quasi tutto SCSS custom.
+- Firestore per i dati (vedi Dati). Dexie 4 resta solo per spostare sull'account i dati delle versioni precedenti.
+- PWA con `@angular/service-worker` (`ngsw-config.json`, `public/manifest.webmanifest`).
+- Test con Vitest (builder `@angular/build:unit-test`, jsdom).
+- Font: Zen Kaku Gothic New (`@fontsource`).
+- Firebase: progetto `quadra-8c685` creato nella console (app web "Quadra" registrata, Firestore in `europe-west8`): accesso con Google (Authentication) e Firestore per tutti i dati. Regole in `firestore.rules`, da pubblicare con `npx firebase-tools deploy --only firestore:rules`.
+
+## Comandi
+
+```bash
+npm start          # ng serve su http://localhost:4200
+npm run build      # build di produzione in dist/ (con service worker)
+npm test           # Vitest
+npm run deploy     # pubblica su GitHub Pages (angular-cli-ghpages, baseHref /kakebo/)
+```
+
+Budget di build: iniziale 500 kB warning / 1 MB errore; stile per componente 8 kB warning / 12 kB errore (gli stili inline dei componenti grandi sono vicini al limite).
+
+## Struttura
+
+Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno **template e stili inline** nel file `.ts`.
+
+| File | Cosa fa |
+|---|---|
+| `app.ts` | Shell: menu a pillola con i tab (Home, Aggiungi, Mese, Insieme, Storico), swipe tra tab, Impostazioni aperte dall'ingranaggio della Home. Le pagine restano montate e solo nascoste (`[hidden]`), così i form non perdono i dati. |
+| `home.component.ts` | Home: quanto si può spendere al giorno, riepilogo, scorciatoie |
+| `add-expense.component.ts` | Aggiungi spesa (anche a rate e in comune) |
+| `summary.component.ts` | Pagina Mese: entrate, spese fisse, risparmio, spese del mese |
+| `insieme.component.ts` | Spese in comune e saldo con il partner |
+| `storico.component.ts` | Storico dei mesi |
+| `impostazioni.component.ts` | Nome, partner, tema, colori, categorie, backup/ripristino |
+| `categorie.component.ts`, `categorie.service.ts` | Gestione categorie |
+| `marchio.component.ts`, `anima.ts` | Logo animato, numeri animati |
+| `dati.ts` | Segnali con i dati (`spese`, `saldi`, `mesi`, `categorie`, `speseDelMese`, `meseDi`, `statoInsieme`) e funzioni di scrittura. Leggero, senza Firebase |
+| `dati-cloud.ts` | Firestore per i dati dell'account: ascolto, scritture, primo accesso, spostamento delle spese in comune nella coppia |
+| `personale.ts` | Forma dei documenti in `utenti/{uid}` e funzioni pure (lettura, `meseDerivato`, `unisci` senza doppioni) |
+| `migrazione.ts` | Sposta sull'account i dati del vecchio database Dexie del telefono (fino alla 1.15), poi lo elimina |
+| `backup.ts` | Backup su file: `creaBackup`, `leggiBackup` |
+| `accesso.component.ts` | Schermata di accesso con Google (e di attesa dei dati) |
+| `account.ts`, `firebase.ts` | Accesso con Google, Firebase caricato a parte |
+| `coppia.ts`, `coppia-cloud.ts`, `comune.ts` | Spese in comune condivise in `coppie/{id}`, inviti, conversioni |
+| `models.ts` | Interfacce (`Spesa`, `Mese`, `Categoria`, `Saldo`, `Condivisa`, `Rata`) e funzioni pure (`calcolaSaldo`, `quotaMia`, `dividiInRate`…) |
+| `periodo.service.ts` | Data corrente condivisa (`oggi`, `meseCorrente`, `meseSelezionato`), prepara il mese nuovo |
+| `utente.ts` | Preferenze in localStorage, tema/colori, `VERSIONE_APP` |
+| `styles.scss` | Variabili CSS globali e temi colore |
+
+## Dati
+
+- **Tutti i dati stanno sull'account Google (Firestore)**: serve l'accesso per usare l'app. Firestore tiene una cache persistente sul telefono (offline, scritture in coda); l'app non ha più un database suo sul telefono. Le pagine leggono i segnali di `dati.ts`.
+- Struttura: `utenti/{uid}` con `categorie` (mappa id → categoria) e `preferenze`; `utenti/{uid}/mesi/{AAAA-MM}` con `impostazioni`, `spese` e `saldi` (mappe id → voce). Un documento per mese, così all'apertura si leggono pochi documenti.
+- Le scritture usano `mergeFields` su un solo campo (es. `spese.{id}`) e non aspettano il server.
+- Il vecchio database Dexie `'kakebo'` serve solo a `migrazione.ts`: non rinominarlo. Se cambiano i dati aggiorna anche `creaBackup`/`leggiBackup`.
+- Spese in comune: campo facoltativo `condivisa` sulla `Spesa` (`importo` è la propria quota, `condivisa.totale` lo scontrino intero). I rimborsi tra le due persone vanno in `saldi`.
+- **Preferenze in localStorage** (`utente.ts`, `CHIAVI_LOCALI`), copiate anche in `utenti/{uid}.preferenze` (al primo allineamento vince l'account): le chiavi restano `kakebo-*` anche dopo il cambio nome, non rinominarle.
+- Date come stringhe `AAAA-MM-GG` (`toLocaleDateString('sv-SE')`), mesi come `AAAA-MM`. Locale `it-IT` per numeri e date.
+
+## Convenzioni
+
+- Nomi di variabili, funzioni e commenti in italiano.
+- Prettier: `printWidth` 100, apici singoli, indentazione 2 spazi.
+- Colori sempre da variabili CSS (`--ink`, `--muted`, `--card`, `--accento`, `--pos`, `--neg`…). Le categorie usano `var(--cat-0..7)`, che cambiano col tema: solo per pallini e barre, mai per il testo.
+- Tema chiaro/scuro con `color-scheme` + `light-dark()`; temi colore (indaco, shu, matcha, ebicha, seiji, sakura) via `data-colori` su `<html>`.
+- Rispetta `prefers-reduced-motion` nelle animazioni e le safe area di iPhone (`env(safe-area-inset-*)`).
+- A ogni pubblicazione aggiorna `VERSIONE_APP` in `utente.ts`.
+- Jessica vuole confermare prima di commit, push o PR: proponi le modifiche e aspetta il suo ok.
+
+## Task da fare
+
+Da affrontare uno alla volta, passo passo.
+
+1. **Semplificare la Home**: oggi mostra troppe informazioni.
+2. **Insieme**: lista delle spese e riepilogo in primo piano, "Aggiungi spesa" dentro un `mat-expansion-panel`.
+3. **Notifiche push** con FCM + Cloud Functions (serve il piano Blaze, con avviso di budget).
+4. **Versione semplificata di Quadra per Cristian**.
+5. **Idee Cloud Functions da valutare**: riepilogo settimanale, promemoria saldo, spese ricorrenti, scontrini, categoria automatica, export mensile.

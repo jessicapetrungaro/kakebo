@@ -4,6 +4,7 @@ import { meseDi, speseDelMese, statoInsieme } from './dati';
 import { PeriodoService } from './periodo.service';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
+import { numeroNovita } from './novita-insieme';
 
 import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 
@@ -72,7 +73,7 @@ import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
             <svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6" /></svg>
           </span>
           <span class="ins-testo">
-            <small>Spese in comune</small>
+            <small>Spese in comune@if (novita()) { <b class="ins-nuove">{{ novita() === 1 ? '1 nuova' : novita() + ' nuove' }}</b> }</small>
             <span>
               @if (insieme().saldo > 0) { {{ altro() }} ti deve }
               @else if (insieme().saldo < 0) { Devi a {{ altro() }} }
@@ -174,6 +175,7 @@ import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .ins-icona svg{width:19px;height:19px}
     .ins-testo{flex:1;display:flex;flex-direction:column;min-width:0}
     .ins-testo small{font-size:11px;color:var(--muted)}
+    .ins-nuove{font-weight:700;font-size:10px;padding:0 6px;border-radius:999px;color:var(--su-accento);background:var(--accento)}
     .ins-testo span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ins-cifra{flex:none;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--c)}
     .ins-cifra.ok{font-size:16px}
@@ -195,6 +197,8 @@ export class HomeComponent {
   insieme = computed(() => statoInsieme(this.periodo.oggi()));
   saldoInsiemeAnim = numeroAnimato(computed(() => Math.abs(this.insieme().saldo)));
   altro = computed(() => nomePartner() || 'Partner');
+  /** Spese in comune aggiunte dall'altra persona e non ancora viste. */
+  novita = numeroNovita;
   private chiave = this.periodo.meseCorrente;
 
   dataOggi = computed(() => new Date(this.periodo.oggi() + 'T12:00')

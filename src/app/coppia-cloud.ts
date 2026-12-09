@@ -1,5 +1,5 @@
 import { Timestamp, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromCache, onSnapshot, query, serverTimestamp,
-         setDoc, updateDoc, where, type DocumentData, type Unsubscribe } from 'firebase/firestore';
+         setDoc, updateDoc, where, type DocumentData, type QuerySnapshot, type Unsubscribe } from 'firebase/firestore';
 import { auth, firestore as fs, onAuthStateChanged } from './firebase';
 import { Saldo, Spesa } from './models';
 import { nomePartner, nomeUtente, salvaNomePartner } from './utente';
@@ -7,6 +7,7 @@ import { Coppia, coppia } from './coppia';
 import { categorie, datiComuni } from './dati';
 import { eliminaVoci, spostaInCoppia, sullAccount } from './dati-cloud';
 import { SaldoCloud, SpesaCloud, VersoCloud, saldoVersoCloud, spesaVersoCloud } from './comune';
+import { Novita, aggiungiNovita, apriRegistro, eNovita, registroDi, togliNovita } from './novita-insieme';
 
 // Sincronizzazione delle spese in comune con Firestore. Struttura:
 //   coppie/{id}            { membri: [uid, uid], nomi: { uid: nome } }
@@ -62,15 +63,36 @@ function avviaSync(c: Coppia, me: string) {
   const altro = c.membri.find(m => m !== me)!;
   // Il nome dell'altra persona, se non era ancora stato scritto: il nome del suo account Google
   if (!nomePartner() && c.nomi[altro]) salvaNomePartner(c.nomi[altro].split(' ')[0]);
+  // Primo caricamento dal server di ogni collezione su questo telefono (registro delle novità non ancora partito):
+  // fa da punto di partenza, niente risulta nuovo
+  const primo = { spese: !registroDi(c.id), saldi: !registroDi(c.id) };
   for (const coll of ['spese', 'saldi'] as const) {
     fermaSync.push(onSnapshot(collection(fs, 'coppie', c.id, coll), snap => {
       if (syncDi !== c.id) return;
       const docs = snap.docs.map(d => ({ path: d.ref.path, d: d.data() as SpesaCloud & SaldoCloud }));
       datiComuni.update(x => ({ ...x, [coll]: docs }));
+      segnaNovita(coll, snap, me, primo[coll]);
+      if (!snap.metadata.fromCache && primo[coll]) {
+        primo[coll] = false;
+        if (!primo.spese && !primo.saldi) apriRegistro(c.id);
+      }
     }, errore('Sincronizzazione interrotta')));
   }
   // Spese in comune registrate quando la coppia non era ancora collegata: ora vanno nella coppia
   spostaInCoppia();
+}
+
+/** Registra le voci aggiunte dall'altra persona (vedi novita-insieme.ts) e toglie quelle eliminate. */
+function segnaNovita(coll: 'spese' | 'saldi', snap: QuerySnapshot, me: string, primoCaricamento: boolean) {
+  const nuove: Novita[] = [];
+  for (const ch of snap.docChanges()) {
+    const path = ch.doc.ref.path;
+    if (ch.type === 'removed') { togliNovita(path); continue; }
+    const d = ch.doc.data() as SpesaCloud & SaldoCloud;
+    const cambio = { tipo: ch.type, creataDa: d.creataDa, inAttesa: ch.doc.metadata.hasPendingWrites };
+    if (eNovita(cambio, me, snap.metadata.fromCache, primoCaricamento)) nuove.push({ path, coll, d });
+  }
+  if (nuove.length) aggiungiNovita(nuove);
 }
 
 /** Aggiunge o modifica una spesa in comune o un rimborso nella coppia. Restituisce la voce collegata al suo documento. */

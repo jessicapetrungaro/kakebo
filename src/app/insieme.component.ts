@@ -10,6 +10,7 @@ import { PeriodoService } from './periodo.service';
 import { nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
+import { evidenziate } from './novita-insieme';
 import { accedi, account, messaggioErroreAccesso } from './account';
 import { accettaInvito, condivisione, coppia, creaInvito, dimenticaInvito, eliminaComune, invitoRicevuto, leggiInvito, salvaComune } from './coppia';
 
@@ -126,11 +127,11 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
         <div class="card lista">
           @for (v of voci(); track v.tipo + (v.tipo === 'spesa' ? v.s.id : v.r.id)) {
             @if (v.tipo === 'spesa') {
-              <div class="voce" [style.--c]="cat.colore(v.s.categoria)">
+              <div class="voce" [class.nuova]="nuova(v.s)" [style.--c]="cat.colore(v.s.categoria)">
                 <i class="pallino"></i>
                 <span class="testo">
                   <span class="titolo">{{ v.s.nota || cat.get(v.s.categoria)?.nome || 'Spesa' }}</span>
-                  <small>@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }{{ dataBreve(v.s.data) }} · pagato da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
+                  <small>@if (nuova(v.s)) { <i class="nuova-tag">nuova</i> }@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }{{ dataBreve(v.s.data) }} · pagato da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
                 </span>
                 <span class="importi num">
                   <b>€ {{ v.s.condivisa!.totale | number: '1.2-2' }}</b>
@@ -141,21 +142,21 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
             } @else {
               @if (v.r.tipo === 'acquisto') {
                 <!-- Acquisto fatto tutto per l'altra persona (borsa della spesa): sposta il saldo, non è una mia spesa -->
-                <div class="voce acquisto">
+                <div class="voce acquisto" [class.nuova]="nuova(v.r)">
                   <svg class="icona-acq" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12.5h-11zM9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
                   <span class="testo">
                     <span class="titolo">{{ v.r.nota || 'Acquisto per ' + (v.r.da === 'io' ? altro() : 'te') }}</span>
-                    <small>@if (v.r.rata) { <i class="rata">Rata {{ v.r.rata.n }}/{{ v.r.rata.di }}</i> }{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
+                    <small>@if (nuova(v.r)) { <i class="nuova-tag">nuova</i> }@if (v.r.rata) { <i class="rata">Rata {{ v.r.rata.n }}/{{ v.r.rata.di }}</i> }{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
                   </span>
                   <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b><small>non nel tuo mese</small></span>
                   <button type="button" class="x" aria-label="Elimina acquisto" (click)="eliminaSaldo(v.r)">×</button>
                 </div>
               } @else {
-              <div class="voce rimborso">
+              <div class="voce rimborso" [class.nuova]="nuova(v.r)">
                 <i class="icona-rimb" aria-hidden="true">⇄</i>
                 <span class="testo">
                   <span class="titolo">Rimborso</span>
-                  <small>{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'hai dato a ' + altro() : altro() + ' ti ha dato' }}</small>
+                  <small>@if (nuova(v.r)) { <i class="nuova-tag">nuova</i> }{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'hai dato a ' + altro() : altro() + ' ti ha dato' }}</small>
                 </span>
                 <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b></span>
                 <button type="button" class="x" aria-label="Elimina rimborso" (click)="eliminaSaldo(v.r)">×</button>
@@ -243,6 +244,12 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .importi b{font-weight:650}
     .importi small{font-size:11.5px;color:var(--muted)}
     .rimborso .titolo{color:var(--muted)}
+    /* Aggiunta dall'altra persona e non ancora vista */
+    .nuova-tag{font-style:normal;font-weight:700;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;
+               color:var(--su-accento);background:var(--accento);animation:spunta .5s cubic-bezier(.34,1.5,.5,1) both}
+    .rimborso.nuova .titolo{color:var(--ink)}
+    @keyframes spunta{from{opacity:0;transform:scale(.6)}}
+    @media (prefers-reduced-motion:reduce){.nuova-tag{animation:none}}
     .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;color:var(--ink);background:var(--track)}
     .x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
     .x:hover{background:color-mix(in srgb,var(--neg) 10%,transparent);color:var(--neg)}
@@ -261,6 +268,8 @@ export class InsiemeComponent {
   private dialog = inject(MatDialog);
   dataBreve = dataBreve;
   nomeMese = nomeMese;
+  /** Aggiunta dall'altra persona e non ancora vista (vedi novita-insieme.ts). */
+  nuova = (v: Spesa | Saldo) => !!v.cloud && evidenziate().has(v.cloud);
 
   nome = nomePartner;
   /** Nome da mostrare anche se non è ancora stato impostato. */

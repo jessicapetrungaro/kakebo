@@ -25,6 +25,8 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
       <!-- RIEPILOGO: card tinta come la barra del budget (verde, arancione dall'80%, rossa dal 90%) -->
       <section class="card eroe fade" [style.--c]="coloreLivello()">
         <span class="bagliore" aria-hidden="true"></span>
+        <!-- Marchio in filigrana, come nella Home -->
+        <app-marchio class="filigrana" animato aria-hidden="true" />
         <div class="nav">
           <button type="button" class="freccia" aria-label="Mese precedente" (click)="vai(-1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
@@ -237,6 +239,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
           transition:background .45s,box-shadow .45s}
     .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
               background:var(--c);opacity:.15;filter:blur(42px);transition:background .45s}
+    .filigrana{position:absolute;z-index:-1;right:-34px;top:16px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     .nav{display:flex;align-items:center;justify-content:space-between;margin:0 -4px 0}
     .mese{font-size:16px;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
     .freccia{display:grid;place-items:center;width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);

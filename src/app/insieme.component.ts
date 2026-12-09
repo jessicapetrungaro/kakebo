@@ -3,6 +3,7 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { eliminaConRate } from './elimina-rata.component';
+import { chiediSaldo } from './salda.component';
 import { saldiDelMese, speseDelMese, statoInsieme } from './dati';
 import { Condivisa, Saldo, Spesa, aggiungiMesi, nomeMese, quotaMia } from './models';
 import { Giorno, raggruppaPerGiorno, vistaGiorni } from './giorni';
@@ -23,7 +24,7 @@ type Voce = VoceInsieme;
 /**
  * Spese in comune, divise sempre a metà. Ogni spesa entra nel mese come una spesa normale
  * ma con la sola propria quota; il saldo dice chi deve quanto all'altro.
- * I rimborsi ("Segna come saldato") azzerano il saldo senza contare come spese.
+ * I rimborsi (bottone "Salda", anche solo per una parte) azzerano il saldo senza contare come spese.
  */
 @Component({
   selector: 'app-insieme',
@@ -35,27 +36,37 @@ type Voce = VoceInsieme;
       <!-- SALDO: chi deve quanto, da tutte le spese in comune non ancora saldate -->
       <section class="card eroe fade" [style.--c]="saldo() > 0 ? 'var(--pos)' : saldo() < 0 ? 'var(--neg)' : 'var(--accento)'">
         <span class="bagliore" aria-hidden="true"></span>
-        <span class="label">Saldo con {{ altro() }}</span>
+        <!-- Marchio in filigrana, come nella Home -->
+        <app-marchio class="filigrana" animato aria-hidden="true" />
+        <div class="testa-saldo">
+          <span class="label">Saldo con {{ altro() }}</span>
+          @if (saldo() !== 0) {
+            <button type="button" class="saldato" (click)="salda()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              Salda
+            </button>
+          }
+        </div>
         @if (saldo() === 0) {
           <span class="big">Siete in pari</span>
           <span class="sub">I conti quadrano</span>
-          <!-- In pari: il marchio si disegna ogni volta che il saldo torna a zero (o si apre la pagina) -->
-          <app-marchio class="segno-pari" animato aria-hidden="true" />
         } @else {
           <span class="sub forte">{{ saldo() > 0 ? altro() + ' ti deve' : 'Devi a ' + altro() }}</span>
           <span class="big num">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
-          <div class="azioni-saldo">
-            <button type="button" class="pieno" (click)="salda()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-              Segna come saldato
-            </button>
-            <button type="button" class="vuoto-btn" (click)="condividi()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" /></svg>
-              Condividi
-            </button>
-          </div>
         }
-      </section>
+        <!-- Dall'ultimo rimborso: chi ha pagato quanto (scontrini interi e acquisti per l'altro) -->
+        @if (stato().quante) {
+          <div class="pagati">
+            <div class="barra" role="img" [attr.aria-label]="'Hai pagato € ' + (stato().pagatoIo | number: '1.2-2') + ', ' + altro() + ' € ' + (stato().pagatoAltro | number: '1.2-2')">
+              <i class="io" [style.flex-grow]="stato().pagatoIo"></i>
+              <i class="lui" [style.flex-grow]="stato().pagatoAltro"></i>
+            </div>
+            <div class="chi num" aria-hidden="true">
+              <span><i class="io"></i>Tu <b>€ {{ stato().pagatoIo | number: '1.2-2' }}</b></span>
+              <span>{{ altro() }} <b>€ {{ stato().pagatoAltro | number: '1.2-2' }}</b><i class="lui"></i></span>
+            </div>
+          </div>
+        }      </section>
 
       <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account Google + invito) -->
       @if (account() !== undefined) {
@@ -285,15 +296,27 @@ type Voce = VoceInsieme;
     .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
               background:var(--c);opacity:.15;filter:blur(42px)}
     .big{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.1}
-    .segno-pari{position:absolute;right:20px;top:50%;margin-top:-30px;font-size:60px}
+    .filigrana{position:absolute;z-index:-1;right:-34px;top:16px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
+    .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:-4px -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
     .sub{font-size:13px;color:var(--muted)}
     .sub.forte{font-size:15px;font-weight:600;color:var(--ink)}
-    .azioni-saldo{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-    .azioni-saldo button{display:flex;align-items:center;gap:6px;border:none;border-radius:14px;padding:10px 14px;
-                         font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:transform .12s}
-    .azioni-saldo button:active{transform:scale(.96)}
-    .azioni-saldo svg{width:16px;height:16px;stroke-width:2.2}
+    /* Chi ha pagato quanto dall'ultimo rimborso */
+    .pagati{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+    .barra{display:flex;gap:3px;height:10px}
+    .barra i{flex:1 1 0;min-width:6px;border-radius:999px;transition:flex-grow .5s cubic-bezier(.3,.7,.3,1)}
+    .pagati .io{background:var(--accento)}
+    .pagati .lui{background:color-mix(in srgb,var(--ink) 22%,transparent)}
+    .chi{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+    .chi span{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+    .chi b{color:var(--ink);font-weight:650}
+    .chi i{flex:none;width:8px;height:8px;border-radius:50%}
+    .saldato{flex:none;display:flex;align-items:center;gap:4px;border:none;border-radius:999px;padding:6px 11px;
+             font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink);
+             background:color-mix(in srgb,var(--c) 18%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);
+             transition:transform .12s;-webkit-tap-highlight-color:transparent}
+    .saldato:active{transform:scale(.95)}
+    .saldato svg{width:14px;height:14px;stroke-width:2.4}
     .pieno{background:var(--accento);color:var(--su-accento);box-shadow:var(--accento-ombra)}
     .vuoto-btn{background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 
@@ -411,7 +434,7 @@ type Voce = VoceInsieme;
     .vuoto{margin:0;padding:18px 10px 18px 0;font-size:13px;color:var(--muted);text-align:center}
     .nota-info{margin:0 4px;font-size:12px;color:var(--muted);line-height:1.45}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.aggiungi,.giorno svg{transition:none}.dentro,.modifica{animation:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.aggiungi,.giorno svg,.saldato,.barra i{transition:none}.dentro,.modifica{animation:none}}
   `],
 })
 export class InsiemeComponent {
@@ -494,31 +517,23 @@ export class InsiemeComponent {
   rifiuta() { dimenticaInvito(); }
 
   // ---- Saldo complessivo (tutti i mesi, meno i rimborsi già registrati) ----
-  private stato = computed(() => statoInsieme(this.periodo.oggi()));
+  stato = computed(() => statoInsieme(this.periodo.oggi()));
   saldo = computed(() => this.stato().saldo);
   saldoAnimato = numeroAnimato(computed(() => Math.abs(this.saldo())));
 
   async salda() {
     const s = this.saldo();
     if (!s) return;
+    // Conferma, con la cifra modificabile per saldarne solo una parte
+    const importo = await chiediSaldo(this.dialog, { saldo: s, altro: this.altro() });
+    if (!importo) return;
     // Se l'altro mi doveva dei soldi, è lui ad avermeli dati, e viceversa
-    const r: Saldo = { data: this.periodo.oggi(), importo: Math.abs(s), da: s > 0 ? 'altro' : 'io' };
+    const r: Saldo = { data: this.periodo.oggi(), importo, da: s > 0 ? 'altro' : 'io' };
     const salvato = await salvaComune(r, 'saldi');
-    const ref = this.snack.open('Saldo azzerato', 'Annulla', { duration: 6000 });
+    const tutto = Math.round(importo * 100) === Math.round(Math.abs(s) * 100);
+    const testo = tutto ? 'Saldo azzerato' : `Saldati € ${importo.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`;
+    const ref = this.snack.open(testo, 'Annulla', { duration: 6000 });
     ref.onAction().subscribe(() => eliminaComune(salvato, 'saldi'));
-  }
-
-  async condividi() {
-    const s = this.saldo();
-    const imp = Math.abs(s).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const testo = s > 0 ? `Quadra: mi devi € ${imp} per le spese in comune.` : `Quadra: ti devo € ${imp} per le spese in comune.`;
-    try {
-      if (navigator.share) { await navigator.share({ text: testo }); return; }
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
-    }
-    await navigator.clipboard?.writeText(testo);
-    this.snack.open('Testo copiato', undefined, { duration: 1800 });
   }
 
   // ---- Elenco del mese ----

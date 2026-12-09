@@ -76,10 +76,32 @@ export const meseDi = (k: string) => k >= oggi().slice(0, 7) ? meseDerivato(k, m
  * Saldo con l'altra persona su tutte le spese in comune (positivo = mi deve, negativo = gli devo)
  * e se le spese in comune sono usate. Le rate dei mesi futuri non contano ancora: il saldo cresce una rata alla volta.
  */
-export function statoInsieme(oggi: string): { saldo: number; usato: boolean } {
+export function statoInsieme(oggi: string): StatoInsieme {
   const comuni = spese().filter(s => !!s.condivisa), rimborsi = saldi();
   const arrivate = <T extends { data: string }>(v: T[]) => v.filter(x => x.data <= oggi);
-  return { saldo: calcolaSaldo(arrivate(comuni), arrivate(rimborsi)), usato: comuni.length > 0 || rimborsi.length > 0 };
+  const c = arrivate(comuni), r = arrivate(rimborsi);
+  // Dall'ultimo rimborso (o da sempre): quanto ha pagato ciascuno, scontrini interi e acquisti per l'altro
+  const ultimo = r.filter(x => x.tipo !== 'acquisto').reduce<Saldo | undefined>((u, x) => (!u || x.data > u.data ? x : u), undefined);
+  const dopo = <T extends { data: string }>(v: T[]) => (ultimo ? v.filter(x => x.data >= ultimo.data) : v);
+  const pagato = { io: 0, altro: 0 };
+  let quante = 0;
+  for (const s of dopo(c)) { pagato[s.condivisa!.pagatoDa] += Math.round(s.condivisa!.totale * 100); quante++; }
+  for (const a of dopo(r)) if (a.tipo === 'acquisto') { pagato[a.da] += Math.round(a.importo * 100); quante++; }
+  return {
+    saldo: calcolaSaldo(c, r), usato: comuni.length > 0 || rimborsi.length > 0,
+    ultimoRimborso: ultimo, pagatoIo: pagato.io / 100, pagatoAltro: pagato.altro / 100, quante,
+  };
+}
+
+export interface StatoInsieme {
+  saldo: number;
+  usato: boolean;
+  /** Ultimo rimborso registrato (non gli acquisti per l'altro). */
+  ultimoRimborso?: Saldo;
+  /** Dall'ultimo rimborso: totale pagato da me e dall'altra persona, e quante voci. */
+  pagatoIo: number;
+  pagatoAltro: number;
+  quante: number;
 }
 
 /** Tutti i dati, per il backup su file (comprese le spese in comune condivise, con il loro collegamento). */

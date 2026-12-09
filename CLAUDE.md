@@ -36,6 +36,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `add-expense.component.ts` | Aggiungi spesa (anche a rate e in comune) |
 | `summary.component.ts` | Pagina Mese: entrate, spese fisse, risparmio, spese del mese |
 | `insieme.component.ts` | Spese in comune e saldo con il partner |
+| `salda.component.ts` | Dialog "Salda": conferma del rimborso, con la cifra modificabile per saldarne solo una parte |
 | `giorni.ts` | Liste del Mese e di Insieme raggruppate per giorno: `raggruppaPerGiorno`, `vistaGiorni` (oggi in evidenza, giorni compatti, ultimi 7 giorni). Funzioni pure |
 | `storico.component.ts` | Storico dei mesi |
 | `impostazioni.component.ts` | Nome, partner, tema, colori, categorie, backup/ripristino |

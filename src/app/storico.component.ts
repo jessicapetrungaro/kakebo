@@ -29,6 +29,8 @@ interface RigaMese {
       <!-- RIEPILOGO GENERALE -->
       <section class="card eroe fade" [style.--c]="totale().saldo < 0 ? 'var(--neg)' : 'var(--pos)'">
         <span class="bagliore" aria-hidden="true"></span>
+        <!-- Marchio in filigrana, come nella Home -->
+        <app-marchio class="filigrana" animato aria-hidden="true" />
         <span class="label">Saldo di tutti i mesi</span>
         <span class="big num" [class.neg]="totale().saldo < 0">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
         <span class="sub">
@@ -136,6 +138,7 @@ interface RigaMese {
           box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 20%,var(--line)),0 10px 28px -18px color-mix(in srgb,var(--c) 60%,transparent)}
     .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
               background:var(--c);opacity:.15;filter:blur(42px)}
+    .filigrana{position:absolute;z-index:-1;right:-34px;top:16px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     .big{font-size:46px;font-weight:650;letter-spacing:-.04em;line-height:1.05}
     .sub{font-size:13px;color:var(--muted)}
     .tessere{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}

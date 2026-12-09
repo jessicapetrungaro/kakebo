@@ -51,12 +51,14 @@ const conCondivisa = (c?: Condivisa) =>
 
 export const spesaVersoDoc = (s: Spesa): SpesaDoc => ({
   data: s.data, importo: s.importo, categoria: s.categoria, ...(s.nota ? { nota: s.nota } : {}),
+  ...(isStr(s.appunti) && s.appunti ? { appunti: s.appunti } : {}),
   ...conRata(s.rata), ...conCondivisa(s.condivisa), ...(isNum(s.creata) ? { creata: s.creata } : {}),
 });
 
 export const saldoVersoDoc = (r: Saldo): SaldoDoc => ({
   data: r.data, importo: r.importo, da: r.da, ...(r.tipo === 'acquisto' ? { tipo: 'acquisto' as const } : {}),
-  ...(r.nota ? { nota: r.nota } : {}), ...conRata(r.rata), ...(isNum(r.creata) ? { creata: r.creata } : {}),
+  ...(r.nota ? { nota: r.nota } : {}), ...(isStr(r.appunti) && r.appunti ? { appunti: r.appunti } : {}),
+  ...conRata(r.rata), ...(isNum(r.creata) ? { creata: r.creata } : {}),
 });
 
 export const categoriaVersoDoc = (c: Categoria): CategoriaDoc => ({

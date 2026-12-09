@@ -238,8 +238,10 @@ type Voce = VoceInsieme;
                                     [style.--c]="c.colore" (click)="aggiorna('categoria', c.id)"><i></i>{{ c.nome }}</button>
                           }
                         </div></div>
+                      <label class="largo"><span class="label">Descrizione</span>
+                        <input type="text" [value]="b.nota ?? ''" placeholder="es. spesa al supermercato" (input)="aggiorna('nota', $any($event.target).value)" /></label>
                       <label class="largo"><span class="label">Nota</span>
-                        <input type="text" [value]="b.nota ?? ''" placeholder="Facoltativa" (input)="aggiorna('nota', $any($event.target).value)" /></label>
+                        <input type="text" [value]="b.appunti ?? ''" placeholder="Facoltativa" (input)="aggiorna('appunti', $any($event.target).value)" /></label>
                     </div>
                     <p class="parte">La tua parte <b class="num">€ {{ quotaBozza(b) | number: '1.2-2' }}</b></p>
                     <div class="azioni">
@@ -609,7 +611,7 @@ export class InsiemeComponent {
     const c = b.condivisa!;
     const totale = Number(c.totale), divisione = this.divisione(c);
     const spesa: Spesa = {
-      ...b, nota: b.nota?.trim() || undefined, importo: quotaMia(totale, c.pagatoDa, divisione),
+      ...b, nota: b.nota?.trim() || undefined, appunti: b.appunti?.trim() || undefined, importo: quotaMia(totale, c.pagatoDa, divisione),
       condivisa: { totale, pagatoDa: c.pagatoDa, ...(divisione === 'tutta' ? { divisione } : {}) },
     };
     await salvaComune(spesa, 'spese');

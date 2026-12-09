@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -41,10 +41,73 @@ import { salvaComune } from './coppia';
         </span>
       </section>
 
+      <!-- DESCRIZIONE -->
+      <section class="blocco fade" style="animation-delay:.04s">
+        <span class="label">Descrizione</span>
+        <label class="card nota">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
+          <input formControlName="nota" placeholder="es. spesa al supermercato" autocomplete="off" />
+        </label>
+
+        <!-- NOTA in più: nascosta finché non si tocca il link, si vede solo nel dettaglio della spesa -->
+        @if (conNota()) {
+          <label class="card nota appunti">
+            <input #campoNota formControlName="appunti" placeholder="Nota" aria-label="Nota" autocomplete="off" />
+            <button type="button" class="togli" aria-label="Togli la nota" (click)="togliNota()">×</button>
+          </label>
+        } @else {
+          <button type="button" class="aggiungi-nota" (click)="apriNota()">+ Aggiungi una nota</button>
+        }
+      </section>
+
+      <!-- CATEGORIA: un acquisto fatto tutto per il partner non è una mia spesa, quindi niente categoria -->
+      @if (!perAltro()) {
+      <section class="blocco fade" style="animation-delay:.08s">
+        <span class="label">Categoria</span>
+
+        @if (!cat.attive().length) {
+          <p class="vuoto">Nessuna categoria attiva. Aggiungine una da Impostazioni → Gestisci categorie.</p>
+        }
+
+        @if (cat.scorciatoie().length) {
+          <div class="griglia">
+            @for (c of cat.scorciatoie(); track c.id) {
+              <button type="button" class="chip" [class.on]="scelta() === c.id" [style.--c]="c.colore"
+                      [attr.aria-pressed]="scelta() === c.id" (click)="scegli(c.id)">
+                <i class="pallino"></i><span class="nome">{{ c.nome }}</span>
+                <span class="spunta" aria-hidden="true">✓</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (cat.altre().length) {
+          @if (cat.scorciatoie().length) {
+            <button type="button" class="altre" [attr.aria-expanded]="mostraAltre()" (click)="mostraAltre.set(!mostraAltre())">
+              <span>Altre categorie
+                @if (!mostraAltre() && sceltaTraAltre()) { · <b>{{ cat.get(scelta())?.nome }}</b> }
+              </span>
+              <span class="freccia" [class.su]="mostraAltre()">⌄</span>
+            </button>
+          }
+          @if (mostraAltre() || !cat.scorciatoie().length) {
+            <div class="card elenco">
+              @for (c of cat.altre(); track c.id) {
+                <button type="button" class="opz" [class.on]="scelta() === c.id" [style.--c]="c.colore" (click)="scegli(c.id)">
+                  <span class="n"><i class="dot"></i>{{ c.nome }}</span>
+                  @if (scelta() === c.id) { <span class="ok">✓</span> }
+                </button>
+              }
+            </div>
+          }
+        }
+      </section>
+      }
+
       <!-- IN COMUNE: la spesa si divide con il partner (stessa struttura della card "a rate").
            In Solo Insieme è sempre in comune: niente interruttore, solo il corpo. In Solo Mese la card non c'è. -->
       @if (!maiInComune()) {
-      <section class="card rate fade" style="animation-delay:.04s" [class.attivo]="inComune()">
+      <section class="card rate fade" style="animation-delay:.12s" [class.attivo]="inComune()">
         @if (!sempreInComune()) {
         <button type="button" class="rate-testa" role="switch" [attr.aria-checked]="inComune()" (click)="inComune.set(!inComune())">
           <span class="rate-icona" aria-hidden="true">
@@ -88,52 +151,8 @@ import { salvaComune } from './coppia';
       </section>
       }
 
-      <!-- CATEGORIA: un acquisto fatto tutto per il partner non è una mia spesa, quindi niente categoria -->
-      @if (!perAltro()) {
-      <section class="blocco fade" style="animation-delay:.06s">
-        <span class="label">Categoria</span>
-
-        @if (!cat.attive().length) {
-          <p class="vuoto">Nessuna categoria attiva. Aggiungine una da Impostazioni → Gestisci categorie.</p>
-        }
-
-        @if (cat.scorciatoie().length) {
-          <div class="griglia">
-            @for (c of cat.scorciatoie(); track c.id) {
-              <button type="button" class="chip" [class.on]="scelta() === c.id" [style.--c]="c.colore"
-                      [attr.aria-pressed]="scelta() === c.id" (click)="scegli(c.id)">
-                <i class="pallino"></i><span class="nome">{{ c.nome }}</span>
-                <span class="spunta" aria-hidden="true">✓</span>
-              </button>
-            }
-          </div>
-        }
-
-        @if (cat.altre().length) {
-          @if (cat.scorciatoie().length) {
-            <button type="button" class="altre" [attr.aria-expanded]="mostraAltre()" (click)="mostraAltre.set(!mostraAltre())">
-              <span>Altre categorie
-                @if (!mostraAltre() && sceltaTraAltre()) { · <b>{{ cat.get(scelta())?.nome }}</b> }
-              </span>
-              <span class="freccia" [class.su]="mostraAltre()">⌄</span>
-            </button>
-          }
-          @if (mostraAltre() || !cat.scorciatoie().length) {
-            <div class="card elenco">
-              @for (c of cat.altre(); track c.id) {
-                <button type="button" class="opz" [class.on]="scelta() === c.id" [style.--c]="c.colore" (click)="scegli(c.id)">
-                  <span class="n"><i class="dot"></i>{{ c.nome }}</span>
-                  @if (scelta() === c.id) { <span class="ok">✓</span> }
-                </button>
-              }
-            </div>
-          }
-        }
-      </section>
-      }
-
       <!-- QUANDO -->
-      <section class="blocco fade" style="animation-delay:.12s">
+      <section class="blocco fade" style="animation-delay:.15s">
         <span class="label">Quando</span>
         <div class="pillole">
           <button type="button" class="pill" [class.on]="data() === periodo.oggi()" (click)="impostaData(periodo.oggi())">Oggi</button>
@@ -148,7 +167,7 @@ import { salvaComune } from './coppia';
       </section>
 
       <!-- A RATE: la spesa si ripete nei mesi successivi, stesso giorno (anche in comune: ogni rata si divide da sé) -->
-      <section class="card rate fade" style="animation-delay:.15s" [class.attivo]="aRate()">
+      <section class="card rate fade" style="animation-delay:.18s" [class.attivo]="aRate()">
         <button type="button" class="rate-testa" role="switch" [attr.aria-checked]="aRate()" (click)="aRate.set(!aRate())">
           <span class="rate-icona" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" /></svg>
@@ -192,14 +211,6 @@ import { salvaComune } from './coppia';
         }
       </section>
 
-      <!-- NOTA -->
-      <section class="blocco fade" style="animation-delay:.18s">
-        <span class="label">Nota</span>
-        <label class="card nota">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
-          <input formControlName="nota" placeholder="Facoltativa, es. spesa al supermercato" autocomplete="off" />
-        </label>
-      </section>
 
       <button type="submit" class="invia fade" style="animation-delay:.24s" [class.fatto]="appenaAggiunta()"
               [disabled]="!valido() && !appenaAggiunta()">
@@ -328,6 +339,9 @@ import { salvaComune } from './coppia';
     .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:12px 0}
     .nota input::placeholder{color:var(--muted)}
     .nota:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
+    .appunti{padding-right:6px;animation:fade .25s ease-out}
+    .togli{flex:none;width:36px;height:36px;border:none;border-radius:50%;background:none;font:inherit;font-size:1.25rem;color:var(--muted);cursor:pointer}
+    .aggiungi-nota{align-self:flex-start;border:none;background:none;padding:2px 4px;font:inherit;font-size:0.8125rem;font-weight:600;color:var(--muted);cursor:pointer}
 
     /* ---------- Invio ---------- */
     .invia{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;margin-top:4px;border:none;border-radius:20px;
@@ -363,7 +377,20 @@ export class AddExpenseComponent {
     categoria: ['', Validators.required],
     data: [this.periodo.oggi(), [Validators.required, this.nonFutura]],
     nota: [''],
+    appunti: [''],
   });
+
+  // ---- Nota in più ----
+  conNota = signal(false);
+  private campoNota = viewChild<ElementRef<HTMLInputElement>>('campoNota');
+  apriNota() {
+    this.conNota.set(true);
+    setTimeout(() => this.campoNota()?.nativeElement.focus());
+  }
+  togliNota() {
+    this.form.controls.appunti.setValue('');
+    this.conNota.set(false);
+  }
 
   scelta = toSignal(this.form.controls.categoria.valueChanges, { initialValue: '' });
   data = toSignal(this.form.controls.data.valueChanges, { initialValue: this.form.controls.data.value });
@@ -473,7 +500,7 @@ export class AddExpenseComponent {
   async salva() {
     if (!this.valido()) return;
     const v = this.form.getRawValue();
-    const base = { categoria: v.categoria, nota: v.nota.trim() || undefined };
+    const base = { categoria: v.categoria, nota: v.nota.trim() || undefined, appunti: v.appunti.trim() || undefined };
 
     if (this.inComune()) {
       // Una voce per rata (o una sola senza rate); ogni rata si divide da sé, come uno scontrino a parte.
@@ -486,7 +513,7 @@ export class AddExpenseComponent {
       for (const [i, totale] of importi.entries()) {
         const rata = di > 1 ? { rata: { gruppo, n: i + 1, di } } : {};
         if (this.perAltro()) {
-          await salvaComune({ data: date[i], importo: totale, da: 'io', tipo: 'acquisto', nota: base.nota, ...rata }, 'saldi');
+          await salvaComune({ data: date[i], importo: totale, da: 'io', tipo: 'acquisto', nota: base.nota, appunti: base.appunti, ...rata }, 'saldi');
         } else {
           await salvaComune({
             ...base, data: date[i], importo: quotaMia(totale, pagatoDa, divisione), ...rata,
@@ -517,7 +544,8 @@ export class AddExpenseComponent {
     }
 
     // Torna sempre a oggi: evita di registrare per sbaglio altre spese nel giorno sbagliato
-    this.form.patchValue({ nota: '', data: this.periodo.oggi() });
+    this.form.patchValue({ nota: '', appunti: '', data: this.periodo.oggi() });
+    this.conNota.set(false);
     this.impostaImporto('');
     this.appenaAggiunta.set(true);
     setTimeout(() => this.appenaAggiunta.set(false), 1600);

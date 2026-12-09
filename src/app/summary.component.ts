@@ -170,10 +170,14 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
                 <i class="pallino"></i>
                 <span class="testo">
                   <span class="titolo">{{ s.nota || cat.get(s.categoria)?.nome || 'Spesa' }}</span>
-                  <!-- Tutto su una riga: titolo, etichette (rata, in comune) e categoria se il titolo è la nota -->
-                  @if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }
-                  @if (s.condivisa) { <i class="rata">{{ s.daAltro ? 'Aggiunta da ' + altro() : s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }
-                  @if (s.nota) { <small class="cat">{{ cat.get(s.categoria)?.nome }}</small> }
+                  <!-- Su due righe, come in Insieme: sotto il titolo le etichette (rata, in comune) e la categoria se il titolo è la nota -->
+                  @if (s.rata || s.condivisa || s.nota) {
+                    <span class="sotto">
+                      @if (s.rata) { <i class="rata">Rata {{ s.rata.n }}/{{ s.rata.di }}</i> }
+                      @if (s.condivisa) { <i class="rata">{{ s.daAltro ? 'Aggiunta da ' + altro() : s.condivisa.divisione === 'tutta' ? 'Pagata da ' + altro() : 'In comune' }}</i> }
+                      @if (s.nota) { <small class="cat">{{ cat.get(s.categoria)?.nome }}</small> }
+                    </span>
+                  }
                 </span>
                 <span class="num imp">€ {{ s.importo | number: '1.2-2' }}</span>
               </button>
@@ -202,8 +206,10 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
                                     [style.--c]="c.colore" (click)="aggiorna('categoria', c.id)"><i></i>{{ c.nome }}</button>
                           }
                         </div></div>
+                      <label class="largo"><span class="label">Descrizione</span>
+                        <input type="text" [value]="b.nota ?? ''" placeholder="es. spesa al supermercato" (input)="aggiorna('nota', $any($event.target).value)" /></label>
                       <label class="largo"><span class="label">Nota</span>
-                        <input type="text" [value]="b.nota ?? ''" placeholder="Facoltativa" (input)="aggiorna('nota', $any($event.target).value)" /></label>
+                        <input type="text" [value]="b.appunti ?? ''" placeholder="Facoltativa" (input)="aggiorna('appunti', $any($event.target).value)" /></label>
                     </div>
                     <div class="azioni">
                       <button type="button" class="elimina" (click)="eliminaSpesa(s)">
@@ -289,7 +295,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .giornata{display:flex;justify-content:space-between;padding:10px 0 4px;font-size:0.75rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
     .riga-spesa{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
     .giornata + .riga-spesa{border-top:none}
-    .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:8px 0;border:none;
+    .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:10px 0;border:none;
            background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     /* X per eliminare al volo: discreta, rossa solo quando la si tocca */
     .x{display:grid;place-items:center;flex:none;width:32px;height:32px;margin-right:-6px;padding:0;border:none;border-radius:50%;
@@ -298,7 +304,9 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .x:hover,.x:active{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
     .x:active{transform:scale(.9)}
     .spesa:active{opacity:.6}
-    .spesa .testo{flex:1;flex-direction:row;align-items:center;gap:6px}
+    .spesa .testo{flex:1;gap:2px}
+    .spesa .titolo{font-weight:550}
+    .sotto{display:flex;align-items:center;gap:6px;min-width:0}
     .testo{display:flex;flex-direction:column;min-width:0}
     .titolo{flex:0 1 auto;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .testo .cat{flex:0 2 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -467,7 +475,7 @@ export class SummaryComponent {
 
   async salvaSpesa(b: Spesa) {
     if (!this.valida(b)) return;
-    const spesa = { ...b, importo: Number(b.importo), nota: b.nota?.trim() || undefined };
+    const spesa = { ...b, importo: Number(b.importo), nota: b.nota?.trim() || undefined, appunti: b.appunti?.trim() || undefined };
     // Spesa in comune: passa dalla condivisione (data e nota cambiano anche per l'altra persona, la categoria solo per me)
     if (spesa.condivisa) await salvaComune(spesa, 'spese');
     else await salvaSpese([spesa]);

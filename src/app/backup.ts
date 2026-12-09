@@ -38,7 +38,7 @@ export function leggiBackup(testo: string): Backup {
       throw new Error(`Spesa n. ${i + 1} non valida nel backup.`);
     }
     return { ...(isStr(s.id) && s.id ? { id: s.id } : {}), data: s.data, importo: s.importo, categoria: s.categoria,
-             ...(isStr(s.nota) && s.nota ? { nota: s.nota } : {}),
+             ...(isStr(s.nota) && s.nota ? { nota: s.nota } : {}), ...(isStr(s.appunti) && s.appunti ? { appunti: s.appunti } : {}),
              ...(isStr(s.rata?.gruppo) && isNum(s.rata.n) && isNum(s.rata.di) ? { rata: { gruppo: s.rata.gruppo, n: s.rata.n, di: s.rata.di } } : {}),
              ...(isNum(s.condivisa?.totale) && (s.condivisa.pagatoDa === 'io' || s.condivisa.pagatoDa === 'altro')
                  ? { condivisa: { totale: s.condivisa.totale, pagatoDa: s.condivisa.pagatoDa,
@@ -71,6 +71,7 @@ export function leggiBackup(testo: string): Backup {
     }
     return { ...(isStr(r.id) && r.id ? { id: r.id } : {}), data: r.data, importo: r.importo, da: r.da,
              ...(r.tipo === 'acquisto' ? { tipo: 'acquisto' as const } : {}), ...(isStr(r.nota) && r.nota ? { nota: r.nota } : {}),
+             ...(isStr(r.appunti) && r.appunti ? { appunti: r.appunti } : {}),
              ...(isStr(r.rata?.gruppo) && isNum(r.rata.n) && isNum(r.rata.di) ? { rata: { gruppo: r.rata.gruppo, n: r.rata.n, di: r.rata.di } } : {}),
              ...(isStr(r.cloud) ? { cloud: r.cloud } : {}),
              ...(isNum(r.creata) ? { creata: r.creata } : isNum(r.id) ? { creata: r.id } : {}) };

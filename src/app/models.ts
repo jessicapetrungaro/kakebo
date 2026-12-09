@@ -57,11 +57,12 @@ export interface Condivisa {
 /**
  * cloud: percorso del documento su Firestore (es. "coppie/abc/spese/xyz") se la spesa in comune è condivisa con l'altra persona.
  * daAltro: aggiunta dall'altra persona e messa nella prima categoria in evidenza perché la sua categoria non c'è tra le mie.
+ * nota: la descrizione (si vede nelle liste); appunti: la nota in più, facoltativa (solo nel dettaglio).
  * id: id della voce sull'account (o del documento condiviso, per le spese in comune). creata: quando è stata aggiunta
  * (millisecondi), per mettere in ordine le spese dello stesso giorno.
  */
 export interface Spesa {
-  id?: string; data: string; importo: number; categoria: string; nota?: string; rata?: Rata; condivisa?: Condivisa; cloud?: string;
+  id?: string; data: string; importo: number; categoria: string; nota?: string; appunti?: string; rata?: Rata; condivisa?: Condivisa; cloud?: string;
   daAltro?: boolean; creata?: number;
 }
 
@@ -72,7 +73,7 @@ export interface Spesa {
  */
 /** rata: acquisto a rate per l'altra persona, una voce per ogni rata (come le spese a rate). */
 export interface Saldo {
-  id?: string; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; rata?: Rata; cloud?: string;
+  id?: string; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; appunti?: string; rata?: Rata; cloud?: string;
   creata?: number;
 }
 

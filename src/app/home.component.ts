@@ -22,8 +22,11 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
         <app-marchio class="filigrana" animato aria-hidden="true" />
 
         <div class="corpo">
-          <!-- Data e saluto -->
-          <span class="data">{{ dataOggi() }}@if (nome()) { · {{ periodo.saluto() }}, {{ nome() }} }</span>
+          <!-- Data in prima riga, saluto sotto -->
+          <div class="intesta">
+            <span class="data">{{ dataOggi() }}</span>
+            @if (nome()) { <span class="saluto">{{ periodo.saluto() }}, {{ nome() }}</span> }
+          </div>
 
           @if (oggi().stato === 'senza-entrate') {
             <!-- Mese senza entrate: l'invito a impostarle apre la pagina Mese -->
@@ -39,6 +42,13 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
                 @else { € {{ residuoAssAnim() | number: '1.0-0' }}<small> disponibili</small> }
               </h1>
               <span class="riga-oggi">{{ oggi().testo }}</span>
+              <!-- Quanto si è speso oggi: verde entro la quota del giorno, rosso se la si supera -->
+              @if (oggi().stato === 'ok' || oggi().stato === 'veloce') {
+                <span class="speso-oggi" [class.oltre]="spesoOggi() > quotaGiorno()">
+                  @if (spesoOggi() > 0) { Oggi hai speso <b class="num">€ {{ spesoOggi() | number: '1.0-0' }}</b> }
+                  @else { Oggi non hai ancora speso niente }
+                </span>
+              }
             </div>
 
             <!-- BUDGET DEL MESE: quanto se ne è usato. Toccando si apre il Mese. -->
@@ -102,7 +112,9 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- BENVENUTO ---------- */
-    .hero{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:16px}
+    /* Più alta, in proporzione allo schermo: data in alto, budget in fondo, cifra a metà tra i due */
+    .hero{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:16px;
+          min-height:clamp(280px,42svh,400px)}
     .aurora{position:absolute;inset:0;z-index:-1;filter:blur(44px);opacity:.22}
     .aurora i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%}
     .aurora i:nth-child(1){background:var(--aurora-1);top:-45%;left:-15%;animation:deriva1 18s ease-in-out infinite alternate}
@@ -112,17 +124,23 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     @keyframes deriva2{to{transform:translate(-24%,-14%) scale(.9)}}
     @keyframes deriva3{to{transform:translate(-30%,22%) scale(1.25)}}
 
-    .filigrana{position:absolute;z-index:-1;right:-34px;top:16px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
+    .filigrana{position:absolute;z-index:-1;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     /* Durante la schermata di avvio la filigrana resta spenta: si disegna quando la Home diventa visibile */
     :host-context(html.in-avvio) .filigrana{display:none}
-    .data{margin-bottom:-10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
+    .intesta{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .saluto{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .data{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:capitalize;color:var(--muted)}
 
-    .corpo{display:flex;flex-direction:column;gap:16px}
+    .corpo{flex:1;display:flex;flex-direction:column;gap:16px}
     /* Budget residuo: cifra grande, al posto del saluto */
-    .oggi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:-4px;color:var(--ink)}
-    .oggi h1{margin:0;font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1.05}
-    .oggi h1 small{font-size:18px;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
+    .oggi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-block:auto;color:var(--ink)}
+    /* Cifra grande: riempie la card, un po' più piccola sui telefoni stretti */
+    .oggi h1{margin:0;font-size:clamp(44px,14vw,56px);font-weight:700;letter-spacing:-.04em;line-height:1.05}
+    .oggi h1 small{font-size:20px;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
     .riga-oggi{font-size:14px;color:var(--muted)}
+    .speso-oggi{font-size:14px;color:var(--muted)}
+    .speso-oggi b{font-weight:700;color:var(--pos)}
+    .speso-oggi.oltre b{color:var(--neg)}
     .oggi.sforato .riga-oggi,.oggi.sforato h1{color:var(--neg)}
     .oggi.senza-entrate h1{font-size:30px}
     /* Senza entrate l'invito è un bottone che apre il Mese */
@@ -232,6 +250,17 @@ export class HomeComponent {
     return { totali, rimasti: totali - oggi.getDate() + 1, passati: oggi.getDate() };
   });
 
+  /** Spese variabili di oggi. */
+  spesoOggi = computed(() => {
+    const oggi = this.periodo.oggi();
+    return this.spese().reduce((s, x) => (x.data === oggi ? s + x.importo : s), 0);
+  });
+  /**
+   * Quota al giorno calcolata a inizio giornata (le spese di oggi non la abbassano): così resta
+   * ferma durante il giorno e si può confrontare con quanto si è speso oggi.
+   */
+  quotaGiorno = computed(() => (this.residuo() + this.spesoOggi()) / this.giorni().rimasti);
+
   /**
    * Cosa mostrare in cima alla Home: la cifra grande è il budget residuo del mese, la riga sotto
    * cambia secondo lo stato:
@@ -249,7 +278,7 @@ export class HomeComponent {
       testo: this.residuo() < 0 ? `oltre il budget di ${this.soloMese()}` : 'Hai usato tutto il budget del mese' };
     const trascorso = (passati / totali) * 100;
     const veloce = this.usato() >= 30 && this.usato() > trascorso + 15;
-    const alGiorno = euro(this.residuo() / rimasti);
+    const alGiorno = euro(this.quotaGiorno());
     return { stato: veloce ? 'veloce' : 'ok',
       testo: rimasti === 1 ? 'da spendere oggi, ultimo giorno del mese' : `circa ${alGiorno} al giorno per i prossimi ${rimasti} giorni`,
       avviso: veloce ? `Hai usato il ${Math.round(this.usato())}% del budget, siamo al ${Math.round(trascorso)}% del mese` : '' };

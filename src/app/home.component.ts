@@ -175,6 +175,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
               border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
               background:color-mix(in srgb,var(--accento) 24%,transparent);
+              box-shadow:0 3px 6px -1px var(--ombra),0 12px 26px -5px var(--ombra);
               color:var(--ink);font:inherit;font-size:0.9375rem;font-weight:600;letter-spacing:-.01em;
               transition:transform .12s,border-color .2s,background .2s;-webkit-tap-highlight-color:transparent}
     .aggiungi:hover,.aggiungi:active{border-color:color-mix(in srgb,var(--accento) 90%,transparent);

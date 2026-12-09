@@ -14,8 +14,8 @@ import { MeseInsieme, mesiInsieme, totaliInsieme } from './storico-insieme';
 const MESI_GRAFICO = 6;
 
 /**
- * Storico in modalità Solo Insieme: quanto avete speso insieme mese per mese, chi ha pagato quanto,
- * il saldo a fine mese e le categorie. Il dettaglio delle voci resta in Insieme (bottone "Apri in Insieme").
+ * Storico in modalità Solo Insieme: quanto avete speso insieme mese per mese, il saldo a fine mese
+ * e le categorie. Il dettaglio delle voci resta in Insieme (bottone "Apri in Insieme").
  */
 @Component({
   selector: 'app-storico-insieme',
@@ -33,16 +33,6 @@ const MESI_GRAFICO = 6;
           <span class="big num">€ {{ totaleAnim() | number: '1.2-2' }}</span>
           <span class="sub">in {{ mesi().length }} {{ mesi().length === 1 ? 'mese' : 'mesi' }}
             @if (mesi().length > 1) { · in media € {{ totali().media | number: '1.0-0' }} al mese }</span>
-          <div class="pagati">
-            <div class="barra" role="img" [attr.aria-label]="'Hai pagato € ' + (totali().pagatoIo | number: '1.2-2') + ', ' + altro() + ' € ' + (totali().pagatoAltro | number: '1.2-2')">
-              <i class="io" [style.flex-grow]="totali().pagatoIo"></i>
-              <i class="lui" [style.flex-grow]="totali().pagatoAltro"></i>
-            </div>
-            <div class="chi num" aria-hidden="true">
-              <span><i class="io"></i>Tu <b>€ {{ totali().pagatoIo | number: '1.2-2' }}</b></span>
-              <span>{{ altro() }} <b>€ {{ totali().pagatoAltro | number: '1.2-2' }}</b><i class="lui"></i></span>
-            </div>
-          </div>
         </section>
 
         <!-- ANDAMENTO: speso insieme negli ultimi mesi; toccando una barra si legge la cifra -->
@@ -97,7 +87,6 @@ const MESI_GRAFICO = 6;
                 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
               </div>
               <div class="dett">
-                <span>Tu <b class="num">€ {{ m.pagatoIo | number: '1.2-2' }}</b> · {{ altro() }} <b class="num">€ {{ m.pagatoAltro | number: '1.2-2' }}</b></span>
                 <span class="stato" [class.pari]="!m.saldoFine" [class.meno]="m.saldoFine < 0">{{ statoSaldo(m) }}</span>
               </div>
             </button>
@@ -154,15 +143,6 @@ const MESI_GRAFICO = 6;
     .da-solo{align-self:flex-end}
     .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
     .sub{font-size:0.8125rem;color:var(--muted)}
-    .pagati{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-    .barra{display:flex;gap:3px;height:10px}
-    .barra i{flex:1 1 0;min-width:6px;border-radius:999px;transition:flex-grow .5s cubic-bezier(.3,.7,.3,1)}
-    .io{background:var(--accento)}
-    .lui{background:color-mix(in srgb,var(--ink) 22%,transparent)}
-    .chi{display:flex;justify-content:space-between;gap:8px;font-size:0.8125rem;color:var(--muted)}
-    .chi span{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
-    .chi b{color:var(--ink);font-weight:650}
-    .chi i{flex:none;width:8px;height:8px;border-radius:50%}
 
     /* Andamento: una sola serie, barre sottili con la testa arrotondata */
     .andamento{padding:14px 16px 10px;display:flex;flex-direction:column;gap:10px}
@@ -204,7 +184,6 @@ const MESI_GRAFICO = 6;
     .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s}
     .aperto .chev{transform:rotate(180deg)}
     .dett{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.75rem;color:var(--muted)}
-    .dett b{color:var(--ink);font-weight:600}
     .stato{flex:none;font-size:0.6875rem;font-weight:650;padding:2px 8px;border-radius:999px;white-space:nowrap;
            color:var(--pos);background:color-mix(in srgb,var(--pos) 12%,transparent)}
     .stato.meno{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
@@ -218,7 +197,7 @@ const MESI_GRAFICO = 6;
     .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:0.875rem;color:var(--muted);text-align:center}
     .segno-vuoto{font-size:40px;opacity:.35}
 
-    @media (prefers-reduced-motion:reduce){.chev,.barra i,.area i{transition:none}.espanso{animation:none}}
+    @media (prefers-reduced-motion:reduce){.chev,.area i{transition:none}.espanso{animation:none}}
   `],
 })
 export class StoricoInsiemeComponent {

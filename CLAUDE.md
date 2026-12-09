@@ -39,7 +39,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `salda.component.ts` | Dialog "Salda": conferma del rimborso, con la cifra modificabile per saldarne solo una parte |
 | `giorni.ts` | Liste del Mese e di Insieme raggruppate per giorno: `raggruppaPerGiorno`, `vistaGiorni` (oggi in evidenza, giorni compatti, ultimi 7 giorni). Funzioni pure |
 | `storico.component.ts` | Storico dei mesi (budget) |
-| `storico-insieme.component.ts`, `storico-insieme.ts` | Storico delle spese in comune (stesso tab `storico`: in Solo Insieme al posto dell'altro, in Insieme e Mese con lo switch Personale/Insieme di `scelta-storico.component.ts`, nella prima card dei due Storici): speso insieme, chi ha pagato, andamento, categorie, saldo a fine mese; "Vedi le spese in Insieme" apre Insieme sul mese (`periodo.meseInsieme`) |
+| `storico-insieme.component.ts`, `storico-insieme.ts` | Storico delle spese in comune (stesso tab `storico`: in Solo Insieme al posto dell'altro, in Insieme e Mese con lo switch Personale/Insieme di `scelta-storico.component.ts`, nella prima card dei due Storici): speso insieme, andamento, categorie, saldo a fine mese; "Vedi le spese in Insieme" apre Insieme sul mese (`periodo.meseInsieme`) |
 | `impostazioni.component.ts` | Nome, partner, tema, colori, categorie, backup/ripristino |
 | `categorie.component.ts`, `categorie.service.ts` | Gestione categorie |
 | `marchio.component.ts`, `anima.ts` | Logo animato, numeri animati |

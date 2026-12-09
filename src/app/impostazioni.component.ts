@@ -9,6 +9,7 @@ import { Backup, creaBackup, leggiBackup } from './backup';
 import { modificheInAttesa, ripristina, statoSalvataggio, tuttiIDati } from './dati';
 import { PeriodoService } from './periodo.service';
 import { avvisiAttivi, motivoNoAvvisi, scegliAvvisi } from './avvisi-insieme';
+import { condivisione, coppia, invitoRicevuto, linkInviato, mandaInvito } from './coppia';
 import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
 import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
@@ -82,6 +83,22 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
             </span>
           </label>
+          <!-- Collegamento con l'altra persona: qui lo stato, e l'invito anche se in Insieme si è scelto "Non ora" -->
+          @if (condivisione()) {
+            <div class="riga">
+              <span class="testo"><b>Spese condivise con {{ altro() || 'l’altra persona' }}</b><small>Vedete entrambi le stesse spese in comune</small></span>
+              <svg class="spunta" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            </div>
+          } @else if (account() && coppia() !== undefined && !invitoRicevuto()) {
+            <button type="button" class="riga azione" [disabled]="invio()" (click)="invita()">
+              <span class="testo">
+                <b>{{ linkInviato() ? 'Rimanda l’invito' : 'Invita ' + (altro() || 'l’altra persona') }}</b>
+                <small>{{ linkInviato() ? 'Quando apre il link e accede con Google, siete collegati' : 'Manda un link per vedere entrambi le stesse spese in comune' }}</small>
+              </span>
+              @if (invio()) { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
+              @else { <span class="chevron" aria-hidden="true">›</span> }
+            </button>
+          }
           <!-- Avvisi delle spese in comune: il permesso del browser si chiede solo toccando qui -->
           <button type="button" class="riga azione" role="switch" [attr.aria-checked]="avvisi()"
                   [disabled]="!!motivoNoAvvisi()" (click)="scegliAvvisi(!avvisi())">
@@ -276,6 +293,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .foto{width:34px;height:34px;border-radius:50%;flex:none}
     .valore{color:var(--muted);font-variant-numeric:tabular-nums}
     .pericolo b{color:var(--neg)}
+    .spunta{flex:none;width:20px;height:20px;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
     .campo{cursor:text}
     .valore-campo{display:flex;align-items:center;gap:6px;flex:none;width:44%;min-width:0;padding:8px 10px 8px 12px;border-radius:12px;
@@ -363,6 +381,28 @@ export class ImpostazioniComponent {
   avvisi = avvisiAttivi;
   motivoNoAvvisi = motivoNoAvvisi;
   scegliAvvisi = scegliAvvisi;
+  // ---- Collegamento con l'altra persona (vedi coppia.ts) ----
+  condivisione = condivisione;
+  coppia = coppia;
+  invitoRicevuto = invitoRicevuto;
+  linkInviato = linkInviato;
+  /** Creazione e condivisione del link in corso. */
+  invio = signal(false);
+
+  async invita() {
+    this.invio.set(true);
+    try {
+      if (await mandaInvito() === 'copiato') {
+        this.snack.open('Link copiato: mandalo a ' + (nomePartner() || 'l’altra persona'), undefined, { duration: 3000 });
+      }
+    } catch (e) {
+      const msg = (e as { code?: string }).code ? messaggioErroreAccesso(e) : (e as Error).message;
+      if (msg) { this.snack.open(msg, 'OK', { duration: 5000 }); console.error(e); }
+    } finally {
+      this.invio.set(false);
+    }
+  }
+
   /** Accesso o uscita in corso. */
   accesso = signal(false);
 

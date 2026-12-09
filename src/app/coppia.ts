@@ -38,6 +38,31 @@ export function dimenticaInvito() {
 const cloud = () => import('./coppia-cloud');
 
 export async function creaInvito() { return (await cloud()).creaInvito(); }
+
+// ---------- Invito da mandare all'altra persona ----------
+/** Link già mandato in questa sessione: i testi cambiano in "Rimanda". */
+export const linkInviato = signal(false);
+
+/** Crea il link e lo condivide (o lo copia, dove la condivisione non c'è). null = condivisione annullata. */
+export async function mandaInvito(): Promise<'condiviso' | 'copiato' | null> {
+  const link = await creaInvito();
+  const testo = `Dividiamo le spese su Quadra: apri il link e accedi con Google ${link}`;
+  try {
+    if (navigator.share) { await navigator.share({ text: testo }); linkInviato.set(true); return 'condiviso'; }
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return null;
+  }
+  await navigator.clipboard?.writeText(link);
+  linkInviato.set(true);
+  return 'copiato';
+}
+
+/** "Non ora" sulla card dell'invito in Insieme: l'invito resta in Impostazioni → Insieme. Solo su questo dispositivo. */
+export const invitoNascosto = signal(localStorage.getItem(CHIAVI_LOCALI.invitoNascosto) === '1');
+export function nascondiInvito() {
+  localStorage.setItem(CHIAVI_LOCALI.invitoNascosto, '1');
+  invitoNascosto.set(true);
+}
 export async function leggiInvito(token: string) { return (await cloud()).leggiInvito(token); }
 export async function accettaInvito(token: string) {
   await (await cloud()).accettaInvito(token);

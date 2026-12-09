@@ -5,6 +5,8 @@ import { signal } from '@angular/core';
 export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner',
   /** Invito a dividere le spese ricevuto da un link, in attesa di essere accettato. */
   invito: 'kakebo-invito',
+  /** Card "Condividi con…" di Insieme nascosta con "Non ora" (l'invito resta in Impostazioni). */
+  invitoNascosto: 'kakebo-invito-nascosto',
   /** Spese in comune aggiunte dall'altra persona e non ancora viste in Insieme (vedi novita-insieme.ts). */
   insiemeNuove: 'kakebo-insieme-nuove',
   /** Avvisi del browser per le spese in comune aggiunte dall'altra persona (vedi avvisi-insieme.ts). */

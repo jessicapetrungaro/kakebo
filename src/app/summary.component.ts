@@ -263,7 +263,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .campi label{display:flex;flex-direction:column;gap:5px;min-width:0}
     .campi .largo{grid-column:1/-1}
-    .campi input,.campi select{font:inherit;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
+    .campi input,.campi select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:none;border-radius:12px;padding:10px 12px;
                                box-shadow:0 0 0 1px var(--line);min-width:0;width:100%;box-sizing:border-box;transition:box-shadow .2s}
     .campi input:focus,.campi select:focus{outline:none;box-shadow:0 0 0 1.5px var(--ink)}
     .azioni{display:flex;align-items:center;gap:8px}
@@ -309,7 +309,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .euro{display:flex;align-items:center;gap:6px;flex:none;padding:8px 12px;border-radius:12px;background:var(--card);
           box-shadow:0 0 0 1px var(--line);color:var(--muted);transition:box-shadow .2s}
     .euro:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
-    .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-weight:600;color:var(--ink);text-align:right;padding:0}
+    .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:right;padding:0}
     .euro input::placeholder{color:var(--muted)}
 
     @media (prefers-reduced-motion:reduce){.eroe,.bagliore,.meter > div,.barra > div{transition:none}.modifica{animation:none}}

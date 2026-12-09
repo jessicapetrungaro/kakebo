@@ -231,7 +231,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .valore-campo{display:flex;align-items:center;gap:6px;flex:none;width:44%;min-width:0;padding:8px 10px 8px 12px;border-radius:12px;
                   background:var(--field);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
     .valore-campo:focus-within{box-shadow:inset 0 0 0 1.5px var(--accento)}
-    .valore-campo input{flex:1;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:0}
+    .valore-campo input{flex:1;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:0}
     .valore-campo input::placeholder{color:var(--muted)}
     .matita{flex:none;width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .valore-campo:focus-within .matita{stroke:var(--accento)}
@@ -258,7 +258,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .pannello.rosso > b{color:var(--neg)}
     .pannello p{margin:0;font-size:13px;line-height:1.5}
     .pannello label{display:flex;flex-direction:column;gap:6px}
-    .pannello input{font:inherit;letter-spacing:.08em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+    .pannello input{font:inherit;font-size:16px;letter-spacing:.08em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
     .pannello input:focus{outline:none;border-color:var(--neg)}
     .azioni{display:flex;justify-content:flex-end;align-items:center;gap:16px}
     .secondario{background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}

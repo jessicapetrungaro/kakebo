@@ -319,7 +319,7 @@ import { salvaComune } from './coppia';
 
     /* ---------- Nota ---------- */
     .nota{display:flex;align-items:center;gap:10px;padding:4px 16px;color:var(--muted);cursor:text}
-    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:12px 0}
+    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:12px 0}
     .nota input::placeholder{color:var(--muted)}
     .nota:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
 

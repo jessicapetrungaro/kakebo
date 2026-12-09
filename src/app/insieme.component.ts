@@ -209,7 +209,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .testo{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
     .testo b{font-weight:600}
     .testo small{font-size:12px;color:var(--muted)}
-    .chiedi-nome input{width:40%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:6px 0}
+    .chiedi-nome input{width:40%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:6px 0}
 
     /* ---------- Aggiungi (come il bottone della Home) ---------- */
     .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;

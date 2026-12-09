@@ -146,7 +146,7 @@ import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 
     .chiedi-nome{display:flex;gap:8px;padding:5px;border-radius:16px;background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
     .chiedi-nome:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
-    .chiedi-nome input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--ink);font:inherit;padding:8px 10px}
+    .chiedi-nome input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:8px 10px}
     .chiedi-nome input::placeholder{color:var(--muted)}
     .chiedi-nome button{border:none;border-radius:12px;background:var(--accento);color:var(--su-accento);font:inherit;font-weight:600;font-size:13px;padding:0 16px;cursor:pointer}
 

@@ -21,8 +21,8 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
   template: `
     <div class="page">
 
-      <!-- RIEPILOGO: card tinta di verde (o rosso se si è sforato il budget) -->
-      <section class="card eroe fade" [style.--c]="residuo() < 0 ? 'var(--neg)' : 'var(--pos)'">
+      <!-- RIEPILOGO: card tinta come la barra del budget (verde, arancione dall'80%, rossa dal 90%) -->
+      <section class="card eroe fade" [style.--c]="coloreLivello()">
         <span class="bagliore" aria-hidden="true"></span>
         <div class="nav">
           <button type="button" class="freccia" aria-label="Mese precedente" (click)="vai(-1)">
@@ -40,34 +40,45 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
         }
 
         <span class="label">{{ corrente() ? 'Ancora disponibili' : 'Rimasti a fine mese' }}</span>
-        <span class="big num" [class.neg]="residuo() < 0">€ {{ residuoAnimato() | number: '1.2-2' }}</span>
-        <div class="meter" [class.oltre]="residuo() < 0"><div [style.width.%]="usato()"></div></div>
-        <span class="sub">€ {{ totale() | number: '1.2-2' }} spesi su € {{ budget() | number: '1.2-2' }} di budget</span>
+        <span class="big num" [class.neg]="residuo() < 0">€ {{ residuoAnimato() | number: '1.0-0' }}<span class="di">/ € {{ budget() | number: '1.0-0' }}</span></span>
+        <div class="meter" [class.attenzione]="livello() === 'attenzione'" [class.oltre]="livello() === 'oltre'" role="meter"
+             [attr.aria-valuenow]="usato()" aria-valuemin="0" aria-valuemax="100"
+             [attr.aria-label]="'Budget usato al ' + (usato() | number: '1.0-0') + '%'"><div [style.width.%]="usato()"></div></div>
 
-        @if (alGiorno() !== null) {
-          <span class="giorno">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2" /></svg>
-            <span>Circa <b class="num">€ {{ alGiorno() | number: '1.2-2' }}</b> al giorno per {{ giorniRimasti() }} {{ giorniRimasti() === 1 ? 'giorno' : 'giorni' }}</span>
-          </span>
+        <!-- Bilancio del mese: entrate, uscite (fisse + spese) e ricavo. Si tocca per modificare entrate e budget -->
+        @if (mancaEntrate()) {
+          <button type="button" class="bilancio invito" [class.aperta]="impAperte()" [attr.aria-expanded]="impAperte()" (click)="impAperte.set(!impAperte())">
+            <span class="piu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
+            Imposta le entrate del mese
+          </button>
+        } @else {
+          <button type="button" class="bilancio" [class.aperta]="impAperte()" [attr.aria-expanded]="impAperte()" (click)="impAperte.set(!impAperte())">
+            <span class="col">
+              <span class="t">
+                <svg class="ic-pos" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+                Entrate
+              </span>
+              <span class="v num">€ {{ mese().entrate | number: '1.0-0' }}</span>
+            </span>
+            <span class="col">
+              <span class="t">
+                <svg class="ic-neg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></svg>
+                Uscite
+              </span>
+              <span class="v num">€ {{ uscite() | number: '1.0-0' }}</span>
+            </span>
+            <span class="col">
+              <span class="t">
+                <svg class="ic-acc" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 5-5 4 4 7-7M15 8h5v5" /></svg>
+                Ricavo
+              </span>
+              <span class="v num" [class.neg]="ricavo() < 0" [class.pos]="ricavo() > 0">
+                {{ ricavo() < 0 ? '−' : '' }}€ {{ ricavoAssoluto() | number: '1.0-0' }}
+              </span>
+            </span>
+            <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l1-4.5L15.5 5a1.4 1.4 0 0 1 2 0l1.5 1.5a1.4 1.4 0 0 1 0 2L8.5 19z" /></svg>
+          </button>
         }
-      </section>
-
-      <!-- ENTRATE E BUDGET DEL MESE: riga compatta che si apre per modificare -->
-      <section class="card impostazioni fade" style="animation-delay:.04s" [class.aperta]="impAperte()" [class.invito]="mancaEntrate()">
-        <button type="button" class="imp-testa" [attr.aria-expanded]="impAperte()" (click)="impAperte.set(!impAperte())">
-          <span class="imp-icona" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h11M19 17h1M17 15v4" /></svg>
-          </span>
-          <span class="testo">
-            <span class="imp-titolo">Entrate e budget di {{ soloMese() }}</span>
-            @if (mancaEntrate()) {
-              <small>Imposta le entrate per calcolare il budget</small>
-            } @else {
-              <small class="num">Entrate € {{ mese().entrate | number: '1.0-0' }} · Fisse € {{ mese().speseFisse | number: '1.0-0' }} · Risparmio € {{ mese().risparmio | number: '1.0-0' }}</small>
-            }
-          </span>
-          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
-        </button>
 
         @if (impAperte()) {
           <div class="imp-corpo">
@@ -95,25 +106,26 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
             </div>
           </div>
         }
+
       </section>
 
       <!-- PER CATEGORIA -->
       <section class="card categorie fade" style="animation-delay:.08s">
         <div class="testa-cat">
           <span class="label">Per categoria</span>
-          <b class="num">€ {{ totale() | number: '1.2-2' }}</b>
+          <b class="num">€ {{ uscite() | number: '1.2-2' }}</b>
         </div>
         <div class="segmenti" role="img" [attr.aria-label]="descrizioneSegmenti()">
           @for (r of righe(); track r.c.id) {
             @if (r.tot > 0) { <span [style.flex-grow]="r.tot" [style.background]="r.c.colore"></span> }
           }
-          @if (totale() === 0) { <span class="barra-vuota"></span> }
+          @if (uscite() === 0) { <span class="barra-vuota"></span> }
         </div>
         <div class="leggenda">
           @for (r of righe(); track r.c.id) {
             <div class="voce-leg" [class.zero]="r.tot === 0" [style.--c]="r.c.colore">
               <span class="n"><i class="dot"></i>{{ r.c.nome }}</span>
-              <small class="num">€ {{ r.tot | number: '1.2-2' }} · {{ perc(r.tot) | number: '1.0-0' }}%</small>
+              <small class="num">€ {{ r.tot | number: '1.0-0' }} · {{ perc(r.tot) | number: '1.0-0' }}%</small>
             </div>
           }
         </div>
@@ -197,30 +209,52 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- Riepilogo ---------- */
-    .eroe{position:relative;overflow:hidden;isolation:isolate;padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px;
+    .eroe{position:relative;overflow:hidden;isolation:isolate;padding:8px 14px 12px;display:flex;flex-direction:column;gap:4px;
           background:color-mix(in srgb,var(--c) 7%,var(--card));
           box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 20%,var(--line)),0 10px 28px -18px color-mix(in srgb,var(--c) 60%,transparent);
           transition:background .45s,box-shadow .45s}
     .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
               background:var(--c);opacity:.15;filter:blur(42px);transition:background .45s}
-    .nav{display:flex;align-items:center;justify-content:space-between;margin:0 -8px 6px}
-    .mese{font-size:17px;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
-    .freccia{display:grid;place-items:center;width:36px;height:36px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
+    .nav{display:flex;align-items:center;justify-content:space-between;margin:0 -4px 0}
+    .mese{font-size:16px;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
+    .freccia{display:grid;place-items:center;width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
              background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:transform .12s,opacity .2s}
-    .freccia svg{width:18px;height:18px;stroke-width:2.2}
+    .freccia svg{width:16px;height:16px;stroke-width:2.2}
     .freccia:active:not(:disabled){transform:scale(.9)}
     .freccia:disabled{opacity:.25;cursor:default}
     .torna{align-self:flex-start;margin:-4px 0 4px;border:none;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;font-weight:550;
            cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent)}
-    .big{font-size:46px;font-weight:650;letter-spacing:-.04em;line-height:1.05}
-    .meter{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin-top:6px}
-    .meter > div{height:100%;border-radius:inherit;background:var(--ink);transition:width .8s cubic-bezier(.2,.8,.3,1)}
+    .big{font-size:32px;font-weight:650;letter-spacing:-.04em;line-height:1.05}
+    .di{margin-left:6px;font-size:15px;font-weight:550;letter-spacing:-.01em;color:var(--muted)}
+    .meter{height:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;margin-top:4px}
+    /* Come nella Home: verde sotto l'80% del budget, arancione dall'80%, rossa dal 90% */
+    .meter > div{height:100%;border-radius:inherit;background:var(--pos);transition:width .8s cubic-bezier(.2,.8,.3,1),background .45s}
+    .meter.attenzione > div{background:var(--avviso)}
     .meter.oltre > div{background:var(--neg)}
-    .sub{font-size:13px;color:var(--muted)}
-    .giorno{display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 12px;border-radius:14px;font-size:13px;color:var(--muted);
-            background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
-    .giorno svg{width:17px;height:17px;flex:none}
-    .giorno b{color:var(--ink);font-weight:650}
+    .bilancio{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:4px 0 0;padding:6px 0;border:none;
+              border-radius:14px;font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;
+              background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
+    .bilancio.aperta{box-shadow:inset 0 0 0 1.5px var(--ink)}
+    .bilancio .col{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:0 6px}
+    .bilancio .col + .col{border-left:1px solid var(--line)}
+    .bilancio .t{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+    .bilancio .t svg{width:14px;height:14px;flex:none;stroke-width:2.2}
+    .bilancio .v{font-size:14px;font-weight:650;white-space:nowrap}
+    .bilancio .pos{color:var(--pos)}
+    .matita{position:absolute;right:5px;top:5px;width:11px;height:11px;color:var(--muted)}
+    /* Stesso stile di "Aggiungi spesa" nella Home */
+    .bilancio.invito{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0;border-radius:18px;
+                     border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);box-shadow:none;
+                     background:color-mix(in srgb,var(--accento) 24%,transparent);font-size:15px;font-weight:600;letter-spacing:-.01em;
+                     transition:transform .12s,border-color .2s,background .2s}
+    .bilancio.invito:hover,.bilancio.invito:active,.bilancio.invito.aperta{border-color:color-mix(in srgb,var(--accento) 90%,transparent);
+                     background:color-mix(in srgb,var(--accento) 30%,transparent)}
+    .bilancio.invito:active{transform:scale(.985)}
+    .piu{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--accento) 34%,transparent)}
+    .piu svg{width:15px;height:15px;stroke-width:2.4}
+    .ic-pos{color:var(--pos)}
+    .ic-neg{color:var(--neg)}
+    .ic-acc{color:var(--accento)}
 
     /* ---------- Liste ---------- */
     .lista{padding:4px 16px}
@@ -233,11 +267,11 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .segmenti{display:flex;gap:2px;height:8px}
     .segmenti span{flex-basis:0;min-width:4px;border-radius:999px;transition:flex-grow .6s cubic-bezier(.2,.8,.3,1)}
     .segmenti .barra-vuota{flex:1;background:var(--track)}
-    .leggenda{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+    .leggenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 10px}
     .voce-leg{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:13px}
     .voce-leg .n{gap:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
     .voce-leg .dot{width:8px;height:8px;margin-right:7px;vertical-align:1px}
-    .voce-leg small{padding-left:15px;font-size:12px;color:var(--muted)}
+    .voce-leg small{padding-left:15px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .voce-leg.zero{opacity:.5}
 
     /* ---------- Spese ---------- */
@@ -281,21 +315,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .segno-vuoto{font-size:40px;opacity:.35}
 
     /* ---------- Entrate e budget del mese ---------- */
-    .impostazioni{overflow:hidden;transition:box-shadow .25s}
-    .impostazioni.aperta{box-shadow:0 0 0 1.5px var(--ink),0 10px 24px -16px var(--ombra)}
-    .impostazioni.invito:not(.aperta){box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accento) 55%,var(--line)),0 8px 20px -14px var(--accento)}
-    .imp-testa{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:none;background:none;
-               font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .imp-testa .testo{flex:1}
-    .imp-titolo{font-weight:600}
-    .imp-testa small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .invito .imp-testa small{color:color-mix(in oklab,var(--accento) 60%,var(--ink))}
-    .imp-icona{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--track)}
-    .imp-icona svg{width:18px;height:18px}
-    .invito .imp-icona{color:var(--su-accento);background:var(--accento)}
-    .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s}
-    .aperta .chev{transform:rotate(180deg)}
-    .imp-corpo{margin:0 12px 12px;padding:2px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
+    .imp-corpo{margin-top:4px;padding:2px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
                animation:fade .25s ease-out}
     .voce,.risultato{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
     .voce{cursor:text}
@@ -312,7 +332,7 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:right;padding:0}
     .euro input::placeholder{color:var(--muted)}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.bagliore,.meter > div,.barra > div{transition:none}.modifica{animation:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.bagliore,.bilancio,.meter > div,.barra > div{transition:none}.modifica{animation:none}}
   `],
 })
 export class SummaryComponent {
@@ -330,7 +350,6 @@ export class SummaryComponent {
     { k: 'speseFisse', label: 'Spese fisse', aiuto: 'Affitto, bollette…', segno: '−', colore: 'var(--neg)' },
     { k: 'risparmio', label: 'Risparmio', aiuto: 'Da mettere da parte', segno: '−', colore: 'var(--neg)' },
   ] as const;
-  soloMese = computed(() => this.nomeMese().split(' ')[0]);
 
   spese = computed(() => speseDelMese(this.chiave()));
   mese = computed(() => meseDi(this.chiave()));
@@ -340,27 +359,32 @@ export class SummaryComponent {
   residuo = computed(() => this.budget() - this.totale());
   residuoAnimato = numeroAnimato(this.residuo);
 
-  /** Il riquadro "Entrate e budget" si apre da solo se il mese non ha ancora le entrate (non si richiude da solo). */
+  /** I campi di entrate e budget (sotto la striscia del bilancio) si aprono da soli se il mese non ha ancora le entrate (non si richiude da solo). */
   mancaEntrate = computed(() => pronto() && !meseSalvato(this.chiave())?.entrate);
   impAperte = signal(false);
   private chiudiCambiandoMese = effect(() => { this.chiave(); untracked(() => this.impAperte.set(false)); });
   private apriSeVuoto = effect(() => { if (this.mancaEntrate()) this.impAperte.set(true); });
-  righe = computed(() => righeCategorie(this.cat.tutte(), this.spese()));
-  perc = (tot: number) => this.totale() > 0 ? (tot / this.totale()) * 100 : 0;
-  descrizioneSegmenti = computed(() => this.totale() === 0
+  /** Righe della card categorie: prima le spese fisse del mese (in grigio), poi le categorie. */
+  righe = computed(() => [
+    { c: { id: 'spese-fisse', nome: 'Spese fisse', colore: 'var(--muted)' }, tot: this.mese().speseFisse },
+    ...righeCategorie(this.cat.tutte(), this.spese()),
+  ]);
+  perc = (tot: number) => this.uscite() > 0 ? (tot / this.uscite()) * 100 : 0;
+  descrizioneSegmenti = computed(() => this.uscite() === 0
     ? 'Nessuna spesa in questo mese'
     : 'Ripartizione delle spese: ' + this.righe().filter(r => r.tot > 0)
         .map(r => `${r.c.nome} ${Math.round(this.perc(r.tot))}%`).join(', '));
+  /** Colore della barra del budget, come nella Home: arancione dall'80% usato, rosso dal 90% (o se si è sforato). */
+  livello = computed<'ok' | 'attenzione' | 'oltre'>(() =>
+    this.usato() >= 90 || this.residuo() < 0 ? 'oltre' : this.usato() >= 80 ? 'attenzione' : 'ok');
+  coloreLivello = computed(() => ({ ok: 'var(--pos)', attenzione: 'var(--avviso)', oltre: 'var(--neg)' })[this.livello()]);
   usato = computed(() => this.budget() > 0 ? Math.min(100, (this.totale() / this.budget()) * 100) : (this.totale() > 0 ? 100 : 0));
 
-  /** Giorni rimasti nel mese corrente, oggi compreso. */
-  giorniRimasti = computed(() => {
-    const oggi = new Date(this.periodo.oggi() + 'T12:00');
-    const ultimo = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 0).getDate();
-    return ultimo - oggi.getDate() + 1;
-  });
-  /** Quanto si può spendere al giorno da qui a fine mese (solo mese corrente, se c'è ancora budget). */
-  alGiorno = computed(() => this.corrente() && this.residuo() > 0 ? this.residuo() / this.giorniRimasti() : null);
+  /** Uscite del mese: spese fisse più le spese registrate. */
+  uscite = computed(() => this.mese().speseFisse + this.totale());
+  /** Ricavo: entrate meno uscite (il risparmio messo da parte ne fa parte). */
+  ricavo = computed(() => this.mese().entrate - this.uscite());
+  ricavoAssoluto = computed(() => Math.abs(this.ricavo()));
 
   // ---- Elenco e modifica delle singole spese ----
   giorni = computed<Giorno[]>(() => {

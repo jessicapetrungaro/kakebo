@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { eliminaConRate } from './elimina-rata.component';
 import { chiediSaldo } from './salda.component';
 import { saldiDelMese, speseDelMese, statoInsieme } from './dati';
-import { Condivisa, Saldo, Spesa, aggiungiMesi, divisaTraNoi, nomeMese, quotaMia } from './models';
+import { Condivisa, Saldo, Spesa, aggiungiMesi, nomeMese, quotaMia } from './models';
 import { Giorno, raggruppaPerGiorno, vistaGiorni } from './giorni';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
@@ -133,12 +133,6 @@ type Voce = VoceInsieme;
           <div class="testa">
             <span class="label">Voci del mese · {{ filtroAttivo() ? filtrate().length + ' di ' + voci().length : voci().length }}</span>
             <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [tipi]="tipiFiltro()" />
-          </div>
-        }
-        @if (divise().length) {
-          <div class="totali num">
-            <span>Spese con {{ altro() }} <b>€ {{ totaleMese() | number: '1.2-2' }}</b></span>
-            <span>La tua parte <b>€ {{ tuaMetaMese() | number: '1.2-2' }}</b></span>
           </div>
         }
 
@@ -358,8 +352,6 @@ type Voce = VoceInsieme;
     .testa{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding-left:4px}
     .azzera{display:block;margin:8px auto 0;padding:6px 12px;border:none;border-radius:999px;font:inherit;font-size:0.8125rem;font-weight:600;
             color:var(--ink);background:var(--track);cursor:pointer}
-    .totali{display:flex;justify-content:space-between;padding:0 4px;font-size:0.7813rem;color:var(--muted)}
-    .totali b{color:var(--ink);font-weight:650}
     .lista{padding:0 6px 0 16px}
     .voce{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
     .voce:first-child,.giornata + .voce{border-top:none}
@@ -370,12 +362,14 @@ type Voce = VoceInsieme;
             font:inherit;font-size:0.875rem;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .giorno:first-child{border-top:none}
     .giorno:active{opacity:.6}
-    .quando{font-weight:600;white-space:nowrap}
-    .pallini{display:flex;flex:1;gap:3px;min-width:0;overflow:hidden}
+    /* Su Android (anche con i caratteri di sistema ingranditi) la riga non deve andare a capo:
+       si accorcia la data, mentre importo e "voci" restano interi e a destra */
+    .quando{flex:0 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pallini{display:flex;flex:1 1 0;gap:3px;min-width:0;overflow:hidden}
     .pallini i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
-    .giorno small{color:var(--muted);font-size:0.75rem;white-space:nowrap}
-    .giorno .imp{font-weight:600}
-    .giorno .nuova-tag{margin:0}
+    .giorno small{flex:none;margin-left:auto;color:var(--muted);font-size:0.75rem;white-space:nowrap}
+    .giorno .imp{flex:none;font-weight:600;white-space:nowrap}
+    .giorno .nuova-tag{flex:none;margin:0}
     .giorno svg{flex:none;width:14px;height:14px;color:var(--muted);stroke-width:2.2;transition:transform .2s}
     .giorno.aperto svg{transform:rotate(90deg)}
     .dentro{margin-right:-10px;padding-left:4px;animation:fade .25s ease-out}
@@ -562,7 +556,7 @@ export class InsiemeComponent {
     return this.cat.tutte().filter(c => ids.has(c.id));
   });
 
-  /** Voci per giorno; il totale del giorno conta gli scontrini interi e gli acquisti per l'altro (non i rimborsi), a differenza di totaleMese. */
+  /** Voci per giorno; il totale del giorno conta gli scontrini interi e gli acquisti per l'altro (non i rimborsi). */
   giorni = computed(() => raggruppaPerGiorno(this.filtrate(), this.periodo.oggi(), v =>
     v.tipo === 'spesa' ? { data: v.data, importo: v.s.condivisa!.totale, categoria: v.s.categoria }
       : { data: v.data, importo: v.r.tipo === 'acquisto' ? v.r.importo : 0 }));
@@ -626,13 +620,6 @@ export class InsiemeComponent {
   totaleGiorno = (g: Giorno<Voce>) => this.soloRimborsi(g)
     ? g.voci.reduce((t, v) => t + (v.tipo === 'saldo' ? v.r.importo : 0), 0)
     : g.totale;
-  /**
-   * Totali delle voci filtrate (senza filtri, di tutto il mese), come nello Storico: solo le spese divise tra i due.
-   * Acquisti per l'altro, spese pagate dall'altro "tutta per me" e rimborsi restano fuori: contano solo nel saldo.
-   */
-  divise = computed(() => this.filtrate().flatMap(v => (v.tipo === 'spesa' && divisaTraNoi(v.s) ? [v.s] : [])));
-  totaleMese = computed(() => this.divise().reduce((t, s) => t + s.condivisa!.totale, 0));
-  tuaMetaMese = computed(() => this.divise().reduce((t, s) => t + s.importo, 0));
 
   vai(n: number) {
     const k = aggiungiMesi(this.mese(), n);

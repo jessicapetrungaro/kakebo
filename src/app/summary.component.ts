@@ -3,11 +3,11 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { DecimalPipe } from '@angular/common';
 import { eliminaConRate } from './elimina-rata.component';
-import { db, speseDelMese } from './db';
+import { meseDi, meseSalvato, pronto, salvaMese, salvaSpese, speseDelMese } from './dati';
 import { salvaComune } from './coppia';
-import { Mese, Spesa, aggiungiMesi, dataBreve, meseVuoto, nomeMese, righeCategorie } from './models';
+import { Spesa, aggiungiMesi, dataBreve, nomeMese, righeCategorie } from './models';
 import { CategorieService } from './categorie.service';
-import { PeriodoService, liveSignal } from './periodo.service';
+import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
 import { nomePartner } from './utente';
@@ -332,8 +332,8 @@ export class SummaryComponent {
   ] as const;
   soloMese = computed(() => this.nomeMese().split(' ')[0]);
 
-  spese = liveSignal(this.chiave, speseDelMese, [] as Spesa[]);
-  mese = liveSignal(this.chiave, async k => (await db.mesi.get(k)) ?? meseVuoto(k), meseVuoto(this.chiave()));
+  spese = computed(() => speseDelMese(this.chiave()));
+  mese = computed(() => meseDi(this.chiave()));
 
   totale = computed(() => this.spese().reduce((s, x) => s + x.importo, 0));
   budget = computed(() => this.mese().entrate - this.mese().speseFisse - this.mese().risparmio);
@@ -341,11 +341,7 @@ export class SummaryComponent {
   residuoAnimato = numeroAnimato(this.residuo);
 
   /** Il riquadro "Entrate e budget" si apre da solo se il mese non ha ancora le entrate (non si richiude da solo). */
-  private salvato = liveSignal(this.chiave, async k => ({ k, m: await db.mesi.get(k) }), null as { k: string; m?: Mese } | null);
-  mancaEntrate = computed(() => {
-    const s = this.salvato();   // null finché il database non ha risposto
-    return !!s && s.k === this.chiave() && !s.m?.entrate;
-  });
+  mancaEntrate = computed(() => pronto() && !meseSalvato(this.chiave())?.entrate);
   impAperte = signal(false);
   private chiudiCambiandoMese = effect(() => { this.chiave(); untracked(() => this.impAperte.set(false)); });
   private apriSeVuoto = effect(() => { if (this.mancaEntrate()) this.impAperte.set(true); });
@@ -368,7 +364,7 @@ export class SummaryComponent {
 
   // ---- Elenco e modifica delle singole spese ----
   giorni = computed<Giorno[]>(() => {
-    const ordinate = [...this.spese()].sort((a, b) => b.data.localeCompare(a.data) || (b.id ?? 0) - (a.id ?? 0));
+    const ordinate = [...this.spese()].sort((a, b) => b.data.localeCompare(a.data) || (b.creata ?? 0) - (a.creata ?? 0));
     const ieri = new Date(this.periodo.oggi() + 'T12:00');
     ieri.setDate(ieri.getDate() - 1);
     const chiaveIeri = ieri.toLocaleDateString('sv-SE');
@@ -406,7 +402,7 @@ export class SummaryComponent {
     const spesa = { ...b, importo: Number(b.importo), nota: b.nota?.trim() || undefined };
     // Spesa in comune: passa dalla condivisione (data e nota cambiano anche per l'altra persona, la categoria solo per me)
     if (spesa.condivisa) await salvaComune(spesa, 'spese');
-    else await db.spese.put(spesa);
+    else await salvaSpese([spesa]);
     this.bozza.set(null);
     const altroMese = b.data.slice(0, 7) !== this.chiave();
     this.snack.open(altroMese ? `Spesa spostata a ${nomeMese(b.data.slice(0, 7))}` : 'Spesa aggiornata', undefined, { duration: 2000 });
@@ -429,9 +425,6 @@ export class SummaryComponent {
 
   async imposta(campo: 'entrate' | 'speseFisse' | 'risparmio', ev: Event) {
     const n = Math.max(0, Number((ev.target as HTMLInputElement).value) || 0);
-    // Rilegge dal database: se si è appena cambiato mese, mese() potrebbe essere ancora quello vecchio
-    const k = this.chiave();
-    const attuale = (await db.mesi.get(k)) ?? meseVuoto(k);
-    await db.mesi.put({ ...attuale, [campo]: n });
+    await salvaMese({ ...meseDi(this.chiave()), [campo]: n });
   }
 }

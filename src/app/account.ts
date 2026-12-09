@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
+import { CHIAVI_LOCALI } from './utente';
 
-// Account Google (Firebase Authentication). Il modulo ./firebase è caricato solo quando serve,
-// così l'SDK non appesantisce l'avvio dell'app.
+// Account Google (Firebase Authentication). I dati dell'app stanno sull'account, quindi serve l'accesso;
+// il modulo ./firebase è comunque caricato a parte (subito dopo il primo disegno), così l'SDK non rallenta l'apertura.
 
 export interface Account { uid: string; nome: string; email: string; foto: string; }
 
@@ -19,14 +20,30 @@ export function avviaFirebase() {
     fb.completaRedirect().catch(e => console.error('Accesso con Google non riuscito', e));
     return fb;
   }).then(async fb => {
-    // Spese in comune condivise: trova la coppia dell'account e sincronizza
-    (await import('./coppia-cloud')).avvia();
+    // I dati dell'account e le spese in comune condivise (trova la coppia dell'account e sincronizza)
+    const [datiCloud, coppiaCloud] = await Promise.all([import('./dati-cloud'), import('./coppia-cloud')]);
+    datiCloud.avvia();
+    coppiaCloud.avvia();
     return fb;
   });
 }
 
 export async function accedi() { await (await avviaFirebase()).accediConGoogle(); }
 export async function esciAccount() { await (await avviaFirebase()).esci(); }
+
+/**
+ * Elimina per sempre i dati dell'account e l'account stesso, poi l'app si ricarica sulla schermata di accesso.
+ * Le spese in comune di una coppia completa restano all'altra persona.
+ */
+export async function eliminaAccount() {
+  if (!navigator.onLine) throw new Error('Serve la connessione a internet.');
+  const fb = await avviaFirebase();
+  await fb.preparaEliminazione();
+  await (await import('./dati-cloud')).eliminaDatiAccount();
+  // Preferenze e invito salvati sul telefono: l'account non c'è più
+  Object.values(CHIAVI_LOCALI).forEach(k => localStorage.removeItem(k));
+  await fb.eliminaUtente();
+}
 
 /** Messaggio leggibile per gli errori di accesso; null se l'utente ha solo chiuso la finestra. */
 export function messaggioErroreAccesso(e: unknown): string | null {

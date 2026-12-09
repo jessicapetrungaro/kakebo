@@ -4,12 +4,16 @@ import { signal } from '@angular/core';
 // Le chiavi restano «kakebo-…» anche dopo il cambio di nome: cambiarle farebbe perdere le impostazioni salvate.
 export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tema: 'kakebo-tema', colori: 'kakebo-colori', partner: 'kakebo-partner',
   /** Invito a dividere le spese ricevuto da un link, in attesa di essere accettato. */
-  invito: 'kakebo-invito',
-  /** Coppia per cui le spese in comune già presenti sul dispositivo sono state caricate nel cloud (una volta sola). */
-  storico: 'kakebo-coppia-storico' } as const;
+  invito: 'kakebo-invito' } as const;
+
+// Nome, partner, tema e colori vengono salvati anche sull'account Google (vedi dati-cloud.ts); sul telefono restano
+// per applicare subito tema e colori all'apertura, prima ancora dell'accesso.
+let alCambio: (() => void) | undefined;
+/** Chiama fn a ogni modifica di nome, partner, tema o colori. */
+export function seguiPreferenze(fn: () => void) { alCambio = fn; }
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '1.15.0';
+export const VERSIONE_APP = '2.0.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');
@@ -18,6 +22,7 @@ export function salvaNomeUtente(nome: string) {
   if (nome) localStorage.setItem(CHIAVI_LOCALI.nome, nome);
   else localStorage.removeItem(CHIAVI_LOCALI.nome);
   nomeUtente.set(nome);
+  alCambio?.();
 }
 
 // ---------- Con chi si dividono le spese in comune ----------
@@ -27,6 +32,7 @@ export function salvaNomePartner(nome: string) {
   if (nome) localStorage.setItem(CHIAVI_LOCALI.partner, nome);
   else localStorage.removeItem(CHIAVI_LOCALI.partner);
   nomePartner.set(nome);
+  alCambio?.();
 }
 
 // ---------- Tema ----------
@@ -41,6 +47,7 @@ export function applicaTema(t: Tema) {
   document.documentElement.dataset['tema'] = t;
   const scuro = t === 'scuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scuro ? '#111317' : '#f5f1e8');
+  alCambio?.();
 }
 
 // ---------- Colori (palette in stile giapponese, definite in styles.scss) ----------
@@ -60,4 +67,5 @@ export function applicaColori(c: Colori) {
   colori.set(c);
   localStorage.setItem(CHIAVI_LOCALI.colori, c);
   document.documentElement.dataset['colori'] = c;
+  alCambio?.();
 }

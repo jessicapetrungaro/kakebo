@@ -1,11 +1,7 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
-import { liveQuery } from 'dexie';
-import { db, speseDelMese, statoInsieme } from './db';
-import { Spesa, meseVuoto } from './models';
-import { PeriodoService, liveSignal } from './periodo.service';
+import { meseDi, speseDelMese, statoInsieme } from './dati';
+import { PeriodoService } from './periodo.service';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 
@@ -191,14 +187,14 @@ import { nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 })
 export class HomeComponent {
   aggiungi = output<void>();
+  periodo = inject(PeriodoService);
   mostraMese = output<void>();
   apriInsieme = output<void>();
 
   /** Saldo con l'altra persona, per la card "Spese in comune". */
-  insieme = toSignal(from(liveQuery(statoInsieme)), { initialValue: { saldo: 0, usato: false } });
+  insieme = computed(() => statoInsieme(this.periodo.oggi()));
   saldoInsiemeAnim = numeroAnimato(computed(() => Math.abs(this.insieme().saldo)));
   altro = computed(() => nomePartner() || 'Partner');
-  periodo = inject(PeriodoService);
   private chiave = this.periodo.meseCorrente;
 
   dataOggi = computed(() => new Date(this.periodo.oggi() + 'T12:00')
@@ -209,8 +205,8 @@ export class HomeComponent {
 
   nome = nomeUtente;
 
-  spese = liveSignal(this.chiave, speseDelMese, [] as Spesa[]);
-  mese = liveSignal(this.chiave, async k => (await db.mesi.get(k)) ?? meseVuoto(k), meseVuoto(this.chiave()));
+  spese = computed(() => speseDelMese(this.chiave()));
+  mese = computed(() => meseDi(this.chiave()));
 
   variabili = computed(() => this.spese().reduce((s, x) => s + x.importo, 0));
   entrate = computed(() => this.mese().entrate);

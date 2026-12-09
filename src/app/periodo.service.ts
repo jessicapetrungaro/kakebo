@@ -1,8 +1,5 @@
-import { Injectable, Signal, computed, effect, linkedSignal, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { from, switchMap } from 'rxjs';
-import { liveQuery } from 'dexie';
-import { assicuraMese } from './db';
+import { Injectable, computed, effect, linkedSignal, signal, untracked } from '@angular/core';
+import { assicuraMese, sincronizzato } from './dati';
 
 /**
  * Data corrente condivisa da tutta l'app. Si aggiorna ogni minuto e quando l'app
@@ -28,16 +25,12 @@ export class PeriodoService {
     window.addEventListener('focus', aggiorna);
     window.addEventListener('pageshow', aggiorna);
 
-    // A ogni nuovo mese prepara le impostazioni copiandole dal mese precedente
-    effect(() => { assicuraMese(this.meseCorrente()); });
+    // A ogni nuovo mese prepara le impostazioni copiandole dal mese precedente (dopo essersi allineati con il server)
+    effect(() => {
+      const k = this.meseCorrente();
+      if (sincronizzato()) untracked(() => assicuraMese(k));
+    });
   }
-}
-
-/** Esegue una query Dexie dal vivo, rieseguendola quando cambia la chiave (es. il mese). */
-export function liveSignal<K, T>(chiave: Signal<K>, query: (k: K) => Promise<T>, iniziale: T): Signal<T> {
-  return toSignal(
-    toObservable(chiave).pipe(switchMap(k => from(liveQuery(() => query(k))))),
-    { initialValue: iniziale });
 }
 
 export function salutoPerOra(ora: number): string {

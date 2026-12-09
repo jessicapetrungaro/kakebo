@@ -1,10 +1,7 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
-import { liveQuery } from 'dexie';
-import { db } from './db';
-import { Mese, Spesa, nomeMese, righeCategorie } from './models';
+import { mesi, spese } from './dati';
+import { Spesa, nomeMese, righeCategorie } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
@@ -205,10 +202,7 @@ export class StoricoComponent {
   aperto = signal<string | null>(null);
   abs = Math.abs;
 
-  private dati = toSignal(from(liveQuery(async () => {
-    const [mesi, spese] = await Promise.all([db.mesi.toArray(), db.spese.toArray()]);
-    return { mesi, spese };
-  })), { initialValue: { mesi: [] as Mese[], spese: [] as Spesa[] } });
+  private dati = computed(() => ({ mesi: mesi(), spese: spese() }));
 
   /** Un mese compare se ha entrate/impostazioni salvate o almeno una spesa. Dal più recente. */
   mesi = computed<RigaMese[]>(() => {

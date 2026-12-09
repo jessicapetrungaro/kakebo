@@ -1,4 +1,4 @@
-import { Component, afterNextRender, inject, linkedSignal, signal } from '@angular/core';
+import { Component, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
@@ -9,13 +9,19 @@ import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
 import { StoricoComponent } from './storico.component';
 import { InsiemeComponent } from './insieme.component';
-import { avviaFirebase } from './account';
+import { account, avviaFirebase } from './account';
 import { leggiInvitoDaUrl } from './coppia';
+import { avviso, pronto } from './dati';
+import { AccessoComponent } from './accesso.component';
 
 @Component({
   selector: 'app-root',
-  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, ImpostazioniComponent],
+  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, ImpostazioniComponent, AccessoComponent],
   template: `
+    <!-- I dati stanno sull'account: prima l'accesso con Google, poi l'app (appena i dati sono arrivati) -->
+    @if (!pronto()) {
+      <app-accesso [stato]="fase()" />
+    } @else {
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
     <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
       <span class="pillola" [class.nascosta]="tab() === AGGIUNGI"[style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
@@ -38,7 +44,8 @@ import { leggiInvitoDaUrl } from './coppia';
       <section class="vista" [hidden]="tab() !== 4"><app-impostazioni /></section>
       <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home o da Insieme (già "in comune") -->
       <section class="vista" [hidden]="tab() !== AGGIUNGI"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
-    </main>`,
+    </main>
+    }`,
   styles: [`
     /* overflow-x:clip: niente di ciò che esce dai lati (es. animazioni) può allargare la pagina,
        altrimenti iPhone allarga la visuale e rimpicciolisce tutto. clip e non hidden: non crea un contenitore di scroll. */
@@ -74,6 +81,9 @@ import { leggiInvitoDaUrl } from './coppia';
 })
 export class App {
   tab = signal(0);
+  pronto = pronto;
+  /** Cosa mostra la schermata prima dell'app. */
+  fase = computed(() => account() === undefined ? 'collegamento' : account() ? 'caricamento' : 'accesso');
 
   voci = [
     { label: 'Home', icona: 'M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z' },
@@ -115,8 +125,15 @@ export class App {
     // Aperta da un link di invito a dividere le spese: va direttamente su Insieme, dove si accetta
     if (leggiInvitoDaUrl()) this.tab.set(2);
 
-    // Firebase (account Google) caricato dopo il primo disegno, per non rallentare l'apertura
+    // Firebase (account Google e dati) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
+
+    // Messaggi dai moduli dei dati (per esempio: dati del telefono spostati sull'account)
+    effect(() => {
+      const testo = avviso();
+      if (!testo) return;
+      untracked(() => { avviso.set(null); this.snack.open(testo, 'OK', { duration: 5000 }); });
+    });
 
     // Tasto/gesto "indietro" del telefono con Aggiungi aperta: torna alla pagina di partenza invece di uscire dall'app
     window.addEventListener('popstate', () => {

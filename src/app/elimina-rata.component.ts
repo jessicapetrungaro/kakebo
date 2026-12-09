@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
-import { db } from './db';
+import { saldi, spese } from './dati';
 import { eliminaComune } from './coppia';
 import { Saldo, Spesa, nomeMese } from './models';
 
@@ -68,7 +68,7 @@ export async function eliminaConRate(dialog: MatDialog, v: Spesa | Saldo, tabell
   if (v.rata) {
     const { gruppo, n } = v.rata;
     const stesse = (x: Spesa | Saldo) => x.rata?.gruppo === gruppo && x.rata.n >= n;
-    const successive = (tabella === 'spese' ? await db.spese.filter(stesse).toArray() : await db.saldi.filter(stesse).toArray())
+    const successive = (tabella === 'spese' ? spese().filter(stesse) : saldi().filter(stesse))
       .sort((a, b) => a.rata!.n - b.rata!.n);
     if (successive.length > 1) {
       const dati: DatiEliminaRata = {

@@ -3,7 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@
 import { DecimalPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { db } from './db';
+import { salvaSpese } from './dati';
 import { Spesa, dataBreve, dividiInRate, nomeMese, quotaMia, stessoGiornoTraMesi } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
@@ -496,11 +496,11 @@ export class AddExpenseComponent {
     } else if (this.aRate()) {
       const gruppo = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const importi = this.importiRate(), date = this.dateRate(), di = importi.length;
-      await db.spese.bulkAdd(importi.map((importo, i) => ({ ...base, data: date[i], importo, rata: { gruppo, n: i + 1, di } })));
+      await salvaSpese(importi.map((importo, i) => ({ ...base, data: date[i], importo, rata: { gruppo, n: i + 1, di } })));
       this.snack.open(`${di} rate aggiunte, da ${nomeMese(date[0].slice(0, 7))} a ${nomeMese(date[di - 1].slice(0, 7))}`, undefined, { duration: 2800 });
       this.aRate.set(false);
     } else {
-      await db.spese.add({ ...base, data: v.data, importo: Number(v.importo) });
+      await salvaSpese([{ ...base, data: v.data, importo: Number(v.importo) }]);
       // Si torna subito alla Home: il messaggio conferma il salvataggio anche quando la spesa è di oggi
       this.snack.open(v.data !== this.periodo.oggi() ? `Spesa aggiunta al ${dataBreve(v.data)}` : 'Spesa aggiunta',
         undefined, { duration: 2200 });

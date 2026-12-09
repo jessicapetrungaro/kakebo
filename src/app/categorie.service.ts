@@ -1,14 +1,11 @@
 import { Injectable, computed } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
-import { liveQuery } from 'dexie';
-import { db } from './db';
+import { categorie, eliminaCategoria, salvaCategorie, spese } from './dati';
 import { Categoria, PALETTE } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class CategorieService {
   /** Tutte le categorie, archiviate comprese, in ordine. */
-  tutte = toSignal(from(liveQuery(() => db.categorie.orderBy('ordine').toArray())), { initialValue: [] as Categoria[] });
+  tutte = categorie;
   attive = computed(() => this.tutte().filter(c => !c.archiviata));
   archiviate = computed(() => this.tutte().filter(c => c.archiviata));
   scorciatoie = computed(() => this.attive().filter(c => c.scorciatoia));
@@ -21,17 +18,18 @@ export class CategorieService {
   async aggiungi(nome: string) {
     const lista = this.tutte();
     const usati = new Set(lista.map(c => c.colore));
-    await db.categorie.add({
+    await salvaCategorie([{
       id: crypto.randomUUID(),
       nome,
       colore: PALETTE.find(p => !usati.has(p)) ?? PALETTE[lista.length % PALETTE.length],
       ordine: Math.max(-1, ...lista.map(c => c.ordine)) + 1,
       scorciatoia: false,
-    });
+    }]);
   }
 
-  aggiorna(id: string, modifiche: Partial<Categoria>) {
-    return db.categorie.update(id, modifiche);
+  async aggiorna(id: string, modifiche: Partial<Categoria>) {
+    const c = this.get(id);
+    if (c) await salvaCategorie([{ ...c, ...modifiche, id }]);
   }
 
   /**
@@ -40,17 +38,19 @@ export class CategorieService {
    */
   async riordina(ids: string[]) {
     const resto = this.tutte().map(c => c.id).filter(id => !ids.includes(id));
-    await db.categorie.bulkUpdate([...ids, ...resto].map((key, ordine) => ({ key, changes: { ordine } })));
+    await salvaCategorie([...ids, ...resto].flatMap((id, ordine) => {
+      const c = this.get(id);
+      return c && c.ordine !== ordine ? [{ ...c, ordine }] : [];
+    }));
   }
 
   /** Elimina la categoria; se ha spese registrate la archivia per non perderle. */
   async elimina(id: string): Promise<'eliminata' | 'archiviata'> {
-    const usata = await db.spese.where('categoria').equals(id).count();
-    if (usata > 0) {
-      await db.categorie.update(id, { archiviata: true, scorciatoia: false });
+    if (spese().some(s => s.categoria === id)) {
+      await this.aggiorna(id, { archiviata: true, scorciatoia: false });
       return 'archiviata';
     }
-    await db.categorie.delete(id);
+    await eliminaCategoria(id);
     return 'eliminata';
   }
 }

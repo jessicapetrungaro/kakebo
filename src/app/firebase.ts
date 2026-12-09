@@ -1,7 +1,9 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, browserLocalPersistence, browserPopupRedirectResolver, getRedirectResult, initializeAuth,
-         onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+         deleteUser, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signInWithRedirect, signOut,
+         type User } from 'firebase/auth';
+import { clearIndexedDbPersistence, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+         terminate } from 'firebase/firestore';
 
 // Progetto Firebase "quadra-8c685". Questi valori non sono segreti: identificano il progetto,
 // la protezione dei dati sta nelle regole di Firestore (firestore.rules) e nei domini autorizzati di Authentication.
@@ -47,4 +49,55 @@ export async function accediConGoogle(): Promise<void> {
 /** Completa un eventuale accesso partito con il redirect (gli errori arrivano qui). */
 export const completaRedirect = () => getRedirectResult(auth);
 
-export const esci = () => signOut(auth);
+/**
+ * Esce dall'account e cancella la copia dei dati che Firestore tiene sul telefono, poi ricarica l'app.
+ * Chi la chiama controlla prima che non ci siano modifiche ancora da inviare (andrebbero perse).
+ */
+export async function esci() {
+  await signOut(auth);
+  await pulisciERicarica();
+}
+
+/** Fa confermare l'account con la finestra di Google (serve per eliminarlo, se l'accesso non è recente). */
+async function riconferma(u: User) {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  await reauthenticateWithPopup(u, provider);
+}
+
+/**
+ * Prima di eliminare l'account: Google permette di eliminarlo solo con un accesso recente (pochi minuti).
+ * Se l'ultimo è più vecchio, fa confermare l'account adesso, prima di toccare i dati.
+ */
+export async function preparaEliminazione() {
+  const u = auth.currentUser;
+  if (!u) throw new Error('Accedi con Google per continuare.');
+  const ultimo = Date.parse(u.metadata.lastSignInTime ?? '');
+  if (!(Date.now() - ultimo < 4 * 60 * 1000)) await riconferma(u);
+}
+
+/** Elimina l'utente da Firebase Authentication (i suoi dati vanno eliminati prima), poi ripulisce e ricarica. */
+export async function eliminaUtente() {
+  const u = auth.currentUser;
+  if (!u) return;
+  try {
+    await deleteUser(u);
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'auth/requires-recent-login') throw e;
+    await riconferma(u);
+    await deleteUser(u);
+  }
+  await pulisciERicarica();
+}
+
+/** Cancella la copia dei dati che Firestore tiene sul telefono e ricarica l'app (sulla schermata di accesso). */
+async function pulisciERicarica() {
+  try {
+    await terminate(firestore);
+    await clearIndexedDbPersistence(firestore);
+  } catch (e) {
+    // Per esempio l'app è aperta anche in un'altra scheda: la cache resta, ma senza accesso non si legge
+    console.warn('Cache di Firestore non cancellata', e);
+  }
+  location.reload();
+}

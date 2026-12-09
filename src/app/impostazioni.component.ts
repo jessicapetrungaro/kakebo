@@ -3,9 +3,10 @@ import { CategorieComponent } from './categorie.component';
 import { MarchioComponent } from './marchio.component';
 import { SwUpdate } from '@angular/service-worker';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Backup, cancellaTutto, creaBackup, leggiBackup, ripristina } from './db';
+import { Backup, creaBackup, leggiBackup } from './backup';
+import { modificheInAttesa, ripristina, statoSalvataggio, tuttiIDati } from './dati';
 import { PeriodoService } from './periodo.service';
-import { accedi, account, esciAccount, messaggioErroreAccesso } from './account';
+import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
 import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomePartner, nomeUtente, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
@@ -53,9 +54,35 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
                 <span class="testo"><b>{{ a.nome || 'Account Google' }}</b><small>{{ a.email }}</small></span>
               </span>
             </div>
+            <div class="riga">
+              <span class="testo"><b>{{ testoSalvataggio() }}</b><small>{{ sottoSalvataggio() }}</small></span>
+            </div>
             <button type="button" class="riga azione" [disabled]="accesso()" (click)="esci()">
-              <span class="testo"><b>Esci</b><small>I dati su questo dispositivo restano</small></span>
+              <span class="testo"><b>Esci</b><small>I tuoi dati restano sul tuo account Google</small></span>
             </button>
+            @if (!eliminaAperto()) {
+              <button type="button" class="riga azione pericolo" [disabled]="accesso()" (click)="eliminaAperto.set(true)">
+                <span class="testo"><b>Elimina account</b><small>Cancella per sempre i tuoi dati da Quadra</small></span>
+              </button>
+            } @else {
+              <div class="pannello rosso">
+                <b>Eliminare il tuo account?</b>
+                <p>Verranno eliminati per sempre il tuo account Quadra e tutti i tuoi dati: spese, rimborsi, mesi, categorie e preferenze.
+                   Le spese in comune condivise con {{ altro() || 'l’altra persona' }} non vengono eliminate: restano nella sua app.
+                   Se vuoi tenerne una copia, esporta prima un backup.</p>
+                <label>
+                  <span class="label">Scrivi ELIMINA per confermare</span>
+                  <input autocomplete="off" autocapitalize="characters" spellcheck="false" [disabled]="accesso()"
+                         (input)="testoConferma.set($any($event.target).value)" (keydown.enter)="eliminaAccount()" />
+                </label>
+                <div class="azioni">
+                  <button type="button" class="secondario" [disabled]="accesso()" (click)="chiudiElimina()">Annulla</button>
+                  <button type="button" class="primario rosso" [disabled]="!confermato() || accesso()" (click)="eliminaAccount()">
+                    {{ accesso() ? 'Elimino…' : 'Elimina account' }}
+                  </button>
+                </div>
+              </div>
+            }
           } @else {
             <button type="button" class="riga azione" [disabled]="accesso() || account() === undefined" (click)="accedi()">
               <span class="testo"><b>Accedi con Google</b><small>{{ account() === undefined ? 'Collegamento in corso…' : 'Collega il tuo account Google' }}</small></span>
@@ -111,7 +138,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
       <!-- DATI -->
       <section class="gruppo">
         <span class="label">Dati</span>
-        <p class="nota">I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto per non perderli.</p>
+        <p class="nota">Spese, mesi, categorie e preferenze sono salvati sul tuo account Google: li ritrovi su ogni dispositivo in cui accedi. Il backup su file resta utile come copia in più.</p>
         <div class="card">
           <button type="button" class="riga azione" [disabled]="esportazione() === 'lavoro'" (click)="esporta()">
             <span class="testo"><b>Esporta backup</b><small [class.evidenza]="esportazione() === 'fatto'">{{ esportazione() === 'fatto' ? 'Backup pronto' : 'Salva un file con spese, mesi, categorie, rimborsi e nomi' }}</small></span>
@@ -141,27 +168,6 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <div class="azioni">
                 <button type="button" class="secondario" (click)="daImportare.set(null)">Annulla</button>
                 <button type="button" class="primario" (click)="importa(b)">Importa</button>
-              </div>
-            </div>
-          }
-
-          @if (!resetAperto()) {
-            <button type="button" class="riga azione pericolo" (click)="resetAperto.set(true)">
-              <span class="testo"><b>Cancella tutti i dati</b><small>Per ripulire l'app dopo le prove</small></span>
-            </button>
-          } @else {
-            <div class="pannello rosso">
-              <b>Cancellare tutti i dati?</b>
-              <p>Verranno eliminate tutte le spese, i rimborsi, le impostazioni di ogni mese e i nomi.
-                 Le categorie torneranno alle quattro iniziali.</p>
-              <label>
-                <span class="label">Scrivi CANCELLA per confermare</span>
-                <input autocomplete="off" autocapitalize="characters" spellcheck="false"
-                       (input)="testoConferma.set($any($event.target).value)" (keydown.enter)="cancellaTutto()" />
-              </label>
-              <div class="azioni">
-                <button type="button" class="secondario" (click)="chiudiReset()">Annulla</button>
-                <button type="button" class="primario rosso" [disabled]="!confermato()" (click)="cancellaTutto()">Cancella tutto</button>
               </div>
             </div>
           }
@@ -291,6 +297,8 @@ export class ImpostazioniComponent {
 
   // ---- Account ----
   account = account;
+  /** Nome di chi divide le spese, per il testo di "Cancella tutto". */
+  altro = nomePartner;
   /** Accesso o uscita in corso. */
   accesso = signal(false);
 
@@ -308,6 +316,10 @@ export class ImpostazioniComponent {
   }
 
   async esci() {
+    if (modificheInAttesa()) {
+      this.snack.open('Alcune modifiche non sono ancora arrivate sul tuo account: collegati a internet e riprova.', 'OK', { duration: 6000 });
+      return;
+    }
     this.accesso.set(true);
     try {
       await esciAccount();
@@ -318,6 +330,16 @@ export class ImpostazioniComponent {
       this.accesso.set(false);
     }
   }
+
+  /** Stato del salvataggio sull'account, per la riga sotto l'account. */
+  testoSalvataggio = computed(() => ({
+    'salvato': 'Dati salvati sul tuo account',
+    'in-corso': 'Salvataggio in corso…',
+    'in-attesa-rete': 'In attesa della rete',
+  })[statoSalvataggio()]);
+  sottoSalvataggio = computed(() => statoSalvataggio() === 'in-attesa-rete'
+    ? 'Le ultime modifiche partono appena torni online'
+    : 'Li ritrovi accedendo da qualsiasi dispositivo');
 
   // ---- Tema ----
   tema = tema;
@@ -341,7 +363,7 @@ export class ImpostazioniComponent {
     clearTimeout(this.timerEsportazione);
     this.esportazione.set('lavoro');
     // Niente attese artificiali qui: su iPhone la condivisione va aperta subito dopo il tocco, o viene bloccata
-    const file = await creaBackup(nomeUtente(), nomePartner());
+    const file = creaBackup(tuttiIDati(), nomeUtente(), nomePartner());
     this.esportazione.set('fermo');
     try {
       if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); this.backupFatto(); return; }
@@ -390,31 +412,30 @@ export class ImpostazioniComponent {
     });
   }
 
-  // ---- Cancella tutti i dati ----
-  resetAperto = signal(false);
+  // ---- Elimina account ----
+  eliminaAperto = signal(false);
   testoConferma = signal('');
-  confermato = computed(() => this.testoConferma().trim().toUpperCase() === 'CANCELLA');
+  confermato = computed(() => this.testoConferma().trim().toUpperCase() === 'ELIMINA');
 
-  chiudiReset() {
-    this.resetAperto.set(false);
+  chiudiElimina() {
+    this.eliminaAperto.set(false);
     this.testoConferma.set('');
   }
 
-  async cancellaTutto() {
-    if (!this.confermato()) return;
-    const nome = nomeUtente(), partner = nomePartner();
-    const copia = await cancellaTutto();
-    salvaNomeUtente('');
-    salvaNomePartner('');
-    this.chiudiReset();
-    this.periodo.meseSelezionato.set(this.periodo.meseCorrente());
-    const ref = this.snack.open('Tutti i dati sono stati cancellati', 'Annulla', { duration: 10000 });
-    ref.onAction().subscribe(async () => {
-      await ripristina(copia);
-      salvaNomeUtente(nome);
-      salvaNomePartner(partner);
-      this.snack.open('Dati ripristinati', undefined, { duration: 2000 });
-    });
+  /** Elimina dati e account; alla fine l'app si ricarica sulla schermata di accesso. */
+  async eliminaAccount() {
+    if (!this.confermato() || this.accesso()) return;
+    this.accesso.set(true);
+    try {
+      await eliminaAccount();
+    } catch (e) {
+      const codice = (e as { code?: string }).code;
+      const msg = codice ? messaggioErroreAccesso(e) ?? 'Eliminazione annullata.' : (e as Error).message;
+      this.snack.open(msg, 'OK', { duration: 6000 });
+      console.error(e);
+    } finally {
+      this.accesso.set(false);
+    }
   }
 
   // ---- Aggiornamenti (service worker della PWA) ----

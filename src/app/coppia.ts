@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { account } from './account';
-import { db } from './db';
+import { eliminaVoci, salvaSaldi, salvaSpese } from './dati';
 import { Saldo, Spesa } from './models';
 import { CHIAVI_LOCALI } from './utente';
 
@@ -45,23 +45,18 @@ export async function accettaInvito(token: string) {
 }
 
 // ---------- Salvataggio delle spese in comune ----------
-// Tutte le modifiche alle spese in comune e ai rimborsi passano da qui: con la condivisione attiva vanno su Firestore
-// (e da lì, anche offline, tornano subito nel database del telefono), altrimenti direttamente nel database del telefono.
+// Tutte le modifiche alle spese in comune e ai rimborsi passano da qui: con la condivisione attiva (o se la voce è già
+// condivisa) vanno nella coppia su Firestore, altrimenti restano sull'account, finché la coppia non viene collegata.
 
 /** Aggiunge o modifica una spesa in comune ('spese') o un rimborso/acquisto ('saldi'). Restituisce la voce salvata. */
 export async function salvaComune<T extends Spesa | Saldo>(v: T, tabella: 'spese' | 'saldi'): Promise<T> {
-  if (condivisione()) return (await cloud()).salva(v, tabella);
-  const id = tabella === 'spese' ? await db.spese.put(v as Spesa) : await db.saldi.put(v as Saldo);
-  return { ...v, id };
+  if (condivisione() || v.cloud) return (await cloud()).salva(v, tabella);
+  const [salvata] = tabella === 'spese' ? await salvaSpese([v as Spesa]) : await salvaSaldi([v as Saldo]);
+  return salvata as T;
 }
 
 /** Elimina una spesa in comune o un rimborso. Restituisce la funzione per annullare. */
 export async function eliminaComune(v: Spesa | Saldo, tabella: 'spese' | 'saldi'): Promise<() => void> {
-  if (condivisione() && v.cloud) return (await cloud()).elimina(v);
-  if (tabella === 'spese') {
-    await db.spese.delete(v.id!);
-    return () => { db.spese.put(v as Spesa); };
-  }
-  await db.saldi.delete(v.id!);
-  return () => { db.saldi.put(v as Saldo); };
+  if (v.cloud) return (await cloud()).elimina(v);
+  return eliminaVoci(tabella, [v]);
 }

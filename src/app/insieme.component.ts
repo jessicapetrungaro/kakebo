@@ -1,15 +1,12 @@
 import { Component, computed, effect, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
-import { liveQuery } from 'dexie';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { eliminaConRate } from './elimina-rata.component';
-import { db, speseDelMese, statoInsieme } from './db';
+import { saldiDelMese, speseDelMese, statoInsieme } from './dati';
 import { Saldo, Spesa, aggiungiMesi, dataBreve, nomeMese } from './models';
 import { CategorieService } from './categorie.service';
-import { PeriodoService, liveSignal } from './periodo.service';
+import { PeriodoService } from './periodo.service';
 import { nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
@@ -334,7 +331,7 @@ export class InsiemeComponent {
   rifiuta() { dimenticaInvito(); }
 
   // ---- Saldo complessivo (tutti i mesi, meno i rimborsi già registrati) ----
-  private stato = toSignal(from(liveQuery(statoInsieme)), { initialValue: { saldo: 0, usato: false } });
+  private stato = computed(() => statoInsieme(this.periodo.oggi()));
   saldo = computed(() => this.stato().saldo);
   saldoAnimato = numeroAnimato(computed(() => Math.abs(this.saldo())));
 
@@ -365,13 +362,9 @@ export class InsiemeComponent {
   mese = signal(this.periodo.meseCorrente());
   private cambioMese = effect(() => { this.mese.set(this.periodo.meseCorrente()); });
 
-  private datiMese = liveSignal(this.mese, async k => {
-    const [spese, saldi] = await Promise.all([
-      speseDelMese(k),
-      db.saldi.where('data').between(k + '-01', k + '-31', true, true).toArray(),
-    ]);
-    return { spese: spese.filter(s => !!s.condivisa), saldi };
-  }, { spese: [] as Spesa[], saldi: [] as Saldo[] });
+  private datiMese = computed(() => ({
+    spese: speseDelMese(this.mese()).filter(s => !!s.condivisa), saldi: saldiDelMese(this.mese()),
+  }));
 
   voci = computed<Voce[]>(() => {
     const { spese, saldi } = this.datiMese();

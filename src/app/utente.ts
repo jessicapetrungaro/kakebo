@@ -6,7 +6,9 @@ export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tem
   /** Invito a dividere le spese ricevuto da un link, in attesa di essere accettato. */
   invito: 'kakebo-invito',
   /** Spese in comune aggiunte dall'altra persona e non ancora viste in Insieme (vedi novita-insieme.ts). */
-  insiemeNuove: 'kakebo-insieme-nuove' } as const;
+  insiemeNuove: 'kakebo-insieme-nuove',
+  /** Avvisi del browser per le spese in comune aggiunte dall'altra persona (vedi avvisi-insieme.ts). */
+  avvisiInsieme: 'kakebo-avvisi-insieme' } as const;
 
 // Nome, partner, tema e colori vengono salvati anche sull'account Google (vedi dati-cloud.ts); sul telefono restano
 // per applicare subito tema e colori all'apertura, prima ancora dell'accesso.
@@ -15,7 +17,7 @@ let alCambio: (() => void) | undefined;
 export function seguiPreferenze(fn: () => void) { alCambio = fn; }
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '2.0.0';
+export const VERSIONE_APP = '2.1.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');

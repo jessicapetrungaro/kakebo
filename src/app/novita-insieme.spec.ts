@@ -1,4 +1,5 @@
 import { Cambio, aggiungiNovita, apriRegistro, eNovita, numeroNovita, nuoveInsieme, registroDi, segnaInsiemeVisto, togliNovita } from './novita-insieme';
+import { testoNovita } from './avvisi-insieme';
 
 const IO = 'uid-io', LUI = 'uid-lui';
 const aggiunta = (creataDa?: string, inAttesa = false): Cambio => ({ tipo: 'added', creataDa, inAttesa });
@@ -31,5 +32,30 @@ describe('Novità in Insieme', () => {
     expect(JSON.parse(localStorage.getItem('kakebo-insieme-nuove')!)).toEqual({ coppia: 'c1', nuove: ['coppie/c1/spese/b'] });
     segnaInsiemeVisto();
     expect(numeroNovita()).toBe(0);
+  });
+});
+
+describe('Testo degli avvisi', () => {
+  const spesa = (path: string, totale: number, extra = {}) =>
+    ({ path, coll: 'spese' as const, d: { data: '2026-12-01', totale, pagatoDa: LUI, divisione: 'meta' as const, creataDa: LUI, ...extra } });
+  // Lo spazio prima di € è uno spazio non separabile
+  const n = (s: string) => s.replace(/ /g, ' ');
+
+  it('una spesa: categoria, importo e nota', () => {
+    const t = testoNovita([spesa('a', 42.8, { categoriaNome: 'Spesa', nota: 'Esselunga' })], 'Cristian');
+    expect(t.titolo).toBe('Nuova spesa in Insieme');
+    expect(n(t.testo)).toBe('Cristian: Spesa 42,80 € · Esselunga');
+  });
+
+  it('le rate dello stesso acquisto sono una spesa sola', () => {
+    const rata = (k: number) => ({ rata: { gruppo: 'g', n: k, di: 3 }, categoriaNome: 'Casa' });
+    const t = testoNovita([spesa('a', 10, rata(1)), spesa('b', 10, rata(2)), spesa('c', 10, rata(3))], 'Cristian');
+    expect(n(t.testo)).toBe('Cristian: Casa 30,00 € · in 3 rate');
+    expect(testoNovita([spesa('a', 10), spesa('b', 5, rata(1))], 'Cristian').testo).toBe('Cristian ha aggiunto 2 spese');
+  });
+
+  it('un rimborso', () => {
+    const r = { path: 'r', coll: 'saldi' as const, d: { data: '2026-12-01', importo: 20, da: LUI, tipo: 'rimborso' as const, creataDa: LUI } };
+    expect(n(testoNovita([r], 'Cristian').testo)).toBe('Cristian ti ha rimborsato 20,00 €');
   });
 });

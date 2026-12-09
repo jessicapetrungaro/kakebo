@@ -1,9 +1,9 @@
 import { Component, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
-import { SwUpdate } from '@angular/service-worker';
+import { SwPush, SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
 import { ImpostazioniComponent } from './impostazioni.component';
-import { applicaColori, applicaTema, colori, tema } from './utente';
+import { applicaColori, applicaTema, colori, nomePartner, tema } from './utente';
 import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
@@ -13,7 +13,8 @@ import { account, avviaFirebase } from './account';
 import { leggiInvitoDaUrl } from './coppia';
 import { avviso, pronto } from './dati';
 import { AccessoComponent } from './accesso.component';
-import { chiudiEvidenza, numeroNovita, segnaInsiemeVisto } from './novita-insieme';
+import { chiudiEvidenza, numeroNovita, seguiNovita, segnaInsiemeVisto } from './novita-insieme';
+import { avvisiAttivi, mostraNotifica, testoNovita } from './avvisi-insieme';
 
 @Component({
   selector: 'app-root',
@@ -121,6 +122,7 @@ export class App {
 
   private snack = inject(MatSnackBar);
   private sw = inject(SwUpdate);
+  private swPush = inject(SwPush);
 
   constructor() {
     navigator.storage?.persist?.();
@@ -142,6 +144,13 @@ export class App {
 
     // Aperta da un link di invito a dividere le spese: va direttamente su Insieme, dove si accetta
     if (leggiInvitoDaUrl()) this.tab.set(2);
+    // Aperta dal tocco su una notifica di Insieme (…/?tab=insieme): va su Insieme e toglie il parametro dall'indirizzo
+    const url = new URL(location.href);
+    if (url.searchParams.get('tab') === 'insieme') {
+      this.tab.set(this.INSIEME);
+      url.searchParams.delete('tab');
+      history.replaceState(history.state, '', url.href);
+    }
 
     // Firebase (account Google e dati) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
@@ -160,6 +169,19 @@ export class App {
       const t = setTimeout(segnaInsiemeVisto, 4000);
       onCleanup(() => clearTimeout(t));
     });
+    // Avvisi per le novità di Insieme: su Insieme basta l'evidenza; con l'app aperta altrove uno snackbar;
+    // con l'app in background una notifica del sistema
+    seguiNovita(voci => {
+      if (!avvisiAttivi()) return;
+      const visibile = document.visibilityState === 'visible';
+      if (visibile && this.tab() === this.INSIEME) return;
+      const t = testoNovita(voci, nomePartner() || 'Partner');
+      if (!visibile) { mostraNotifica(t.titolo, t.testo); return; }
+      this.snack.open(t.breve, 'Vedi', { duration: 6000 }).onAction().subscribe(() => this.vai(this.INSIEME));
+    });
+    // Tocco sulla notifica con Quadra già aperta: il service worker la porta in primo piano, qui si apre Insieme
+    if (this.swPush.isEnabled) this.swPush.notificationClicks.subscribe(() => this.vai(this.INSIEME));
+
     // Badge sull'icona dell'app installata, dove il telefono lo permette
     effect(() => {
       const n = numeroNovita();

@@ -6,6 +6,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, creaBackup, leggiBackup } from './backup';
 import { modificheInAttesa, ripristina, statoSalvataggio, tuttiIDati } from './dati';
 import { PeriodoService } from './periodo.service';
+import { avvisiAttivi, motivoNoAvvisi, scegliAvvisi } from './avvisi-insieme';
 import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
 import { Colori, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, nomePartner, nomeUtente, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
@@ -40,6 +41,15 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
             </span>
           </label>
+          <!-- Avvisi delle spese in comune: il permesso del browser si chiede solo toccando qui -->
+          <button type="button" class="riga azione" role="switch" [attr.aria-checked]="avvisi()"
+                  [disabled]="!!motivoNoAvvisi()" (click)="scegliAvvisi(!avvisi())">
+            <span class="testo">
+              <b>Avvisami quando {{ altro() || 'l’altra persona' }} aggiunge una spesa</b>
+              <small>{{ motivoNoAvvisi() ?? 'Con Quadra aperta o appena chiusa' }}</small>
+            </span>
+            <span class="interruttore" [class.on]="avvisi()" aria-hidden="true"></span>
+          </button>
         </div>
       </section>
 
@@ -217,6 +227,13 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .azione{cursor:pointer;transition:background .15s}
     .azione:hover:not(:disabled),.azione:active:not(:disabled){background:color-mix(in srgb,var(--ink) 4%,transparent)}
     .azione:disabled{cursor:default}
+    .interruttore{flex:none;position:relative;width:42px;height:26px;border-radius:999px;background:var(--track);transition:background .2s}
+    .interruttore::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);
+                         box-shadow:0 1px 3px var(--ombra);transition:transform .2s}
+    .interruttore.on{background:var(--accento)}
+    .interruttore.on::after{transform:translateX(16px)}
+    .azione:disabled .interruttore{opacity:.4}
+    @media (prefers-reduced-motion:reduce){.interruttore,.interruttore::after{transition:none}}
     .chevron{color:var(--muted);font-size:18px;line-height:1}
     .chevron.ruota{transition:transform .25s}
     .chevron.ruota.aperto{transform:rotate(90deg)}
@@ -299,6 +316,9 @@ export class ImpostazioniComponent {
   account = account;
   /** Nome di chi divide le spese, per il testo di "Cancella tutto". */
   altro = nomePartner;
+  avvisi = avvisiAttivi;
+  motivoNoAvvisi = motivoNoAvvisi;
+  scegliAvvisi = scegliAvvisi;
   /** Accesso o uscita in corso. */
   accesso = signal(false);
 

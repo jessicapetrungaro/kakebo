@@ -41,10 +41,15 @@ export function apriRegistro(coppia: string) {
 /** Una voce in comune arrivata dall'altra persona. */
 export interface Novita { path: string; coll: 'spese' | 'saldi'; d: SpesaCloud | SaldoCloud; }
 
+let alArrivo: ((voci: Novita[]) => void) | undefined;
+/** Chiama fn quando arrivano voci nuove (per gli avvisi, vedi app.ts). */
+export function seguiNovita(fn: (voci: Novita[]) => void) { alArrivo = fn; }
+
 export function aggiungiNovita(voci: Novita[]) {
-  const nuove = new Set(nuoveInsieme());
-  for (const v of voci) nuove.add(v.path);
-  if (nuove.size !== nuoveInsieme().size) salva(nuove);
+  const arrivate = voci.filter(v => !nuoveInsieme().has(v.path));
+  if (!arrivate.length || !registro) return;
+  salva(new Set([...nuoveInsieme(), ...arrivate.map(v => v.path)]));
+  alArrivo?.(arrivate);
 }
 
 /** Una voce eliminata prima che la vedessi non è più una novità. */

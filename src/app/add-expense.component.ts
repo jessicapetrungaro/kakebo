@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, output, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -285,6 +285,8 @@ import { MarchioComponent } from './marchio.component';
   `],
 })
 export class AddExpenseComponent {
+  /** Spesa salvata: la shell torna alla Home. */
+  salvata = output<void>();
   private fb = inject(FormBuilder);
   private snack = inject(MatSnackBar);
   cat = inject(CategorieService);
@@ -395,7 +397,9 @@ export class AddExpenseComponent {
       this.aRate.set(false);
     } else {
       await db.spese.add({ ...base, data: v.data, importo: Number(v.importo) });
-      if (v.data !== this.periodo.oggi()) this.snack.open(`Spesa aggiunta al ${dataBreve(v.data)}`, undefined, { duration: 2200 });
+      // Si torna subito alla Home: il messaggio conferma il salvataggio anche quando la spesa è di oggi
+      this.snack.open(v.data !== this.periodo.oggi() ? `Spesa aggiunta al ${dataBreve(v.data)}` : 'Spesa aggiunta',
+        undefined, { duration: 2200 });
     }
 
     // Torna sempre a oggi: evita di registrare per sbaglio altre spese nel giorno sbagliato
@@ -403,5 +407,6 @@ export class AddExpenseComponent {
     this.impostaImporto('');
     this.appenaAggiunta.set(true);
     setTimeout(() => this.appenaAggiunta.set(false), 1600);
+    this.salvata.emit();
   }
 }

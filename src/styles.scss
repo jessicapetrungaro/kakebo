@@ -35,6 +35,7 @@ html {
   --field: light-dark(#f7f3ea, #16181c);    // sfondo dei campi di testo semplici
   --pos: light-dark(#4f7a2e, #9cc069);
   --neg: light-dark(#bf4a2c, #ec7b5f);
+  --avviso: light-dark(#c27410, #e59a3a);   // arancione di attenzione (es. budget quasi finito), tra --pos e --neg
   --ombra: light-dark(rgba(0, 0, 0, .18), rgba(0, 0, 0, .6));
   // Colore principale del tema (pulsanti, menu, selezioni) e testo che ci sta sopra (contrasto ≥ 4.5:1)
   --su-accento: #fff;

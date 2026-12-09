@@ -18,7 +18,7 @@ import { leggiInvitoDaUrl } from './coppia';
   template: `
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
     <nav class="menu" aria-label="Sezioni" [style.--n]="voci.length">
-      <span class="pillola" [class.nascosta]="tab() === IMPOSTAZIONI" [style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
+      <span class="pillola" [class.nascosta]="tab() === AGGIUNGI"[style.transform]="'translateX(' + posPillola() * 100 + '%)'" aria-hidden="true"></span>
       @for (v of voci; track v.label; let i = $index) {
         <button type="button" [class.on]="tab() === i" [attr.aria-current]="tab() === i ? 'page' : null" (click)="vai(i)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="v.icona" /></svg>
@@ -31,13 +31,13 @@ import { leggiInvitoDaUrl } from './coppia';
     <!-- Swipe a destra/sinistra per passare al tab vicino (vedi inizioTocco/fineTocco) -->
     <main [class.avanti]="verso() > 0" [class.indietro]="verso() < 0"
           (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
-      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="vai(1)" (mostraMese)="vai(2)" (impostazioni)="apriImpostazioni()" (apriInsieme)="vai(3)" /></section>
-      <section class="vista" [hidden]="tab() !== 1"><app-add-expense /></section>
-      <section class="vista" [hidden]="tab() !== 2"><app-summary /></section>
-      <section class="vista" [hidden]="tab() !== 3"><app-insieme /></section>
-      <section class="vista" [hidden]="tab() !== 4"><app-storico (modifica)="vai(2)" /></section>
-      <!-- Impostazioni: fuori dal menu, si aprono dall'ingranaggio della Home -->
-      <section class="vista" [hidden]="tab() !== IMPOSTAZIONI"><app-impostazioni (indietro)="chiudiImpostazioni()" /></section>
+      <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="apriAggiungi()" (mostraMese)="vai(1)" (apriInsieme)="vai(2)" /></section>
+      <section class="vista" [hidden]="tab() !== 1"><app-summary /></section>
+      <section class="vista" [hidden]="tab() !== 2"><app-insieme /></section>
+      <section class="vista" [hidden]="tab() !== 3"><app-storico (modifica)="vai(1)" /></section>
+      <section class="vista" [hidden]="tab() !== 4"><app-impostazioni /></section>
+      <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home -->
+      <section class="vista" [hidden]="tab() !== AGGIUNGI"><app-add-expense (salvata)="chiudiAggiungi()" /></section>
     </main>`,
   styles: [`
     /* overflow-x:clip: niente di ciò che esce dai lati (es. animazioni) può allargare la pagina,
@@ -77,14 +77,14 @@ export class App {
 
   voci = [
     { label: 'Home', icona: 'M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z' },
-    { label: 'Aggiungi', icona: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8.5v7M8.5 12h7' },
     { label: 'Mese', icona: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6.5A1.5 1.5 0 0 1 5 5zM3.5 10h17M8 3v4M16 3v4' },
     { label: 'Insieme', icona: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6' },
     { label: 'Storico', icona: 'M5 20v-8M12 20V5M19 20v-5' },
+    { label: 'Impostazioni', icona: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
   ];
-  /** Le Impostazioni sono una pagina in più, dopo le voci del menu. */
-  readonly IMPOSTAZIONI = this.voci.length;
-  /** Posizione della pillola del menu: con le Impostazioni aperte resta (nascosta) sull'ultima voce visitata,
+  /** Aggiungi spesa è una pagina in più, dopo le voci del menu: si apre dal bottone della Home. */
+  readonly AGGIUNGI = this.voci.length;
+  /** Posizione della pillola del menu: con Aggiungi aperta resta (nascosta) sull'ultima voce visitata,
    *  invece di finire in una sesta posizione che non esiste, fuori dal menu. */
   posPillola = linkedSignal<number, number>({
     source: this.tab,
@@ -113,15 +113,15 @@ export class App {
     });
 
     // Aperta da un link di invito a dividere le spese: va direttamente su Insieme, dove si accetta
-    if (leggiInvitoDaUrl()) this.tab.set(3);
+    if (leggiInvitoDaUrl()) this.tab.set(2);
 
     // Firebase (account Google) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
 
-    // Tasto/gesto "indietro" del telefono con le Impostazioni aperte: torna alla Home invece di uscire dall'app
+    // Tasto/gesto "indietro" del telefono con Aggiungi aperta: torna alla Home invece di uscire dall'app
     window.addEventListener('popstate', () => {
       if (this.ignoraPop) { this.ignoraPop = false; return; }
-      if (this.tab() === this.IMPOSTAZIONI) this.vai(0, false);
+      if (this.tab() === this.AGGIUNGI) this.vai(0, false);
     });
 
     // Tema salvato; in "automatico" aggiorna il colore della barra di sistema se il telefono cambia tema
@@ -144,8 +144,8 @@ export class App {
   /** Cambia sezione e torna in cima, dove c'è il menu. */
   vai(i: number, sistemaCronologia = true) {
     if (i === this.tab()) return;
-    // Uscendo dalle Impostazioni (con "← Home" o dal menu) toglie la voce aggiunta alla cronologia
-    if (sistemaCronologia && this.tab() === this.IMPOSTAZIONI && history.state?.impostazioni) {
+    // Uscendo da Aggiungi (con "← Home" o dal menu) toglie la voce aggiunta alla cronologia
+    if (sistemaCronologia && this.tab() === this.AGGIUNGI && history.state?.aggiungi) {
       this.ignoraPop = true;
       history.back();
     }
@@ -154,15 +154,15 @@ export class App {
     window.scrollTo({ top: 0 });
   }
 
-  // ---- Impostazioni ----
+  // ---- Aggiungi spesa ----
   private ignoraPop = false;
 
-  apriImpostazioni() {
-    history.pushState({ impostazioni: true }, '');
-    this.vai(this.IMPOSTAZIONI);
+  apriAggiungi() {
+    history.pushState({ aggiungi: true }, '');
+    this.vai(this.AGGIUNGI);
   }
 
-  chiudiImpostazioni() { this.vai(0); }
+  chiudiAggiungi() { this.vai(0); }
 
   // ---- Swipe tra i tab ----
   /** Tocco in corso, se può diventare uno swipe; null se va ignorato. */
@@ -195,8 +195,8 @@ export class App {
     const dx = clientX - t.x, dy = clientY - t.y, durata = performance.now() - t.t;
     // Swipe: abbastanza lungo, soprattutto orizzontale e non troppo lento
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || durata > 700) return;
-    // Nelle Impostazioni lo swipe verso destra torna alla Home, come un "indietro"
-    if (this.tab() === this.IMPOSTAZIONI) { if (dx > 0) this.chiudiImpostazioni(); return; }
+    // In Aggiungi lo swipe verso destra torna alla Home, come un "indietro"
+    if (this.tab() === this.AGGIUNGI) { if (dx > 0) this.chiudiAggiungi(); return; }
     const prossimo = this.tab() + (dx < 0 ? 1 : -1);
     if (prossimo >= 0 && prossimo < this.voci.length) this.vai(prossimo);
   }

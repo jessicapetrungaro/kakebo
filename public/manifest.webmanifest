@@ -1,7 +1,7 @@
 {
   "name": "Quadra",
   "short_name": "Quadra",
-  "description": "I conti di casa che quadrano: entrate, spese e risparmi del mese.",
+  "description": "Se non quadra, Quadra: entrate, spese e risparmi del mese.",
   "lang": "it",
   "display": "standalone",
   "scope": "./",

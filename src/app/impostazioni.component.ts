@@ -22,6 +22,26 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     <div class="page">
       <h1>Impostazioni</h1>
 
+      <!-- ACCOUNT: chi è collegato. Esci ed Elimina stanno in fondo alla pagina -->
+      <section class="gruppo">
+        <div class="card">
+          @if (account(); as a) {
+            <div class="riga">
+              <span class="marca">
+                @if (a.foto) { <img class="foto" [src]="a.foto" alt="" referrerpolicy="no-referrer" /> }
+                <span class="testo"><b>{{ a.nome || 'Account Google' }}</b><small>{{ a.email }}</small></span>
+              </span>
+            </div>
+          } @else {
+            <button type="button" class="riga azione" [disabled]="accesso() || account() === undefined" (click)="accedi()">
+              <span class="testo"><b>Accedi con Google</b><small>{{ account() === undefined ? 'Collegamento in corso…' : 'Collega il tuo account Google' }}</small></span>
+              @if (accesso()) { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
+              @else { <span class="chevron" aria-hidden="true">›</span> }
+            </button>
+          }
+        </div>
+      </section>
+
       <!-- PROFILO -->
       <section class="gruppo">
         <span class="label">Profilo</span>
@@ -36,9 +56,9 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </span>
           </label>
           <!-- Come si usa l'app: cambia subito menu e pagine (e si salva sull'account) -->
-          <div class="riga colonna">
-            <span class="testo"><b>Come usi Quadra</b><small>{{ descrizioneModalita() }}</small></span>
-            <div class="segmentato" role="radiogroup" aria-label="Come usi Quadra">
+          <div class="riga">
+            <span class="testo"><b>Modalità</b><small>{{ descrizioneModalita() }}</small></span>
+            <div class="segmentato corto" role="radiogroup" aria-label="Come usi Quadra">
               <span class="thumb" [style.transform]="'translateX(' + indiceModalita() * 100 + '%)'"></span>
               @for (m of modalitaOpzioni; track m.v) {
                 <button type="button" role="radio" [attr.aria-checked]="modalita() === m.v" [class.on]="modalita() === m.v"
@@ -46,8 +66,14 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               }
             </div>
           </div>
-          <!-- In Solo Mese niente partner né avvisi di Insieme -->
-          @if (modalita() !== 'mese') {
+        </div>
+      </section>
+
+      <!-- INSIEME: in Solo Mese niente partner né avvisi -->
+      @if (modalita() !== 'mese') {
+      <section class="gruppo">
+        <span class="label">Insieme</span>
+        <div class="card">
           <label class="riga campo">
             <span class="testo"><b>Spese in comune con</b><small>Chi divide con te le spese</small></span>
             <span class="valore-campo">
@@ -65,59 +91,9 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </span>
             <span class="interruttore" [class.on]="avvisi()" aria-hidden="true"></span>
           </button>
-          }
         </div>
       </section>
-
-      <!-- ACCOUNT (Google, tramite Firebase) -->
-      <section class="gruppo">
-        <span class="label">Account</span>
-        <div class="card">
-          @if (account(); as a) {
-            <div class="riga">
-              <span class="marca">
-                @if (a.foto) { <img class="foto" [src]="a.foto" alt="" referrerpolicy="no-referrer" /> }
-                <span class="testo"><b>{{ a.nome || 'Account Google' }}</b><small>{{ a.email }}</small></span>
-              </span>
-            </div>
-            <div class="riga">
-              <span class="testo"><b>{{ testoSalvataggio() }}</b><small>{{ sottoSalvataggio() }}</small></span>
-            </div>
-            <button type="button" class="riga azione" [disabled]="accesso()" (click)="esci()">
-              <span class="testo"><b>Esci</b><small>I tuoi dati restano sul tuo account Google</small></span>
-            </button>
-            @if (!eliminaAperto()) {
-              <button type="button" class="riga azione pericolo" [disabled]="accesso()" (click)="eliminaAperto.set(true)">
-                <span class="testo"><b>Elimina account</b><small>Cancella per sempre i tuoi dati da Quadra</small></span>
-              </button>
-            } @else {
-              <div class="pannello rosso">
-                <b>Eliminare il tuo account?</b>
-                <p>Verranno eliminati per sempre il tuo account Quadra e tutti i tuoi dati: spese, rimborsi, mesi, categorie e preferenze.
-                   Le spese in comune condivise con {{ altro() || 'l’altra persona' }} non vengono eliminate: restano nella sua app.
-                   Se vuoi tenerne una copia, esporta prima un backup.</p>
-                <label>
-                  <span class="label">Scrivi ELIMINA per confermare</span>
-                  <input autocomplete="off" autocapitalize="characters" spellcheck="false" [disabled]="accesso()"
-                         (input)="testoConferma.set($any($event.target).value)" (keydown.enter)="eliminaAccount()" />
-                </label>
-                <div class="azioni">
-                  <button type="button" class="secondario" [disabled]="accesso()" (click)="chiudiElimina()">Annulla</button>
-                  <button type="button" class="primario rosso" [disabled]="!confermato() || accesso()" (click)="eliminaAccount()">
-                    {{ accesso() ? 'Elimino…' : 'Elimina account' }}
-                  </button>
-                </div>
-              </div>
-            }
-          } @else {
-            <button type="button" class="riga azione" [disabled]="accesso() || account() === undefined" (click)="accedi()">
-              <span class="testo"><b>Accedi con Google</b><small>{{ account() === undefined ? 'Collegamento in corso…' : 'Collega il tuo account Google' }}</small></span>
-              @if (accesso()) { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
-              @else { <span class="chevron" aria-hidden="true">›</span> }
-            </button>
-          }
-        </div>
-      </section>
+      }
 
       <!-- CATEGORIE -->
       <section class="gruppo">
@@ -137,9 +113,10 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
       <section class="gruppo">
         <span class="label">Aspetto</span>
         <div class="card">
-          <div class="riga colonna">
-            <span class="testo"><b>Tema</b><small>Automatico segue l'impostazione del telefono</small></span>
-            <div class="segmentato" role="radiogroup" aria-label="Tema">
+          <!-- Ogni voce su una riga sola: titolo a sinistra, scelta a destra -->
+          <div class="riga">
+            <span class="testo"><b>Tema</b><small>Auto segue il telefono</small></span>
+            <div class="segmentato corto" role="radiogroup" aria-label="Tema">
               <span class="thumb" [style.transform]="'translateX(' + indiceTema() * 100 + '%)'"></span>
               @for (t of temi; track t.v) {
                 <button type="button" role="radio" [attr.aria-checked]="tema() === t.v" [class.on]="tema() === t.v"
@@ -147,13 +124,13 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
               }
             </div>
           </div>
-          <div class="riga colonna">
-            <span class="testo"><b>Colori</b><small>{{ coloreScelto().nome }} · {{ coloreScelto().sotto }}</small></span>
+          <div class="riga">
+            <span class="testo"><b>Colori</b><small>{{ coloreScelto().nome }}</small></span>
             <div class="colori" role="radiogroup" aria-label="Colori">
               @for (c of temiColore; track c.v) {
                 <button type="button" role="radio" class="tinta" [style.--t]="c.tinta" [class.on]="colori() === c.v"
                         [attr.aria-checked]="colori() === c.v" [attr.aria-label]="c.nome" (click)="scegliColori(c.v)">
-                  <i></i><span>{{ c.nome }}</span>
+                  <i></i>
                 </button>
               }
             </div>
@@ -164,8 +141,13 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
       <!-- DATI -->
       <section class="gruppo">
         <span class="label">Dati</span>
-        <p class="nota">Spese, mesi, categorie e preferenze sono salvati sul tuo account Google: li ritrovi su ogni dispositivo in cui accedi. Il backup su file resta utile come copia in più.</p>
         <div class="card">
+          <!-- Stato del salvataggio sull'account: il backup su file è solo una copia in più -->
+          @if (account()) {
+            <div class="riga">
+              <span class="testo"><b>{{ testoSalvataggio() }}</b><small>{{ sottoSalvataggio() }}</small></span>
+            </div>
+          }
           <button type="button" class="riga azione" [disabled]="esportazione() === 'lavoro'" (click)="esporta()">
             <span class="testo"><b>Esporta backup</b><small [class.evidenza]="esportazione() === 'fatto'">{{ esportazione() === 'fatto' ? 'Backup pronto' : 'Salva un file con spese, mesi, categorie, rimborsi e nomi' }}</small></span>
             <!-- Mentre prepara il file il marchio gira; a backup fatto si ridisegna e compare la moneta -->
@@ -205,7 +187,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         <span class="label">Info</span>
         <div class="card">
           <div class="riga">
-            <span class="marca"><app-marchio /><span class="testo"><b>Quadra</b><small>I conti di casa che quadrano</small></span></span>
+            <span class="marca"><app-marchio /><span class="testo"><b>Quadra</b><small>Se non quadra, Quadra</small></span></span>
             <span class="valore">Versione {{ versione }}</span>
           </div>
           <button type="button" class="riga azione" [disabled]="stato() === 'controllo'"
@@ -225,6 +207,40 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
         </div>
       </section>
 
+      <!-- ESCI / ELIMINA: in fondo, lontano dalle altre azioni -->
+      @if (account()) {
+      <section class="gruppo">
+        <div class="card">
+          <button type="button" class="riga azione" [disabled]="accesso()" (click)="esci()">
+            <span class="testo"><b>Esci</b><small>I tuoi dati restano sul tuo account Google</small></span>
+          </button>
+          @if (!eliminaAperto()) {
+            <button type="button" class="riga azione pericolo" [disabled]="accesso()" (click)="eliminaAperto.set(true)">
+              <span class="testo"><b>Elimina account</b><small>Cancella per sempre i tuoi dati da Quadra</small></span>
+            </button>
+          } @else {
+            <div class="pannello rosso">
+              <b>Eliminare il tuo account?</b>
+              <p>Verranno eliminati per sempre il tuo account Quadra e tutti i tuoi dati: spese, rimborsi, mesi, categorie e preferenze.
+                 Le spese in comune condivise con {{ altro() || 'l’altra persona' }} non vengono eliminate: restano nella sua app.
+                 Se vuoi tenerne una copia, esporta prima un backup.</p>
+              <label>
+                <span class="label">Scrivi ELIMINA per confermare</span>
+                <input autocomplete="off" autocapitalize="characters" spellcheck="false" [disabled]="accesso()"
+                       (input)="testoConferma.set($any($event.target).value)" (keydown.enter)="eliminaAccount()" />
+              </label>
+              <div class="azioni">
+                <button type="button" class="secondario" [disabled]="accesso()" (click)="chiudiElimina()">Annulla</button>
+                <button type="button" class="primario rosso" [disabled]="!confermato() || accesso()" (click)="eliminaAccount()">
+                  {{ accesso() ? 'Elimino…' : 'Elimina account' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+      }
+
       <!-- PROVE: solo per gli admin (vedi admin.ts) -->
       @if (admin()) { <app-prove /> }
     </div>`,
@@ -233,12 +249,10 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .page{gap:24px}
     .gruppo{display:flex;flex-direction:column;gap:8px}
     .gruppo > .label{padding-left:4px}
-    .nota{margin:0 4px 2px;font-size:12px;color:var(--muted);line-height:1.45}
     .card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .riga{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;width:100%;box-sizing:border-box;
           background:none;border:none;border-top:1px solid var(--line);font:inherit;color:var(--ink);text-align:left}
     .riga:first-child{border-top:none}
-    .riga.colonna{flex-direction:column;align-items:stretch}
     .testo{display:flex;flex-direction:column;gap:2px;min-width:0}
     .testo b{font-weight:550}
     .testo small{font-size:12px;color:var(--muted)}
@@ -279,14 +293,14 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
                        color:var(--muted);padding:8px 0;cursor:pointer;transition:color .25s}
     .segmentato button.on{color:var(--su-accento)}
 
-    .colori{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-    .tinta{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border:none;background:none;font:inherit;
-           font-size:11px;font-weight:550;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s}
-    .tinta i{width:34px;height:34px;border-radius:50%;background:var(--t);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+    .segmentato.corto{flex:none;width:56%;max-width:230px}
+    .segmentato.corto button{padding:7px 0}
+    .colori{display:flex;flex:none;gap:2px}
+    .tinta{display:flex;padding:5px;border:none;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .tinta i{width:24px;height:24px;border-radius:50%;background:var(--t);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
              transition:box-shadow .2s,transform .2s}
     .tinta:active i{transform:scale(.9)}
-    .tinta.on{color:var(--ink)}
-    .tinta.on i{box-shadow:0 0 0 2.5px var(--card),0 0 0 4.5px var(--t)}
+    .tinta.on i{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--t)}
 
     .pannello{display:flex;flex-direction:column;gap:12px;padding:16px;border-top:1px solid var(--line);animation:fade .25s ease-out;
               background:color-mix(in srgb,var(--ink) 3%,var(--card))}
@@ -319,9 +333,9 @@ export class ImpostazioniComponent {
   modalita = modalita;
   /** Etichette corte: devono stare in tre sul telefono. */
   modalitaOpzioni: { v: Modalita; label: string; testo: string }[] = [
-    { v: 'insieme', label: 'Insieme', testo: 'Solo le spese in comune e il saldo' },
-    { v: 'mese', label: 'Mese', testo: 'Solo il tuo budget del mese' },
-    { v: 'completa', label: 'Tutto', testo: 'Spese in comune e budget del mese' },
+    { v: 'insieme', label: 'Insieme', testo: 'Solo spese in comune' },
+    { v: 'mese', label: 'Mese', testo: 'Solo budget del mese' },
+    { v: 'completa', label: 'Tutto', testo: 'Comune e budget' },
   ];
   indiceModalita = computed(() => Math.max(0, this.modalitaOpzioni.findIndex(m => m.v === this.modalita())));
   descrizioneModalita = computed(() => this.modalitaOpzioni[this.indiceModalita()].testo);
@@ -344,7 +358,7 @@ export class ImpostazioniComponent {
 
   // ---- Account ----
   account = account;
-  /** Nome di chi divide le spese, per il testo di "Cancella tutto". */
+  /** Nome di chi divide le spese, per i testi degli avvisi e dell'eliminazione. */
   altro = nomePartner;
   avvisi = avvisiAttivi;
   motivoNoAvvisi = motivoNoAvvisi;
@@ -394,7 +408,7 @@ export class ImpostazioniComponent {
   // ---- Tema ----
   tema = tema;
   temi: { v: Tema; label: string }[] = [
-    { v: 'auto', label: 'Automatico' }, { v: 'chiaro', label: 'Chiaro' }, { v: 'scuro', label: 'Scuro' },
+    { v: 'auto', label: 'Auto' }, { v: 'chiaro', label: 'Chiaro' }, { v: 'scuro', label: 'Scuro' },
   ];
   indiceTema = computed(() => this.temi.findIndex(t => t.v === this.tema()));
   scegliTema(t: Tema) { applicaTema(t); }

@@ -17,7 +17,7 @@ import { Modalita } from './utente';
           <span>{{ o.testo }}</span>
         </button>
       }
-      <small>Puoi cambiarla quando vuoi in Impostazioni.</small>
+      <small>Puoi cambiare idea quando vuoi, da Impostazioni.</small>
     </div>`,
   styles: [`
     :host{display:block}
@@ -41,10 +41,10 @@ export class ModalitaComponent {
   scelta = output<Modalita>();
 
   readonly opzioni: { v: Modalita; titolo: string; testo: string }[] = [
-    { v: 'insieme', titolo: 'Solo Insieme', testo: 'Le spese in comune con il partner e il saldo tra voi. Niente budget del mese.' },
-    { v: 'mese', titolo: 'Solo Mese',
-      testo: 'Il tuo budget del mese: entrate, spese fisse e quanto puoi spendere ogni giorno. Niente spese in comune.' },
-    { v: 'completa', titolo: 'Insieme e Mese',
-      testo: 'Tutte e due: le spese in comune e anche le tue entrate, le spese fisse e quanto puoi spendere ogni giorno.' },
+    // Stessi titoli del selettore in Impostazioni
+    { v: 'insieme', titolo: 'Insieme', testo: 'Dividi le spese con un’altra persona e sai sempre chi deve cosa.' },
+    { v: 'mese', titolo: 'Mese',
+      testo: 'Tieni d’occhio il tuo budget: entrate, spese fisse e quanto puoi spendere ogni giorno.' },
+    { v: 'completa', titolo: 'Tutto', testo: 'Le spese in comune e il tuo budget del mese, in un’unica app.' },
   ];
 }

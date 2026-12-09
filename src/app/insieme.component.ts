@@ -186,11 +186,11 @@ type Voce = VoceInsieme;
                   <i class="pallino"></i>
                   <span class="testo">
                     <span class="titolo">{{ v.s.nota || cat.get(v.s.categoria)?.nome || 'Spesa' }}</span>
-                    <small>@if (nuova(v.s)) { <i class="nuova-tag">nuova</i> }@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }pagato da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
+                    <small>@if (nuova(v.s)) { <i class="nuova-tag">nuova</i> }@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }<span class="lungo">pagato </span>da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
                   </span>
                   <span class="importi num">
                     <b>€ {{ v.s.condivisa!.totale | number: '1.2-2' }}</b>
-                    <small>{{ v.s.condivisa!.divisione === 'tutta' ? 'tutta tua' : 'tua metà € ' + (v.s.importo | number: '1.2-2') }}</small>
+                    <small>@if (v.s.condivisa!.divisione === 'tutta') { tutta tua } @else { tua<span class="lungo"> metà</span> € {{ v.s.importo | number: '1.2-2' }} }</small>
                   </span>
                 </button>
                 <button type="button" class="x" aria-label="Elimina spesa" (click)="eliminaSpesa(v.s)">×</button>
@@ -366,6 +366,8 @@ type Voce = VoceInsieme;
     /* Righe basse come nel Mese: titolo e "pagato da" su una riga, "tua metà" accanto al totale */
     .voce .testo{flex-direction:row;align-items:baseline;gap:6px}
     .voce .testo small{flex:none;white-space:nowrap}
+    /* Telefoni stretti: "da te" e "tua € …" invece di "pagato da te" e "tua metà € …", per lasciare spazio al titolo */
+    @media (max-width:380px){.lungo{display:none}}
     .titolo{flex:0 1 auto;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
     .importi{display:flex;flex-direction:row-reverse;align-items:baseline;gap:6px;flex:none;white-space:nowrap}
     .importi b{font-weight:650}

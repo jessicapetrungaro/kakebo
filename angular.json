@@ -33,6 +33,7 @@
               "@fontsource/zen-kaku-gothic-new/latin-400.css",
               "@fontsource/zen-kaku-gothic-new/latin-500.css",
               "@fontsource/zen-kaku-gothic-new/latin-700.css",
+              "@fontsource/zen-kurenaido/latin-400.css",
               "src/styles.scss"
             ]
           },

@@ -104,9 +104,17 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
         <span class="piu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
         Aggiungi spesa
       </button>
+
+      <!-- Firma in fondo allo schermo: logo piccolo e motto scritto a pennello -->
+      <footer class="firma fade" style="animation-delay:.18s"><app-marchio aria-hidden="true" /><span>Se non quadra, Quadra</span></footer>
     </div>`,
   styles: [`
-    .page{gap:16px}
+    /* La pagina riempie lo schermo sotto il menu (~76px), così la firma resta in basso */
+    .page{gap:16px;box-sizing:border-box;padding-bottom:20px;
+          min-height:calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+    .firma{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted)}
+    .firma app-marchio{font-size:16px}
+    .firma span{font-family:'Zen Kurenaido',cursive;font-size:15px;line-height:1.2}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .neg{color:var(--neg)}
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

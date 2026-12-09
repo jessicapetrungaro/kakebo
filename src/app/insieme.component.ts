@@ -277,7 +277,7 @@ type Voce = VoceInsieme;
             }
           }
         </ng-template>
-        <p class="nota-info">Tocca una spesa per modificarla: le modifiche valgono anche per {{ altro() }}, tranne la categoria. Le spese compaiono anche nel Mese con la sola tua parte. Gli acquisti fatti tutti per {{ altro() }} contano solo nel saldo.</p>
+        <p class="nota-info">Tocca una spesa per modificarla: le modifiche valgono anche per {{ altro() }}, tranne la categoria. Gli acquisti fatti tutti per {{ altro() }} contano solo nel saldo.</p>
       </section>
     </div>`,
   styles: [`

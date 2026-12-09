@@ -65,7 +65,8 @@ export interface Spesa { id?: number; data: string; importo: number; categoria: 
  * - rimborso (o tipo assente, nei dati più vecchi): restituzione per azzerare il saldo;
  * - acquisto: comprato interamente per l'altro (es. io pago 60 € di scarpe per lui: mi deve 60 €, nel mio mese non conta).
  */
-export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; cloud?: string; }
+/** rata: acquisto a rate per l'altra persona, una voce per ogni rata (come le spese a rate). */
+export interface Saldo { id?: number; data: string; importo: number; da: 'io' | 'altro'; tipo?: 'rimborso' | 'acquisto'; nota?: string; rata?: Rata; cloud?: string; }
 
 /**
  * Quota propria di una spesa in comune. A metà: metà al centesimo, l'eventuale centesimo dispari resta a chi ha pagato.

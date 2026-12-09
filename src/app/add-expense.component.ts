@@ -1,13 +1,15 @@
-import { Component, computed, effect, inject, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { db } from './db';
-import { dataBreve, dividiInRate, nomeMese, stessoGiornoTraMesi } from './models';
+import { Spesa, dataBreve, dividiInRate, nomeMese, quotaMia, stessoGiornoTraMesi } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
+import { nomePartner } from './utente';
+import { salvaComune } from './coppia';
 
 @Component({
   selector: 'app-add-expense',
@@ -19,11 +21,12 @@ import { MarchioComponent } from './marchio.component';
       <!-- IMPORTO: card tinta col colore della categoria scelta -->
       <section class="card importo fade" [style.--c]="coloreScelto()">
         <span class="bagliore" aria-hidden="true"></span>
-        <span class="label">Quanto hai speso?</span>
+        <span class="label">{{ inComune() ? 'Quanto avete speso?' : 'Quanto hai speso?' }}</span>
         <label class="campo">
           <span class="eur">€</span>
           <input #imp type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importo in euro"
                  [value]="testoImporto()" (input)="scriviImporto(imp)" />
+          @if (inComune()) { <small class="tot">totale</small> }
         </label>
         <div class="rapidi">
           @for (n of rapidi; track n) {
@@ -34,11 +37,54 @@ import { MarchioComponent } from './marchio.component';
           }
         </div>
         <span class="riepilogo">
-          @if (cat.get(scelta()); as c) { <i class="dot"></i>{{ c.nome }} · }{{ etichettaData() }}
+          @if (!perAltro() && cat.get(scelta()); as c) { <i class="dot"></i>{{ c.nome }} · }{{ etichettaData() }}
         </span>
       </section>
 
-      <!-- CATEGORIA -->
+      <!-- IN COMUNE: la spesa si divide con il partner (stessa struttura della card "a rate") -->
+      <section class="card rate fade" style="animation-delay:.04s" [class.attivo]="inComune()">
+        <button type="button" class="rate-testa" role="switch" [attr.aria-checked]="inComune()" (click)="inComune.set(!inComune())">
+          <span class="rate-icona" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6" /></svg>
+          </span>
+          <span class="testo">
+            <span>Spesa in comune con {{ altro() }}</span>
+            <small>{{ inComune() ? 'Nel tuo mese entra solo la tua parte' : 'Dividi la spesa e tieni il saldo' }}</small>
+          </span>
+          <span class="interruttore" aria-hidden="true"><i></i></span>
+        </button>
+
+        @if (inComune()) {
+          <div class="rate-corpo">
+            <span class="label">Chi ha pagato?</span>
+            <div class="modo">
+              <span class="thumb" [class.destra]="pagatoDa() === 'altro'"></span>
+              <button type="button" [class.on]="pagatoDa() === 'io'" [attr.aria-pressed]="pagatoDa() === 'io'" (click)="pagatoDa.set('io')">Io</button>
+              <button type="button" [class.on]="pagatoDa() === 'altro'" [attr.aria-pressed]="pagatoDa() === 'altro'" (click)="pagatoDa.set('altro')">{{ altro() }}</button>
+            </div>
+
+            <!-- A metà, oppure tutta per chi NON ha pagato -->
+            <span class="label">Come si divide?</span>
+            <div class="modo">
+              <span class="thumb" [class.destra]="divisione() === 'tutta'"></span>
+              <button type="button" [class.on]="divisione() === 'meta'" [attr.aria-pressed]="divisione() === 'meta'" (click)="divisione.set('meta')">A metà</button>
+              <button type="button" [class.on]="divisione() === 'tutta'" [attr.aria-pressed]="divisione() === 'tutta'" (click)="divisione.set('tutta')">
+                {{ pagatoDa() === 'io' ? 'Tutta per ' + altro() : 'Tutta per me' }}
+              </button>
+            </div>
+
+            @if (importo()) {
+              <div class="anteprima">
+                <span>{{ aRate() ? 'Nei tuoi mesi, in tutto' : 'Nel tuo mese' }} <b class="num">{{ perAltro() ? 'niente' : '€ ' + (mia() | number: '1.2-2') }}</b></span>
+                <span>{{ pagatoDa() === 'io' ? altro() + ' ti deve' : 'Devi a ' + altro() }} <b class="num">€ {{ debito() | number: '1.2-2' }}</b>{{ aRate() ? ', una rata al mese' : '' }}</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- CATEGORIA: un acquisto fatto tutto per il partner non è una mia spesa, quindi niente categoria -->
+      @if (!perAltro()) {
       <section class="blocco fade" style="animation-delay:.06s">
         <span class="label">Categoria</span>
 
@@ -79,6 +125,7 @@ import { MarchioComponent } from './marchio.component';
           }
         }
       </section>
+      }
 
       <!-- QUANDO -->
       <section class="blocco fade" style="animation-delay:.12s">
@@ -95,7 +142,7 @@ import { MarchioComponent } from './marchio.component';
         </div>
       </section>
 
-      <!-- A RATE: la spesa si ripete nei mesi successivi, stesso giorno -->
+      <!-- A RATE: la spesa si ripete nei mesi successivi, stesso giorno (anche in comune: ogni rata si divide da sé) -->
       <section class="card rate fade" style="animation-delay:.15s" [class.attivo]="aRate()">
         <button type="button" class="rate-testa" role="switch" [attr.aria-checked]="aRate()" (click)="aRate.set(!aRate())">
           <span class="rate-icona" aria-hidden="true">
@@ -150,11 +197,13 @@ import { MarchioComponent } from './marchio.component';
       </section>
 
       <button type="submit" class="invia fade" style="animation-delay:.24s" [class.fatto]="appenaAggiunta()"
-              [disabled]="form.invalid && !appenaAggiunta()">
+              [disabled]="!valido() && !appenaAggiunta()">
         @if (appenaAggiunta()) {
           <app-marchio class="segno-fatto" animato aria-hidden="true" /> Spesa aggiunta
         } @else if (importo() && aRate()) {
-          Aggiungi {{ numRate() }} rate · € {{ totaleRate() | number: '1.2-2' }}
+          Aggiungi {{ numRate() }} rate · € {{ totaleRate() | number: '1.2-2' }} {{ inComune() ? perChi() : '' }}
+        } @else if (importo() && inComune()) {
+          Aggiungi € {{ importo() | number: '1.2-2' }} {{ perChi() }}
         } @else if (importo()) {
           Aggiungi € {{ importo() | number: '1.2-2' }}
         } @else {
@@ -181,6 +230,7 @@ import { MarchioComponent } from './marchio.component';
     .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:54px;font-weight:650;
                  letter-spacing:-.04em;color:var(--ink);padding:0;line-height:1.1}
     .campo input::placeholder{color:var(--muted);opacity:.35}
+    .tot{color:var(--muted);font-size:13px}
     .rapidi{display:flex;gap:8px;flex-wrap:wrap}
     .rapidi button{border:none;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
                    color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent);
@@ -256,12 +306,14 @@ import { MarchioComponent } from './marchio.component';
     .modo .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:var(--card);
                  box-shadow:0 1px 6px -1px var(--ombra),0 0 0 1px var(--line);transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
     .modo .thumb.destra{transform:translateX(100%)}
-    .modo button{position:relative;z-index:1;border:none;background:none;padding:9px 0;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+    .modo button{position:relative;z-index:1;border:none;background:none;padding:9px 4px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;
+                 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .modo button.on{color:var(--ink)}
     .anteprima{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin-top:6px;padding:12px 14px;border-radius:14px;
                background:color-mix(in srgb,var(--pos) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pos) 22%,var(--line))}
     .anteprima b{font-weight:650}
     .anteprima > span{font-size:12px;color:var(--muted)}
+    .anteprima span b{color:var(--ink)}
     .mesi{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
     .mesi span{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-transform:capitalize}
 
@@ -285,8 +337,10 @@ import { MarchioComponent } from './marchio.component';
   `],
 })
 export class AddExpenseComponent {
-  /** Spesa salvata: la shell torna alla Home. */
+  /** Spesa salvata: la shell torna alla pagina da cui si era partiti. */
   salvata = output<void>();
+  /** Aperta da Insieme: la spesa parte già "in comune". */
+  comune = input(false);
   private fb = inject(FormBuilder);
   private snack = inject(MatSnackBar);
   cat = inject(CategorieService);
@@ -309,7 +363,7 @@ export class AddExpenseComponent {
   data = toSignal(this.form.controls.data.valueChanges, { initialValue: this.form.controls.data.value });
   importo = toSignal(this.form.controls.importo.valueChanges, { initialValue: null as number | null });
   sceltaTraAltre = computed(() => this.cat.altre().some(c => c.id === this.scelta()));
-  coloreScelto = computed(() => this.cat.get(this.scelta())?.colore ?? 'var(--muted)');
+  coloreScelto = computed(() => (!this.perAltro() && this.cat.get(this.scelta())?.colore) || 'var(--muted)');
 
   ieri = computed(() => {
     const d = new Date(this.periodo.oggi() + 'T12:00');
@@ -335,8 +389,7 @@ export class AddExpenseComponent {
       const nuovo = this.periodo.oggi();
       if (this.form.controls.data.value === ieri) this.form.controls.data.setValue(nuovo);
       ieri = nuovo;
-    });
-  }
+    });  }
 
   scegli(id: string) { this.form.controls.categoria.setValue(id); }
   impostaData(d: string) { this.form.controls.data.setValue(d); }
@@ -381,15 +434,66 @@ export class AddExpenseComponent {
   mesiRate = computed(() => this.dateRate().map(d =>
     new Date(d + 'T12:00').toLocaleDateString('it-IT', { month: 'short', ...(d.slice(0, 4) !== this.data().slice(0, 4) ? { year: '2-digit' } : {}) })));
 
+  // ---- In comune con il partner ----
+  /** Parte dall'input (aperta da Insieme), ma si può accendere o spegnere a mano. */
+  inComune = linkedSignal(() => this.comune());
+  /** Nome da mostrare anche se non è ancora stato impostato. */
+  altro = computed(() => nomePartner() || 'Partner');
+  pagatoDa = signal<'io' | 'altro'>('io');
+  divisione = signal<'meta' | 'tutta'>('meta');
+  /** Pagato da me, tutto per l'altro: non è una mia spesa, va tra gli acquisti (solo saldo). */
+  perAltro = computed(() => this.inComune() && this.pagatoDa() === 'io' && this.divisione() === 'tutta');
+  /** Lo scontrino intero: con le rate, la somma di tutte le rate. */
+  private totaleComune = computed(() => this.aRate() ? this.totaleRate() : this.importo() ?? 0);
+  mia = computed(() => this.perAltro() ? 0 : quotaMia(this.totaleComune(), this.pagatoDa(), this.divisione()));
+  /** Quanto si sposta il saldo (in tutto, con le rate): la parte dell'altro se pago io, la mia se paga lui. */
+  debito = computed(() => this.pagatoDa() === 'io' ? this.totaleComune() - this.mia() : this.mia());
+  /** Fine del testo del bottone: "da dividere", "per Cristian", "per me". */
+  perChi = computed(() => this.divisione() === 'meta' ? 'da dividere' : this.pagatoDa() === 'io' ? 'per ' + this.altro() : 'per me');
+
+  /** Come form.valid, ma la categoria non serve per un acquisto fatto tutto per il partner. */
+  valido() {
+    const c = this.form.controls;
+    return c.importo.valid && c.data.valid && (this.perAltro() || c.categoria.valid);
+  }
+
   // ---- Salvataggio ----
   appenaAggiunta = signal(false);
 
   async salva() {
-    if (this.form.invalid) return;
+    if (!this.valido()) return;
     const v = this.form.getRawValue();
     const base = { categoria: v.categoria, nota: v.nota.trim() || undefined };
 
-    if (this.aRate()) {
+    if (this.inComune()) {
+      // Una voce per rata (o una sola senza rate); ogni rata si divide da sé, come uno scontrino a parte.
+      // Sempre da salvaComune: con la coppia collegata ogni voce va anche su Firestore.
+      const gruppo = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const importi = this.aRate() ? this.importiRate() : [Number(v.importo)];
+      const date = this.aRate() ? this.dateRate() : [v.data];
+      const di = importi.length;
+      const pagatoDa = this.pagatoDa(), divisione = this.divisione();
+      for (const [i, totale] of importi.entries()) {
+        const rata = di > 1 ? { rata: { gruppo, n: i + 1, di } } : {};
+        if (this.perAltro()) {
+          await salvaComune({ data: date[i], importo: totale, da: 'io', tipo: 'acquisto', nota: base.nota, ...rata }, 'saldi');
+        } else {
+          await salvaComune({
+            ...base, data: date[i], importo: quotaMia(totale, pagatoDa, divisione), ...rata,
+            condivisa: { totale, pagatoDa, ...(divisione === 'tutta' ? { divisione: 'tutta' as const } : {}) },
+          } as Spesa, 'spese');
+        }
+      }
+      this.snack.open(di > 1 ? `${di} rate in comune aggiunte, da ${nomeMese(date[0].slice(0, 7))} a ${nomeMese(date[di - 1].slice(0, 7))}`
+        : v.data !== this.periodo.oggi() ? `Spesa in comune aggiunta al ${dataBreve(v.data)}` : 'Spesa in comune aggiunta',
+        undefined, { duration: di > 1 ? 2800 : 2200 });
+      this.aRate.set(false);
+      // La scelta più comune; evita di registrare per sbaglio un altro acquisto "tutto per"
+      this.divisione.set('meta');
+      this.pagatoDa.set('io');
+      // La prossima apertura riparte da come la chiede la shell (Home: spesa normale, Insieme: in comune)
+      this.inComune.set(this.comune());
+    } else if (this.aRate()) {
       const gruppo = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const importi = this.importiRate(), date = this.dateRate(), di = importi.length;
       await db.spese.bulkAdd(importi.map((importo, i) => ({ ...base, data: date[i], importo, rata: { gruppo, n: i + 1, di } })));

@@ -1,11 +1,13 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { from } from 'rxjs';
 import { liveQuery } from 'dexie';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { eliminaConRate } from './elimina-rata.component';
 import { db, speseDelMese, statoInsieme } from './db';
-import { Saldo, Spesa, aggiungiMesi, dataBreve, nomeMese, quotaMia } from './models';
+import { Saldo, Spesa, aggiungiMesi, dataBreve, nomeMese } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
 import { nomePartner, salvaNomePartner } from './utente';
@@ -99,68 +101,11 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
         </label>
       }
 
-      <!-- NUOVA SPESA IN COMUNE -->
-      <section class="card nuova fade" style="animation-delay:.05s">
-        <span class="label">Nuova spesa con {{ altro() }}</span>
-
-        <label class="campo">
-          <span class="eur">€</span>
-          <input #imp type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importo totale in euro"
-                 [value]="testoImporto()" (input)="scriviImporto(imp)" />
-          <small>totale</small>
-        </label>
-
-        <span class="label">Chi ha pagato?</span>
-        <div class="modo">
-          <span class="thumb" [class.destra]="pagatoDa() === 'altro'"></span>
-          <button type="button" [class.on]="pagatoDa() === 'io'" [attr.aria-pressed]="pagatoDa() === 'io'" (click)="pagatoDa.set('io')">Io</button>
-          <button type="button" [class.on]="pagatoDa() === 'altro'" [attr.aria-pressed]="pagatoDa() === 'altro'" (click)="pagatoDa.set('altro')">{{ altro() }}</button>
-        </div>
-
-        <!-- A metà, oppure tutta per chi NON ha pagato -->
-        <span class="label">Come si divide?</span>
-        <div class="modo">
-          <span class="thumb" [class.destra]="divisione() === 'tutta'"></span>
-          <button type="button" [class.on]="divisione() === 'meta'" [attr.aria-pressed]="divisione() === 'meta'" (click)="divisione.set('meta')">A metà</button>
-          <button type="button" [class.on]="divisione() === 'tutta'" [attr.aria-pressed]="divisione() === 'tutta'" (click)="divisione.set('tutta')">
-            {{ pagatoDa() === 'io' ? 'Tutta per ' + altro() : 'Tutta per me' }}
-          </button>
-        </div>
-
-        <!-- Un acquisto fatto tutto per l'altro non è una mia spesa: niente categoria -->
-        @if (!perAltro()) {
-        <span class="label">Categoria</span>
-        <div class="chips">
-          @for (c of cat.attive(); track c.id) {
-            <button type="button" class="chip" [class.on]="categoria() === c.id" [style.--c]="c.colore"
-                    [attr.aria-pressed]="categoria() === c.id" (click)="categoria.set(c.id)">
-              <i class="dot"></i>{{ c.nome }}
-            </button>
-          }
-        </div>
-        }
-
-        <div class="riga2">
-          <label class="mini"><span class="label">Giorno</span>
-            <input type="date" [value]="data()" [max]="periodo.oggi()" (input)="data.set($any($event.target).value)" /></label>
-          <label class="mini largo"><span class="label">Nota</span>
-            <input type="text" [value]="nota()" [placeholder]="perAltro() ? 'Es. scarpe' : 'Es. supermercato'" autocomplete="off" (input)="nota.set($any($event.target).value)" /></label>
-        </div>
-
-        @if (importo()) {
-          <div class="anteprima">
-            <span>Nel tuo mese <b class="num">{{ perAltro() ? 'niente' : '€ ' + (mia() | number: '1.2-2') }}</b></span>
-            <span>{{ pagatoDa() === 'io' ? altro() + ' ti deve' : 'Devi a ' + altro() }} <b class="num">€ {{ debito() | number: '1.2-2' }}</b></span>
-          </div>
-        }
-
-        <button type="button" class="invia" [class.fatto]="appenaAggiunta()" [disabled]="!valida() && !appenaAggiunta()" (click)="aggiungi()">
-          @if (appenaAggiunta()) { ✓ Spesa aggiunta }
-          @else if (importo() && divisione() === 'meta') { Aggiungi € {{ importo() | number: '1.2-2' }} da dividere }
-          @else if (importo()) { Aggiungi € {{ importo() | number: '1.2-2' }} {{ pagatoDa() === 'io' ? 'per ' + altro() : 'per me' }} }
-          @else { Aggiungi spesa }
-        </button>
-      </section>
+      <!-- NUOVA SPESA IN COMUNE: si apre la pagina Aggiungi, già con la spesa in comune -->
+      <button class="aggiungi fade" style="animation-delay:.05s" type="button" (click)="aggiungi.emit()">
+        <span class="piu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
+        Aggiungi spesa con {{ altro() }}
+      </button>
 
       <!-- ELENCO DEL MESE -->
       <section class="blocco fade" style="animation-delay:.1s">
@@ -188,7 +133,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
                 <i class="pallino"></i>
                 <span class="testo">
                   <span class="titolo">{{ v.s.nota || cat.get(v.s.categoria)?.nome || 'Spesa' }}</span>
-                  <small>{{ dataBreve(v.s.data) }} · pagato da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
+                  <small>@if (v.s.rata) { <i class="rata">Rata {{ v.s.rata.n }}/{{ v.s.rata.di }}</i> }{{ dataBreve(v.s.data) }} · pagato da {{ v.s.condivisa!.pagatoDa === 'io' ? 'te' : altro() }}</small>
                 </span>
                 <span class="importi num">
                   <b>€ {{ v.s.condivisa!.totale | number: '1.2-2' }}</b>
@@ -203,7 +148,7 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
                   <svg class="icona-acq" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12.5h-11zM9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
                   <span class="testo">
                     <span class="titolo">{{ v.r.nota || 'Acquisto per ' + (v.r.da === 'io' ? altro() : 'te') }}</span>
-                    <small>{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
+                    <small>@if (v.r.rata) { <i class="rata">Rata {{ v.r.rata.n }}/{{ v.r.rata.di }}</i> }{{ dataBreve(v.r.data) }} · {{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
                   </span>
                   <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b><small>non nel tuo mese</small></span>
                   <button type="button" class="x" aria-label="Elimina acquisto" (click)="eliminaSaldo(v.r)">×</button>
@@ -269,44 +214,17 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .testo small{font-size:12px;color:var(--muted)}
     .chiedi-nome input{width:40%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;color:var(--ink);padding:6px 0}
 
-    /* ---------- Nuova spesa ---------- */
-    .nuova{display:flex;flex-direction:column;gap:10px;padding:18px}
-    .campo{display:flex;align-items:baseline;gap:6px;cursor:text;margin-bottom:4px}
-    .eur{font-size:26px;font-weight:500;color:var(--muted)}
-    .campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:44px;font-weight:650;
-                 letter-spacing:-.04em;color:var(--ink);padding:0;line-height:1.1}
-    .campo input::placeholder{color:var(--muted);opacity:.35}
-    .campo small{color:var(--muted);font-size:13px}
-
-    .modo{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
-    .modo .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:var(--accento);
-                 transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
-    .modo .thumb.destra{transform:translateX(100%)}
-    .modo button{position:relative;z-index:1;border:none;background:none;padding:10px 4px;font:inherit;font-size:14px;font-weight:600;
-                 color:var(--muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s}
-    .modo button.on{color:var(--su-accento)}
-
-    .chips{display:flex;flex-wrap:wrap;gap:8px}
-    .chip{display:flex;align-items:center;border:none;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;color:var(--ink);
-          background:var(--field);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:background .2s,box-shadow .2s}
-    .chip .dot{margin-right:7px}
-    .chip.on{background:color-mix(in srgb,var(--c) 14%,var(--card));box-shadow:inset 0 0 0 1.5px var(--c);font-weight:600}
-
-    .riga2{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:2px}
-    .mini{display:flex;flex-direction:column;gap:6px;min-width:0}
-    .mini input{font:inherit;font-size:14px;padding:10px 12px;border-radius:12px;border:none;background:var(--field);
-                box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);min-width:0}
-    .mini input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--ink)}
-
-    .anteprima{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:11px 14px;border-radius:14px;font-size:13px;
-               background:color-mix(in srgb,var(--pos) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pos) 22%,var(--line))}
-    .anteprima b{font-weight:700}
-
-    .invia{height:54px;margin-top:4px;border:none;border-radius:18px;background:var(--accento);color:var(--su-accento);
-           font:inherit;font-size:15.5px;font-weight:650;cursor:pointer;box-shadow:var(--accento-ombra);transition:background .35s,opacity .25s,transform .12s}
-    .invia:active:not(:disabled){transform:scale(.98)}
-    .invia:disabled{opacity:.3;cursor:default;box-shadow:none}
-    .invia.fatto{background:var(--pos);color:#fff;opacity:1}
+    /* ---------- Aggiungi (come il bottone della Home) ---------- */
+    .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
+              border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
+              background:color-mix(in srgb,var(--accento) 24%,transparent);
+              color:var(--ink);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;
+              transition:transform .12s,border-color .2s,background .2s;-webkit-tap-highlight-color:transparent}
+    .aggiungi:hover,.aggiungi:active{border-color:color-mix(in srgb,var(--accento) 90%,transparent);
+                                     background:color-mix(in srgb,var(--accento) 30%,transparent)}
+    .aggiungi:active{transform:scale(.985)}
+    .piu{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--accento) 34%,transparent)}
+    .piu svg{width:15px;height:15px;stroke-width:2.4}
 
     /* ---------- Elenco ---------- */
     .nav{display:flex;align-items:center;justify-content:space-between}
@@ -328,18 +246,22 @@ type Voce = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: s
     .importi b{font-weight:650}
     .importi small{font-size:11.5px;color:var(--muted)}
     .rimborso .titolo{color:var(--muted)}
+    .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;color:var(--ink);background:var(--track)}
     .x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
     .x:hover{background:color-mix(in srgb,var(--neg) 10%,transparent);color:var(--neg)}
     .vuoto{margin:0;padding:18px 10px 18px 0;font-size:13px;color:var(--muted);text-align:center}
     .nota-info{margin:0 4px;font-size:12px;color:var(--muted);line-height:1.45}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.modo .thumb,.invia{transition:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.aggiungi{transition:none}}
   `],
 })
 export class InsiemeComponent {
+  /** Apre la pagina Aggiungi spesa con la spesa già in comune. */
+  aggiungi = output<void>();
   periodo = inject(PeriodoService);
   cat = inject(CategorieService);
   private snack = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
   dataBreve = dataBreve;
   nomeMese = nomeMese;
 
@@ -439,63 +361,6 @@ export class InsiemeComponent {
     this.snack.open('Testo copiato', undefined, { duration: 1800 });
   }
 
-  // ---- Nuova spesa in comune ----
-  testoImporto = signal('');
-  importo = computed(() => {
-    const n = parseFloat(this.testoImporto().replace(',', '.'));
-    return Number.isFinite(n) && n > 0 ? n : null;
-  });
-  pagatoDa = signal<'io' | 'altro'>('io');
-  categoria = signal('');
-  data = signal(this.periodo.oggi());
-  nota = signal('');
-  divisione = signal<'meta' | 'tutta'>('meta');
-  /** Pagato da me, tutto per l'altro: non è una mia spesa, va tra gli acquisti (solo saldo). */
-  perAltro = computed(() => this.pagatoDa() === 'io' && this.divisione() === 'tutta');
-  mia = computed(() => this.perAltro() ? 0 : quotaMia(this.importo() ?? 0, this.pagatoDa(), this.divisione()));
-  /** Quanto si sposta il saldo: la parte dell'altro se pago io, la mia se paga lui. */
-  debito = computed(() => this.pagatoDa() === 'io' ? (this.importo() ?? 0) - this.mia() : this.mia());
-  valida = computed(() => !!this.importo() && (this.perAltro() || !!this.categoria()) && !!this.data() && this.data() <= this.periodo.oggi());
-  appenaAggiunta = signal(false);
-
-  constructor() {
-    // Prima categoria disponibile, e riseleziona se quella scelta viene archiviata
-    effect(() => {
-      const attive = this.cat.attive();
-      if (!attive.some(c => c.id === this.categoria())) this.categoria.set((this.cat.scorciatoie()[0] ?? attive[0])?.id ?? '');
-    });
-  }
-
-  scriviImporto(input: HTMLInputElement) {
-    let t = input.value.replace(/\./g, ',').replace(/[^\d,]/g, '');
-    const v = t.indexOf(',');
-    if (v >= 0) t = t.slice(0, v + 1) + t.slice(v + 1).replace(/,/g, '').slice(0, 2);
-    t = t.replace(/^0+(?=\d)/, '').slice(0, 10);
-    input.value = t;
-    this.testoImporto.set(t);
-  }
-
-  async aggiungi() {
-    const totale = this.importo();
-    if (!this.valida() || !totale) return;
-    const data = this.data(), nota = this.nota().trim() || undefined;
-    if (this.perAltro()) {
-      await salvaComune({ data, importo: totale, da: 'io', tipo: 'acquisto', nota }, 'saldi');
-    } else {
-      await salvaComune({
-        data, categoria: this.categoria(), nota, importo: this.mia(),
-        condivisa: { totale, pagatoDa: this.pagatoDa(), ...(this.divisione() === 'tutta' ? { divisione: 'tutta' as const } : {}) },
-      } as Spesa, 'spese');
-    }
-    if (data.slice(0, 7) !== this.mese()) this.mese.set(data.slice(0, 7));
-    this.testoImporto.set('');
-    this.nota.set('');
-    this.divisione.set('meta');   // la scelta più comune; evita di registrare per sbaglio un altro acquisto "tutto per"
-    this.data.set(this.periodo.oggi());
-    this.appenaAggiunta.set(true);
-    setTimeout(() => this.appenaAggiunta.set(false), 1600);
-  }
-
   // ---- Elenco del mese ----
   mese = signal(this.periodo.meseCorrente());
   private cambioMese = effect(() => { this.mese.set(this.periodo.meseCorrente()); });
@@ -524,15 +389,19 @@ export class InsiemeComponent {
     if (k <= this.periodo.meseCorrente()) this.mese.set(k);
   }
 
+  // Su una rata chiede se togliere solo questa o anche le successive (vedi eliminaConRate)
   async eliminaSpesa(s: Spesa) {
-    const annulla = await eliminaComune(s, 'spese');
-    const ref = this.snack.open('Spesa in comune eliminata', 'Annulla', { duration: 5000 });
-    ref.onAction().subscribe(annulla);
+    const fatto = await eliminaConRate(this.dialog, s, 'spese');
+    if (!fatto) return;
+    const testo = fatto.quante > 1 ? `${fatto.quante} rate eliminate` : s.rata ? `Rata ${s.rata.n}/${s.rata.di} eliminata` : 'Spesa in comune eliminata';
+    this.snack.open(testo, 'Annulla', { duration: 5000 }).onAction().subscribe(fatto.annulla);
   }
 
   async eliminaSaldo(r: Saldo) {
-    const annulla = await eliminaComune(r, 'saldi');
-    const ref = this.snack.open(r.tipo === 'acquisto' ? 'Acquisto eliminato' : 'Rimborso eliminato', 'Annulla', { duration: 5000 });
-    ref.onAction().subscribe(annulla);
+    const fatto = await eliminaConRate(this.dialog, r, 'saldi');
+    if (!fatto) return;
+    const testo = fatto.quante > 1 ? `${fatto.quante} rate eliminate` : r.rata ? `Rata ${r.rata.n}/${r.rata.di} eliminata`
+      : r.tipo === 'acquisto' ? 'Acquisto eliminato' : 'Rimborso eliminato';
+    this.snack.open(testo, 'Annulla', { duration: 5000 }).onAction().subscribe(fatto.annulla);
   }
 }

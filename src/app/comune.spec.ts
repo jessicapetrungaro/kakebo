@@ -37,6 +37,17 @@ describe('Spese in comune condivise', () => {
     expect(r.v).toMatchObject({ importo: 60, nota: 'scarpe', condivisa: { totale: 60, pagatoDa: 'altro', divisione: 'tutta' } });
   });
 
+  it('le rate arrivano anche all\'altra persona, con lo stesso gruppo', () => {
+    const rata = { gruppo: 'g1', n: 2, di: 3 };
+    const acquisto = vistoDaLui({ data: '2027-01-05', importo: 100, da: 'io', tipo: 'acquisto', rata }, 'saldi');
+    expect(acquisto).toMatchObject({ tabella: 'spese', v: { importo: 100, rata } });
+    const meta = vistoDaLui({ data: '2027-01-05', categoria: 'a', importo: 50, condivisa: { totale: 100, pagatoDa: 'io' }, rata }, 'spese');
+    expect(meta.v).toMatchObject({ importo: 50, rata });
+    // Una rata malformata arrivata dal cloud viene ignorata
+    const strana = spesaDaCloud({ data: '2027-01-05', totale: 10, pagatoDa: LUI, divisione: 'meta', rata: { gruppo: 1 } as never }, IO, mie, 'p');
+    expect(strana.v.rata).toBeUndefined();
+  });
+
   it('una spesa pagata tutta da lui per me torna da lui come acquisto', () => {
     const r = vistoDaLui({ data: '2026-12-01', categoria: 'a', importo: 30, condivisa: { totale: 30, pagatoDa: 'altro', divisione: 'tutta' } }, 'spese');
     expect(r).toEqual({ tabella: 'saldi', v: { data: '2026-12-01', importo: 30, da: 'io', tipo: 'acquisto', cloud: 'p' } });

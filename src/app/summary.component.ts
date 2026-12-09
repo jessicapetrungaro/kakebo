@@ -1,8 +1,10 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
 import { DecimalPipe } from '@angular/common';
+import { eliminaConRate } from './elimina-rata.component';
 import { db, speseDelMese } from './db';
-import { eliminaComune, salvaComune } from './coppia';
+import { salvaComune } from './coppia';
 import { Mese, Spesa, aggiungiMesi, dataBreve, meseVuoto, nomeMese, righeCategorie } from './models';
 import { CategorieService } from './categorie.service';
 import { PeriodoService, liveSignal } from './periodo.service';
@@ -168,9 +170,6 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg>
                         Elimina
                       </button>
-                      @if (s.rata) {
-                        <button type="button" class="elimina tutte" (click)="eliminaRate(s)">Tutte le rate</button>
-                      }
                       <span class="spazio"></span>
                       <button type="button" class="annulla" (click)="bozza.set(null)">Annulla</button>
                       <button type="button" class="salva" [disabled]="!valida(b)" (click)="salvaSpesa(b)">Salva</button>
@@ -274,7 +273,6 @@ interface Giorno { data: string; etichetta: string; totale: number; spese: Spesa
     .elimina{display:flex;align-items:center;gap:6px;color:var(--neg);background:color-mix(in srgb,var(--neg) 10%,transparent)}
     .elimina svg{width:15px;height:15px}
     .annulla{color:var(--muted);background:none}
-    .tutte{padding:9px 11px !important;background:none !important}
     .rata{font-style:normal;font-weight:600;font-size:10.5px;padding:1px 6px;border-radius:999px;margin-right:6px;
           color:var(--ink);background:var(--track)}
     .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
@@ -321,6 +319,7 @@ export class SummaryComponent {
   periodo = inject(PeriodoService);
   cat = inject(CategorieService);
   private snack = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
   chiave = this.periodo.meseSelezionato;
   altro = computed(() => nomePartner() || 'Partner');
   corrente = computed(() => this.chiave() >= this.periodo.meseCorrente());
@@ -413,20 +412,13 @@ export class SummaryComponent {
     this.snack.open(altroMese ? `Spesa spostata a ${nomeMese(b.data.slice(0, 7))}` : 'Spesa aggiornata', undefined, { duration: 2000 });
   }
 
+  /** Su una rata chiede se togliere solo questa o anche le successive (vedi eliminaConRate). */
   async eliminaSpesa(s: Spesa) {
-    const annulla = s.condivisa ? await eliminaComune(s, 'spese') : (await db.spese.delete(s.id!), () => { db.spese.put(s); });
+    const fatto = await eliminaConRate(this.dialog, s, 'spese');
+    if (!fatto) return;
     this.bozza.set(null);
-    const ref = this.snack.open('Spesa eliminata', 'Annulla', { duration: 5000 });
-    ref.onAction().subscribe(annulla);
-  }
-
-  /** Elimina tutte le rate dello stesso acquisto (anche quelle dei mesi passati e futuri). */
-  async eliminaRate(s: Spesa) {
-    const tutte = await db.spese.filter(x => x.rata?.gruppo === s.rata!.gruppo).toArray();
-    await db.spese.bulkDelete(tutte.map(x => x.id!));
-    this.bozza.set(null);
-    const ref = this.snack.open(`${tutte.length} rate eliminate`, 'Annulla', { duration: 6000 });
-    ref.onAction().subscribe(() => db.spese.bulkPut(tutte));
+    const testo = fatto.quante > 1 ? `${fatto.quante} rate eliminate` : s.rata ? `Rata ${s.rata.n}/${s.rata.di} eliminata` : 'Spesa eliminata';
+    this.snack.open(testo, 'Annulla', { duration: 5000 }).onAction().subscribe(fatto.annulla);
   }
 
   vai(n: number) {

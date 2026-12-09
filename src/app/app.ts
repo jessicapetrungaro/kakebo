@@ -33,11 +33,11 @@ import { leggiInvitoDaUrl } from './coppia';
           (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
       <section class="vista" [hidden]="tab() !== 0"><app-home (aggiungi)="apriAggiungi()" (mostraMese)="vai(1)" (apriInsieme)="vai(2)" /></section>
       <section class="vista" [hidden]="tab() !== 1"><app-summary /></section>
-      <section class="vista" [hidden]="tab() !== 2"><app-insieme /></section>
+      <section class="vista" [hidden]="tab() !== 2"><app-insieme (aggiungi)="apriAggiungi(true)" /></section>
       <section class="vista" [hidden]="tab() !== 3"><app-storico (modifica)="vai(1)" /></section>
       <section class="vista" [hidden]="tab() !== 4"><app-impostazioni /></section>
-      <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home -->
-      <section class="vista" [hidden]="tab() !== AGGIUNGI"><app-add-expense (salvata)="chiudiAggiungi()" /></section>
+      <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home o da Insieme (già "in comune") -->
+      <section class="vista" [hidden]="tab() !== AGGIUNGI"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
     </main>`,
   styles: [`
     /* overflow-x:clip: niente di ciò che esce dai lati (es. animazioni) può allargare la pagina,
@@ -118,10 +118,10 @@ export class App {
     // Firebase (account Google) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
 
-    // Tasto/gesto "indietro" del telefono con Aggiungi aperta: torna alla Home invece di uscire dall'app
+    // Tasto/gesto "indietro" del telefono con Aggiungi aperta: torna alla pagina di partenza invece di uscire dall'app
     window.addEventListener('popstate', () => {
       if (this.ignoraPop) { this.ignoraPop = false; return; }
-      if (this.tab() === this.AGGIUNGI) this.vai(0, false);
+      if (this.tab() === this.AGGIUNGI) this.vai(this.aggiunta().da, false);
     });
 
     // Tema salvato; in "automatico" aggiorna il colore della barra di sistema se il telefono cambia tema
@@ -157,12 +157,18 @@ export class App {
   // ---- Aggiungi spesa ----
   private ignoraPop = false;
 
-  apriAggiungi() {
+  /** Come è stata aperta Aggiungi: spesa in comune o no, e il tab a cui tornare. */
+  aggiunta = signal({ comune: false, da: 0 });
+
+  apriAggiungi(comune = false) {
+    const da = this.tab() < this.voci.length ? this.tab() : 0;
+    this.aggiunta.set({ comune, da });
     history.pushState({ aggiungi: true }, '');
     this.vai(this.AGGIUNGI);
   }
 
-  chiudiAggiungi() { this.vai(0); }
+  /** Torna al tab da cui si era partiti (Insieme se aperta da lì, altrimenti Home). */
+  chiudiAggiungi() { this.vai(this.aggiunta().da); }
 
   // ---- Swipe tra i tab ----
   /** Tocco in corso, se può diventare uno swipe; null se va ignorato. */
@@ -195,7 +201,7 @@ export class App {
     const dx = clientX - t.x, dy = clientY - t.y, durata = performance.now() - t.t;
     // Swipe: abbastanza lungo, soprattutto orizzontale e non troppo lento
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || durata > 700) return;
-    // In Aggiungi lo swipe verso destra torna alla Home, come un "indietro"
+    // In Aggiungi lo swipe verso destra torna alla pagina di partenza, come un "indietro"
     if (this.tab() === this.AGGIUNGI) { if (dx > 0) this.chiudiAggiungi(); return; }
     const prossimo = this.tab() + (dx < 0 ? 1 : -1);
     if (prossimo >= 0 && prossimo < this.voci.length) this.vai(prossimo);

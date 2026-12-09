@@ -139,6 +139,7 @@ export function leggiBackup(testo: string): Backup {
     }
     return { ...(isNum(r.id) ? { id: r.id } : {}), data: r.data, importo: r.importo, da: r.da,
              ...(r.tipo === 'acquisto' ? { tipo: 'acquisto' as const } : {}), ...(isStr(r.nota) && r.nota ? { nota: r.nota } : {}),
+             ...(isStr(r.rata?.gruppo) && isNum(r.rata.n) && isNum(r.rata.di) ? { rata: { gruppo: r.rata.gruppo, n: r.rata.n, di: r.rata.di } } : {}),
              ...(isStr(r.cloud) ? { cloud: r.cloud } : {}) };
   });
 
@@ -158,10 +159,13 @@ export function leggiBackup(testo: string): Backup {
 /**
  * Saldo con l'altra persona su tutte le spese in comune (positivo = mi deve, negativo = gli devo)
  * e se le spese in comune sono usate (almeno una spesa, acquisto o rimborso). Usato sia dalla Home sia dalla sezione Insieme.
+ * Le rate dei mesi futuri non contano ancora: il saldo cresce una rata alla volta, quando arriva il suo giorno.
  */
 export async function statoInsieme(): Promise<{ saldo: number; usato: boolean }> {
   const [spese, saldi] = await Promise.all([db.spese.filter(s => !!s.condivisa).toArray(), db.saldi.toArray()]);
-  return { saldo: calcolaSaldo(spese, saldi), usato: spese.length > 0 || saldi.length > 0 };
+  const oggi = new Date().toLocaleDateString('sv-SE');
+  const arrivate = <T extends { data: string }>(v: T[]) => v.filter(x => x.data <= oggi);
+  return { saldo: calcolaSaldo(arrivate(spese), arrivate(saldi)), usato: spese.length > 0 || saldi.length > 0 };
 }
 
 /** Spese registrate in un mese ("AAAA-MM"). */

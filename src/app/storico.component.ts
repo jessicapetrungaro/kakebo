@@ -6,6 +6,7 @@ import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
+import { SceltaStoricoComponent } from './scelta-storico.component';
 
 interface RigaMese {
   chiave: string;
@@ -22,14 +23,14 @@ interface RigaMese {
 @Component({
   selector: 'app-storico',
   standalone: true,
-  imports: [DecimalPipe, MarchioComponent],
+  imports: [DecimalPipe, MarchioComponent, SceltaStoricoComponent],
   template: `
     <div class="page">
 
       <!-- RIEPILOGO GENERALE -->
       <section class="card eroe fade" [style.--c]="totale().saldo < 0 ? 'var(--neg)' : 'var(--pos)'">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <span class="label">Saldo di tutti i mesi</span>
+        <div class="testa-eroe"><span class="label">Saldo di tutti i mesi</span><app-scelta-storico /></div>
         <span class="big num" [class.neg]="totale().saldo < 0">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
         <span class="sub">
           su {{ mesi().length }} {{ mesi().length === 1 ? 'mese registrato' : 'mesi registrati' }}
@@ -135,6 +136,8 @@ interface RigaMese {
     .eroe{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:8px;
           background:var(--card);
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
+    /* Titolo della card con lo switch Personale/Insieme a destra (solo in Insieme e Mese) */
+    .testa-eroe{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin:-4px -4px 0 0}
     .big{font-size:2.875rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
     .sub{font-size:0.8125rem;color:var(--muted)}
     .tessere{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}

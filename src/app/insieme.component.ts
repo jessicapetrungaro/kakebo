@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { eliminaConRate } from './elimina-rata.component';
 import { chiediSaldo } from './salda.component';
 import { saldiDelMese, speseDelMese, statoInsieme } from './dati';
-import { Condivisa, Saldo, Spesa, aggiungiMesi, nomeMese, quotaMia } from './models';
+import { Condivisa, Saldo, Spesa, aggiungiMesi, divisaTraNoi, nomeMese, quotaMia } from './models';
 import { Giorno, raggruppaPerGiorno, vistaGiorni } from './giorni';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
@@ -135,7 +135,7 @@ type Voce = VoceInsieme;
             <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [tipi]="tipiFiltro()" />
           </div>
         }
-        @if (filtrate().length) {
+        @if (divise().length) {
           <div class="totali num">
             <span>Spese con {{ altro() }} <b>€ {{ totaleMese() | number: '1.2-2' }}</b></span>
             <span>La tua parte <b>€ {{ tuaMetaMese() | number: '1.2-2' }}</b></span>
@@ -532,8 +532,7 @@ export class InsiemeComponent {
   }
 
   // ---- Elenco del mese ----
-  mese = signal(this.periodo.meseCorrente());
-  private cambioMese = effect(() => { this.mese.set(this.periodo.meseCorrente()); });
+  mese = this.periodo.meseInsieme;
 
   private datiMese = computed(() => ({
     spese: speseDelMese(this.mese()).filter(s => !!s.condivisa), saldi: saldiDelMese(this.mese()),
@@ -561,7 +560,7 @@ export class InsiemeComponent {
     return this.cat.tutte().filter(c => ids.has(c.id));
   });
 
-  /** Voci per giorno; il totale del giorno conta come totaleMese: scontrini interi e acquisti, non i rimborsi. */
+  /** Voci per giorno; il totale del giorno conta gli scontrini interi e gli acquisti per l'altro (non i rimborsi), a differenza di totaleMese. */
   giorni = computed(() => raggruppaPerGiorno(this.filtrate(), this.periodo.oggi(), v =>
     v.tipo === 'spesa' ? { data: v.data, importo: v.s.condivisa!.totale, categoria: v.s.categoria }
       : { data: v.data, importo: v.r.tipo === 'acquisto' ? v.r.importo : 0 }));
@@ -625,10 +624,13 @@ export class InsiemeComponent {
   totaleGiorno = (g: Giorno<Voce>) => this.soloRimborsi(g)
     ? g.voci.reduce((t, v) => t + (v.tipo === 'saldo' ? v.r.importo : 0), 0)
     : g.totale;
-  /** Totali delle voci filtrate (senza filtri, di tutto il mese): scontrini interi e acquisti, non i rimborsi. */
-  totaleMese = computed(() => this.filtrate().reduce((t, v) =>
-    t + (v.tipo === 'spesa' ? v.s.condivisa!.totale : v.r.tipo === 'acquisto' ? v.r.importo : 0), 0));
-  tuaMetaMese = computed(() => this.filtrate().reduce((t, v) => t + (v.tipo === 'spesa' ? v.s.importo : 0), 0));
+  /**
+   * Totali delle voci filtrate (senza filtri, di tutto il mese), come nello Storico: solo le spese divise tra i due.
+   * Acquisti per l'altro, spese pagate dall'altro "tutta per me" e rimborsi restano fuori: contano solo nel saldo.
+   */
+  divise = computed(() => this.filtrate().flatMap(v => (v.tipo === 'spesa' && divisaTraNoi(v.s) ? [v.s] : [])));
+  totaleMese = computed(() => this.divise().reduce((t, s) => t + s.condivisa!.totale, 0));
+  tuaMetaMese = computed(() => this.divise().reduce((t, s) => t + s.importo, 0));
 
   vai(n: number) {
     const k = aggiungiMesi(this.mese(), n);

@@ -17,6 +17,8 @@ export class PeriodoService {
 
   /** Mese mostrato nella pagina Mese; torna al mese corrente quando questo cambia. */
   meseSelezionato = linkedSignal(() => this.meseCorrente());
+  /** Mese mostrato in Insieme (lo sceglie anche lo Storico di Solo Insieme); torna al mese corrente quando questo cambia. */
+  meseInsieme = linkedSignal(() => this.meseCorrente());
 
   constructor() {
     const aggiorna = () => this.adesso.set(new Date());

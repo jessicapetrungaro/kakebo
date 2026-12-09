@@ -17,7 +17,7 @@ const TUTTE: Voce[] = [
 
 const PER_MODALITA: Record<Modalita, IdVoce[]> = {
   completa: ['home', 'mese', 'insieme', 'storico', 'impostazioni'],
-  insieme: ['insieme', 'impostazioni'],
+  insieme: ['insieme', 'storico', 'impostazioni'],
   mese: ['home', 'mese', 'storico', 'impostazioni'],
 };
 

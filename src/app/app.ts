@@ -8,6 +8,9 @@ import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
 import { StoricoComponent } from './storico.component';
+import { StoricoInsiemeComponent } from './storico-insieme.component';
+import { PeriodoService } from './periodo.service';
+import { storicoInsieme } from './scelta-storico.component';
 import { InsiemeComponent } from './insieme.component';
 import { account, avviaFirebase } from './account';
 import { leggiInvitoDaUrl } from './coppia';
@@ -21,7 +24,7 @@ import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
 
 @Component({
   selector: 'app-root',
-  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, ImpostazioniComponent, AccessoComponent, ModalitaComponent],
+  imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, StoricoInsiemeComponent, ImpostazioniComponent, AccessoComponent, ModalitaComponent],
   template: `
     <!-- I dati stanno sull'account: prima l'accesso con Google, poi l'app (appena i dati sono arrivati) -->
     @if (!pronto()) {
@@ -54,7 +57,11 @@ import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
       <section class="vista" [hidden]="tab() !== 'home'"><app-home (aggiungi)="apriAggiungi()" (mostraMese)="vai('mese')" (apriInsieme)="vai('insieme')" /></section>
       <section class="vista" [hidden]="tab() !== 'mese'"><app-summary /></section>
       <section class="vista" [hidden]="tab() !== 'insieme'"><app-insieme (aggiungi)="apriAggiungi(true)" /></section>
-      <section class="vista" [hidden]="tab() !== 'storico'"><app-storico (modifica)="vai('mese')" /></section>
+      <!-- Storico: in Solo Insieme quello delle spese in comune; in Insieme e Mese si sceglie con lo switch nella prima card (scelta-storico) -->
+      <section class="vista" [hidden]="tab() !== 'storico'">
+        @if (modalita() === 'insieme' || storicoInsieme()) { <app-storico-insieme (apriMese)="apriInsieme($event)" /> }
+        @else { <app-storico (modifica)="vai('mese')" /> }
+      </section>
       <section class="vista" [hidden]="tab() !== 'impostazioni'"><app-impostazioni /></section>
       <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home o da Insieme (già "in comune") -->
       <section class="vista" [hidden]="tab() !== 'aggiungi'"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
@@ -100,6 +107,7 @@ import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
   `],
 })
 export class App {
+  private periodo = inject(PeriodoService);
   pronto = pronto;
   modalita = modalita;
   rivediModalita = rivediModalita;
@@ -293,6 +301,15 @@ export class App {
     this.aggiunta.set({ comune, da });
     history.pushState({ aggiungi: true }, '');
     this.vai('aggiungi');
+  }
+
+  /** In Insieme e Mese: lo Storico mostra le spese in comune invece di quello personale (switch in scelta-storico). */
+  storicoInsieme = storicoInsieme;
+
+  /** Dallo Storico delle spese in comune: apre Insieme sul mese scelto. */
+  apriInsieme(mese: string) {
+    this.periodo.meseInsieme.set(mese);
+    this.vai('insieme');
   }
 
   /** Torna al tab da cui si era partiti (se nel frattempo è sparito dal menu, vai va sulla prima voce). */

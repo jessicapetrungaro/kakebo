@@ -11,8 +11,8 @@ describe('Voci del menu in base alla modalità', () => {
     expect(ids(null)).toEqual(ids('completa'));
   });
 
-  it('Solo Insieme: Insieme e Impostazioni, e si apre su Insieme', () => {
-    expect(ids('insieme')).toEqual(['insieme', 'impostazioni']);
+  it('Solo Insieme: Insieme, il suo Storico e Impostazioni, e si apre su Insieme', () => {
+    expect(ids('insieme')).toEqual(['insieme', 'storico', 'impostazioni']);
   });
 
   it('Solo Mese: niente Insieme', () => {

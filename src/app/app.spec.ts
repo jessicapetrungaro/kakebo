@@ -24,11 +24,11 @@ describe('App', () => {
   it('il menu segue la modalità e il tab passa alla prima voce se sparisce', () => {
     salvaModalita('completa');
     const app = TestBed.createComponent(App).componentInstance;
-    app.vai('storico');
-    expect(app.tab()).toBe('storico');
+    app.vai('mese');
+    expect(app.tab()).toBe('mese');
 
     salvaModalita('insieme');
-    expect(app.voci().map(v => v.id)).toEqual(['insieme', 'impostazioni']);
+    expect(app.voci().map(v => v.id)).toEqual(['insieme', 'storico', 'impostazioni']);
     expect(app.tab()).toBe('insieme');
     app.vai('mese');   // non è nel menu: ignorato
     expect(app.tab()).toBe('insieme');

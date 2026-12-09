@@ -87,6 +87,13 @@ export function quotaMia(totale: number, pagatoDa: 'io' | 'altro', divisione: 'm
 }
 
 /**
+ * Spesa davvero divisa tra i due: in comune e non pagata dall'altro "tutta per me".
+ * Solo queste contano in "speso insieme" (Insieme e Storico); le altre, come gli acquisti per l'altro, spostano solo il saldo.
+ */
+export const divisaTraNoi = (s: Spesa) =>
+  !!s.condivisa && !(s.condivisa.divisione === 'tutta' && s.condivisa.pagatoDa === 'altro');
+
+/**
  * Saldo tra le due persone: positivo = l'altro deve a me, negativo = io devo all'altro.
  * Se ho pagato io, l'altro mi deve la sua parte; se ha pagato l'altro, io gli devo la mia (metà o tutto).
  * Rimborsi e acquisti per l'altro spostano il saldo verso chi ha dato i soldi.

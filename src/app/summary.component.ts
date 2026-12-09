@@ -24,14 +24,12 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
 
       <!-- RIEPILOGO: card tinta come la barra del budget (verde, arancione dall'80%, rossa dal 90%) -->
       <section class="card eroe fade" [style.--c]="coloreLivello()">
-        <span class="bagliore" aria-hidden="true"></span>
-        <!-- Marchio in filigrana, come nella Home -->
-        <app-marchio class="filigrana" animato aria-hidden="true" />
+        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="nav">
           <button type="button" class="freccia" aria-label="Mese precedente" (click)="vai(-1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
           </button>
-          <span class="mese">{{ nomeMese() }}</span>
+          <span class="mese"><app-marchio class="segno-mese" animato aria-hidden="true" />{{ nomeMese() }}</span>
           <button type="button" class="freccia" aria-label="Mese successivo" [disabled]="corrente()" (click)="vai(1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
           </button>
@@ -42,7 +40,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
           </button>
         }
 
-        <span class="label">{{ corrente() ? 'Ancora disponibili' : 'Rimasti a fine mese' }}</span>
+        <span class="label">{{ corrente() ? 'Disponibili' : 'Rimasti a fine mese' }}</span>
         <span class="big num" [class.neg]="residuo() < 0">€ {{ residuoAnimato() | number: '1.0-0' }}<span class="di">/ € {{ budget() | number: '1.0-0' }}</span></span>
         <div class="meter" [class.attenzione]="livello() === 'attenzione'" [class.oltre]="livello() === 'oltre'" role="meter"
              [attr.aria-valuenow]="usato()" aria-valuemin="0" aria-valuemax="100"
@@ -233,15 +231,14 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- Riepilogo ---------- */
+    /* Come la card della Home: aurora coi colori del tema e contorno neutro */
     .eroe{position:relative;overflow:hidden;isolation:isolate;padding:8px 14px 12px;display:flex;flex-direction:column;gap:4px;
-          background:color-mix(in srgb,var(--c) 7%,var(--card));
-          box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 20%,var(--line)),0 10px 28px -18px color-mix(in srgb,var(--c) 60%,transparent);
+          background:var(--card);
+          box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
-    .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
-              background:var(--c);opacity:.15;filter:blur(42px);transition:background .45s}
-    .filigrana{position:absolute;z-index:-1;right:-34px;top:16px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     .nav{display:flex;align-items:center;justify-content:space-between;margin:0 -4px 0}
-    .mese{font-size:16px;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
+    .mese{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:650;letter-spacing:-.01em;text-transform:capitalize}
+    .segno-mese{font-size:20px;flex:none}
     .freccia{display:grid;place-items:center;width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;color:var(--ink);
              background:color-mix(in srgb,var(--card) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:transform .12s,opacity .2s}
     .freccia svg{width:16px;height:16px;stroke-width:2.2}
@@ -369,7 +366,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:right;padding:0}
     .euro input::placeholder{color:var(--muted)}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.bagliore,.bilancio,.meter > div,.barra > div{transition:none}.modifica,.dentro{animation:none}.giorno svg{transition:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.bilancio,.meter > div,.barra > div{transition:none}.modifica,.dentro{animation:none}.giorno svg{transition:none}}
   `],
 })
 export class SummaryComponent {

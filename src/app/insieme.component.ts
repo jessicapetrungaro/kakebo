@@ -35,9 +35,7 @@ type Voce = VoceInsieme;
 
       <!-- SALDO: chi deve quanto, da tutte le spese in comune non ancora saldate -->
       <section class="card eroe fade" [style.--c]="saldo() > 0 ? 'var(--pos)' : saldo() < 0 ? 'var(--neg)' : 'var(--accento)'">
-        <span class="bagliore" aria-hidden="true"></span>
-        <!-- Marchio in filigrana, come nella Home -->
-        <app-marchio class="filigrana" animato aria-hidden="true" />
+        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="testa-saldo">
           <span class="label">Saldo con {{ altro() }}</span>
           @if (saldo() !== 0) {
@@ -289,14 +287,12 @@ type Voce = VoceInsieme;
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* ---------- Saldo ---------- */
+    /* Come la card della Home: aurora coi colori del tema e contorno neutro */
     .eroe{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:6px;
-          background:color-mix(in srgb,var(--c) 8%,var(--card));
-          box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 22%,var(--line)),0 10px 28px -18px color-mix(in srgb,var(--c) 60%,transparent);
+          background:var(--card);
+          box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
-    .bagliore{position:absolute;z-index:-1;width:240px;height:240px;right:-80px;top:-100px;border-radius:50%;
-              background:var(--c);opacity:.15;filter:blur(42px)}
     .big{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.1}
-    .filigrana{position:absolute;z-index:-1;right:-34px;top:16px;font-size:150px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:-4px -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
     .sub{font-size:13px;color:var(--muted)}

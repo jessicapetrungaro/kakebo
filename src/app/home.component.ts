@@ -115,14 +115,6 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     /* Più alta, in proporzione allo schermo: data in alto, budget in fondo, cifra a metà tra i due */
     .hero{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:16px;
           min-height:clamp(280px,42svh,400px)}
-    .aurora{position:absolute;inset:0;z-index:-1;filter:blur(44px);opacity:.22}
-    .aurora i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%}
-    .aurora i:nth-child(1){background:var(--aurora-1);top:-45%;left:-15%;animation:deriva1 18s ease-in-out infinite alternate}
-    .aurora i:nth-child(2){background:var(--aurora-2);bottom:-55%;right:-12%;animation:deriva2 22s ease-in-out infinite alternate}
-    .aurora i:nth-child(3){background:var(--aurora-3);top:15%;left:40%;width:42%;opacity:.7;animation:deriva3 26s ease-in-out infinite alternate}
-    @keyframes deriva1{to{transform:translate(28%,18%) scale(1.15)}}
-    @keyframes deriva2{to{transform:translate(-24%,-14%) scale(.9)}}
-    @keyframes deriva3{to{transform:translate(-30%,22%) scale(1.25)}}
 
     .filigrana{position:absolute;z-index:-1;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     /* Durante la schermata di avvio la filigrana resta spenta: si disegna quando la Home diventa visibile */
@@ -201,7 +193,6 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .insieme .chev{flex:none;width:16px;height:16px;color:var(--muted);stroke-width:2.2}
 
     @media (prefers-reduced-motion:reduce){
-      .aurora i{animation:none}
       .barra > span,.disponibile,.aggiungi{transition:none}
     }
   `],

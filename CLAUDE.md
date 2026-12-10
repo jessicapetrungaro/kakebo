@@ -43,6 +43,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `impostazioni.component.ts` | Nome, partner, tema, colori, categorie, backup/ripristino |
 | `categorie.component.ts`, `categorie.service.ts` | Gestione categorie |
 | `marchio.component.ts`, `anima.ts` | Logo animato, numeri animati |
+| `feste.ts`, `pallina.component.ts`, `palline.component.ts`, `scende.ts` | Feste (8 dicembre – 6 gennaio): pallina in Home, due palline nel saldo di Insieme. Su iPhone Safari niente `z-index` negativo e niente due animazioni sulla stessa `transform` dello stesso elemento: la discesa la fa `scendiQuandoVisibile` (Web Animations) |
 | `dati.ts` | Segnali con i dati (`spese`, `saldi`, `mesi`, `categorie`, `speseDelMese`, `meseDi`, `statoInsieme`) e funzioni di scrittura. Leggero, senza Firebase |
 | `dati-cloud.ts` | Firestore per i dati dell'account: ascolto, scritture, primo accesso, spostamento delle spese in comune nella coppia |
 | `personale.ts` | Forma dei documenti in `utenti/{uid}` e funzioni pure (lettura, `meseDerivato`, `unisci` senza doppioni) |

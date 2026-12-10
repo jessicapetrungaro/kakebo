@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { scendiQuandoVisibile } from './scende';
 
 /*
  * Misure prese dalla filigrana della Home (`.filigrana` in home.component.ts): 220px, 56px oltre il bordo destro,
@@ -10,6 +11,8 @@ const SCALA = 220 / 72;
 const R = 10.5 * SCALA;
 const FORO = 7.6 * SCALA;
 const CENTRO = 122;
+/** Da quanto in alto scende: abbastanza perché la pallina parta fuori dalla card. */
+const SU = 170;
 
 /**
  * Pallina delle feste: scende dal bordo alto della card della Home appesa a un filo e si ferma
@@ -21,9 +24,10 @@ const CENTRO = 122;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- L'elemento scende, questo dentro dondola: su iPhone Safari due animazioni sulla stessa trasformazione
-         dello stesso elemento lasciano la pallina ferma alla partenza, sopra la card, dove non si vede -->
-    <div class="dondola">
+    <!-- Un div scende (scendiQuandoVisibile) e uno dentro dondola: su iPhone Safari due animazioni sulla
+         stessa trasformazione dello stesso elemento lasciano la pallina ferma alla partenza, sopra la card.
+         L'elemento del componente resta fermo al suo posto: è quello che si guarda per sapere se è visibile -->
+    <div class="scende"><div class="dondola">
     <svg width="80" [attr.height]="alto" [attr.viewBox]="'0 0 80 ' + alto" aria-hidden="true">
       <!-- Il filo parte ben sopra la card, così mentre la pallina scende non se ne vede la fine -->
       <line class="filo" x1="40" y1="-200" x2="40" [attr.y2]="centro - r - 8" />
@@ -34,13 +38,15 @@ const CENTRO = 122;
       <ellipse class="riflesso" [attr.cx]="40 - r * 0.45" [attr.cy]="centro - r * 0.5" [attr.rx]="r * 0.2" [attr.ry]="r * 0.34"
                [attr.transform]="'rotate(30 ' + (40 - r * 0.45) + ' ' + (centro - r * 0.5) + ')'" />
     </svg>
-    </div>`,
+    </div></div>`,
   styles: [`
     /* Il perno è sul bordo alto della card, sopra il centro della moneta del logo (54px dal bordo destro); opacità media.
        Sta dietro i testi senza z-index negativo, che Safari su iPhone non disegna: vedi .aurora in styles.scss */
-    :host{position:absolute;z-index:0;top:0;right:14px;width:80px;height:158px;transform-origin:40px 0;opacity:.55;pointer-events:none;
-          animation:scende 1.1s cubic-bezier(.3,1.35,.5,1) 1.25s both}
-    .dondola{position:absolute;inset:0;transform-origin:40px 0;animation:dondola 4.2s ease-in-out 2.35s infinite}
+    :host{position:absolute;z-index:0;top:0;right:14px;width:80px;height:158px;opacity:.55;pointer-events:none}
+    /* Prima della discesa resta sopra la card, fuori vista (la discesa la fa scendiQuandoVisibile) */
+    .scende{position:absolute;inset:0}
+    :host(.in-alto) .scende{transform:translateY(-170px)}   /* = SU */
+    .dondola{position:absolute;inset:0;transform-origin:40px 0;animation:dondola 4.2s ease-in-out 1.4s infinite}
     svg{position:absolute;left:0;top:0;overflow:visible;display:block}
     .filo{stroke:var(--muted);stroke-width:1.2}
     .attacco{fill:var(--oro)}
@@ -49,16 +55,17 @@ const CENTRO = 122;
     .riflesso{fill:#fff;animation:riflesso 3.4s ease-in-out infinite}
     /* Come la filigrana: spenta durante la schermata di avvio, così scende quando la Home diventa visibile */
     :host-context(html.in-avvio){display:none}
-    @keyframes scende{from{transform:translateY(-170px)}to{transform:translateY(0)}}
     @keyframes dondola{0%,100%{transform:rotate(0)}25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}}
     @keyframes riflesso{0%,100%{opacity:.15}50%{opacity:.6}}
     @media (prefers-reduced-motion: reduce){
-      :host,.dondola,.riflesso{animation:none}
+      .dondola,.riflesso{animation:none}
       .riflesso{opacity:.35}
     }
   `],
 })
 export class PallinaComponent {
+  constructor() { scendiQuandoVisibile(SU); }
+
   protected readonly r = R;
   protected readonly foro = FORO;
   protected readonly centro = CENTRO;

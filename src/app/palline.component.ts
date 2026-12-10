@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { altezzePalline } from './feste';
+import { scendiQuandoVisibile } from './scende';
 
 /*
  * Misure per la card del saldo di Insieme (alta circa 150px): le palline stanno sotto il centro della filigrana
@@ -11,6 +12,8 @@ const R = 22;
 const FORO = 16;
 const ALTO = 84;
 const SALTO = 22;
+/** Da quanto in alto scendono: abbastanza perché partano fuori dalla card. */
+const SU = 200;
 
 /**
  * Le due palline delle feste nella card del saldo di Insieme: una mia (colore del tema) e una dell'altra persona.
@@ -24,9 +27,10 @@ const SALTO = 22;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.pari]': 'altezze().mia === 0' },
   template: `
-    <!-- L'elemento scende, questo dentro dondola: su iPhone Safari due animazioni sulla stessa trasformazione
-         dello stesso elemento lasciano le palline ferme alla partenza, sopra la card, dove non si vedono -->
-    <div class="dondola">
+    <!-- Un div scende (scendiQuandoVisibile) e uno dentro dondola: su iPhone Safari due animazioni sulla
+         stessa trasformazione dello stesso elemento lasciano le palline ferme alla partenza, sopra la card.
+         L'elemento del componente resta fermo al suo posto: è quello che si guarda per sapere se è visibile -->
+    <div class="scende"><div class="dondola">
     @for (p of palline(); track p.chi) {
       <div class="pallina" [class]="p.chi" [style.transform]="'translateY(' + p.altezza * salto + 'px)'">
         <svg width="60" [attr.height]="alto + r + 4" [attr.viewBox]="'0 0 60 ' + (alto + r + 4)" aria-hidden="true">
@@ -45,13 +49,15 @@ const SALTO = 22;
     <svg class="tin" width="36" height="36" viewBox="0 0 36 36" [style.top.px]="alto - 18" aria-hidden="true">
       <path d="M18 2 L20.4 15.6 L34 18 L20.4 20.4 L18 34 L15.6 20.4 L2 18 L15.6 15.6 Z" />
     </svg>
-    </div>`,
+    </div></div>`,
   styles: [`
     /* Il perno è sul bordo alto della card, fra le due palline (54px dal bordo destro); opacità media.
        Stanno dietro i testi senza z-index negativo, che Safari su iPhone non disegna: vedi .aurora in styles.scss */
-    :host{position:absolute;z-index:0;top:0;right:2px;width:104px;height:132px;transform-origin:52px 0;opacity:.55;pointer-events:none;
-          animation:scende 1.1s cubic-bezier(.3,1.35,.5,1) 1.25s both}
-    .dondola{position:absolute;inset:0;transform-origin:52px 0;animation:dondola 4.2s ease-in-out 2.35s infinite}
+    :host{position:absolute;z-index:0;top:0;right:2px;width:104px;height:132px;opacity:.55;pointer-events:none}
+    /* Prima della discesa restano sopra la card, fuori vista (la discesa la fa scendiQuandoVisibile) */
+    .scende{position:absolute;inset:0}
+    :host(.in-alto) .scende{transform:translateY(-200px)}   /* = SU */
+    .dondola{position:absolute;inset:0;transform-origin:52px 0;animation:dondola 4.2s ease-in-out 1.4s infinite}
     .pallina{position:absolute;top:0;width:60px;height:110px;transition:transform 1.2s cubic-bezier(.3,1.35,.5,1)}
     /* Centri a 52 ± R (30 e 74px): alla pari distano 2R e si toccano */
     .mia{left:0}
@@ -68,18 +74,19 @@ const SALTO = 22;
     :host(.pari) .tin{animation:tin 1.4s ease-out 1.5s both}
     /* Come la filigrana: spente durante la schermata di avvio, così scendono quando la pagina diventa visibile */
     :host-context(html.in-avvio){display:none}
-    @keyframes scende{from{transform:translateY(-200px)}to{transform:translateY(0)}}
     @keyframes dondola{0%,100%{transform:rotate(0)}25%{transform:rotate(2.5deg)}75%{transform:rotate(-2.5deg)}}
     @keyframes riflesso{0%,100%{opacity:.15}50%{opacity:.6}}
     @keyframes tin{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
     @media (prefers-reduced-motion: reduce){
-      :host,.dondola,.riflesso,:host(.pari) .tin{animation:none}
+      .dondola,.riflesso,:host(.pari) .tin{animation:none}
       .pallina{transition:none}
       .riflesso{opacity:.35}
     }
   `],
 })
 export class PallineComponent {
+  constructor() { scendiQuandoVisibile(SU); }
+
   /** Saldo con l'altra persona: positivo se mi deve, negativo se le devo. */
   readonly saldo = input.required<number>();
 

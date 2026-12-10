@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { stagioneFeste } from './feste';
+import { FaseFeste, faseFeste, stagioneFeste } from './feste';
 
 // Preferenze salvate sul dispositivo (localStorage) e stato condiviso tra le pagine.
 // Le chiavi restano «kakebo-…» anche dopo il cambio di nome: cambiarle farebbe perdere le impostazioni salvate.
@@ -16,6 +16,8 @@ export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tem
   modalita: 'kakebo-modalita',
   /** Feste (anno del loro dicembre) in cui il tema delle feste è già stato messo in automatico: una volta per stagione. */
   feste: 'kakebo-feste',
+  /** Come feste, per il tema di Capodanno (dal 31 dicembre). */
+  capodanno: 'kakebo-capodanno',
   /** Colori scelti prima del tema delle feste, da rimettere quando le feste finiscono. */
   coloriPrima: 'kakebo-colori-prima' } as const;
 
@@ -26,7 +28,7 @@ let alCambio: (() => void) | undefined;
 export function seguiPreferenze(fn: () => void) { alCambio = fn; }
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '2.9.0';
+export const VERSIONE_APP = '2.10.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');
@@ -64,7 +66,7 @@ export function applicaTema(t: Tema) {
 }
 
 // ---------- Colori (palette in stile giapponese, definite in styles.scss) ----------
-export type Colori = 'indaco' | 'shu' | 'matcha' | 'ebicha' | 'seiji' | 'sakura' | 'feste';
+export type Colori = 'indaco' | 'shu' | 'matcha' | 'ebicha' | 'seiji' | 'sakura' | 'feste' | 'capodanno';
 export const TEMI_COLORE: { v: Colori; nome: string; sotto: string; tinta: string }[] = [
   { v: 'indaco', nome: 'Indaco', sotto: 'blu ai-iro', tinta: '#2b4c7e' },
   { v: 'shu', nome: 'Shu', sotto: 'vermiglio dei torii', tinta: '#c4502b' },
@@ -72,8 +74,9 @@ export const TEMI_COLORE: { v: Colori; nome: string; sotto: string; tinta: strin
   { v: 'ebicha', nome: 'Ebicha', sotto: 'rosso vinaccia', tinta: '#7c3a46' },
   { v: 'seiji', nome: 'Seiji', sotto: 'verde celadon', tinta: '#2f7a72' },
   { v: 'sakura', nome: 'Sakura', sotto: 'rosa ciliegio', tinta: '#f2b6c6' },
-  // Solo durante le feste (vedi controllaFeste): la tinta è metà abete e metà rosso
+  // Solo durante le feste, ciascuno nella sua fase (vedi controllaFeste): non sono fra i pallini di Impostazioni
   { v: 'feste', nome: 'Feste', sotto: 'abete, rosso e oro', tinta: 'linear-gradient(135deg, #1f4a35 50%, #b0232f 50%)' },
+  { v: 'capodanno', nome: 'Capodanno', sotto: 'blu notte e oro', tinta: 'linear-gradient(135deg, #1b2a4e 50%, #c9a24a 50%)' },
 ];
 const coloriSalvati = localStorage.getItem(CHIAVI_LOCALI.colori);
 export const colori = signal<Colori>(TEMI_COLORE.find(t => t.v === coloriSalvati)?.v ?? 'indaco');
@@ -85,68 +88,84 @@ export function applicaColori(c: Colori) {
   alCambio?.();
 }
 
-// ---------- Tema delle feste ----------
-// Dall'8 dicembre l'app passa da sola al tema delle feste, una volta per stagione: se poi si sceglie un altro tema in
-// Impostazioni resta quello. Finite le feste (dopo il 6 gennaio) torna il tema di prima.
+// ---------- Temi delle feste ----------
+// Le feste hanno due temi, messi da soli una volta per stagione: "Feste" dall'8 dicembre e "Capodanno" dal 31 dicembre.
+// Se poi si sceglie un altro tema in Impostazioni resta quello fino alla fase successiva. Finite le feste (dopo il
+// 6 gennaio) tornano i colori di prima.
 
-/** Vero se il tema delle feste l'ha appena messo questo telefono e non è stato ancora cambiato a mano. */
+/** Il tema di ciascuna fase delle feste. */
+export const TEMA_DELLA_FASE: Record<FaseFeste, Colori> = { natale: 'feste', capodanno: 'capodanno' };
+/** Vero per i temi che esistono solo durante le feste. */
+export const temaDelleFeste = (c: unknown) => c === 'feste' || c === 'capodanno';
+const chiaveFase = (f: FaseFeste) => (f === 'natale' ? CHIAVI_LOCALI.feste : CHIAVI_LOCALI.capodanno);
+
+/** Vero se il tema della fase l'ha appena messo questo telefono e non è stato ancora cambiato a mano. */
 let festeAutomatiche = false;
 
 const temaValido = (v: unknown): v is Colori => TEMI_COLORE.some(t => t.v === v);
-/** Feste in cui il tema delle feste è già stato messo (salvate anche sull'account). */
-export const stagioneFesteFatta = () => localStorage.getItem(CHIAVI_LOCALI.feste) ?? undefined;
+/** Feste (anno del loro dicembre) in cui il tema della fase è già stato messo (salvate anche sull'account). */
+export const faseFatta = (f: FaseFeste) => localStorage.getItem(chiaveFase(f)) ?? undefined;
 
-/** Colori scelti a mano in Impostazioni: da qui in poi in questa stagione il tema non cambia più da solo. */
+/** Colori scelti a mano in Impostazioni: da qui in poi, in questa fase, il tema non cambia più da solo. */
 export function scegliColori(c: Colori) {
   festeAutomatiche = false;
   applicaColori(c);
 }
 
-/** Interruttore del tema delle feste in Impostazioni: acceso ricorda i colori di adesso, spento li rimette. */
-export function usaTemaFeste(si: boolean) {
-  if (si === (colori() === 'feste')) return;
-  if (si) {
-    localStorage.setItem(CHIAVI_LOCALI.coloriPrima, colori());
-    scegliColori('feste');
-  } else {
-    const prima = localStorage.getItem(CHIAVI_LOCALI.coloriPrima);
-    localStorage.removeItem(CHIAVI_LOCALI.coloriPrima);
-    scegliColori(temaValido(prima) && prima !== 'feste' ? prima : 'indaco');
-  }
+/** Mette un tema delle feste, ricordando i colori scelti prima (se non sono già quelli di un tema delle feste). */
+function mettiTemaDelleFeste(c: Colori) {
+  if (!temaDelleFeste(colori())) localStorage.setItem(CHIAVI_LOCALI.coloriPrima, colori());
+  applicaColori(c);
+}
+
+/** Rimette i colori scelti prima delle feste. */
+function rimettiColoriDiPrima() {
+  const prima = localStorage.getItem(CHIAVI_LOCALI.coloriPrima);
+  localStorage.removeItem(CHIAVI_LOCALI.coloriPrima);
+  applicaColori(temaValido(prima) && !temaDelleFeste(prima) ? prima : 'indaco');
+}
+
+/** Interruttore del tema della fase in Impostazioni: acceso ricorda i colori di adesso, spento li rimette. */
+export function usaTemaFeste(si: boolean, fase: FaseFeste) {
+  const c = TEMA_DELLA_FASE[fase];
+  if (si === (colori() === c)) return;
+  festeAutomatiche = false;
+  if (si) mettiTemaDelleFeste(c);
+  else rimettiColoriDiPrima();
 }
 
 /** Da chiamare all'apertura e a ogni cambio di giorno (oggi: AAAA-MM-GG). */
 export function controllaFeste(oggi: string) {
-  const stagione = stagioneFeste(oggi);
-  if (stagione) {
-    if (stagioneFesteFatta() === stagione) return;
-    localStorage.setItem(CHIAVI_LOCALI.feste, stagione);
-    if (colori() !== 'feste') {
-      localStorage.setItem(CHIAVI_LOCALI.coloriPrima, colori());
+  const fase = faseFeste(oggi), stagione = stagioneFeste(oggi);
+  if (fase && stagione) {
+    if (faseFatta(fase) === stagione) return;
+    localStorage.setItem(chiaveFase(fase), stagione);
+    if (colori() !== TEMA_DELLA_FASE[fase]) {
       festeAutomatiche = true;
-      applicaColori('feste');
+      mettiTemaDelleFeste(TEMA_DELLA_FASE[fase]);
     }
-  } else if (colori() === 'feste') {
-    const prima = localStorage.getItem(CHIAVI_LOCALI.coloriPrima);
-    localStorage.removeItem(CHIAVI_LOCALI.coloriPrima);
-    applicaColori(temaValido(prima) && prima !== 'feste' ? prima : 'indaco');
+  } else if (temaDelleFeste(colori())) {
+    rimettiColoriDiPrima();
   }
 }
 
 /**
- * Colori arrivati dall'account al primo allineamento (stagioneAccount: feste in cui l'account ha già avuto il tema).
- * Se il tema delle feste l'ha appena messo questo telefono e l'account non l'ha ancora avuto, resta quello e i colori
- * dell'account diventano quelli da rimettere dopo le feste. A feste finite il tema delle feste dell'account non vale più.
+ * Colori arrivati dall'account al primo allineamento (fatte: feste in cui l'account ha già avuto il tema di ciascuna
+ * fase). Se il tema della fase l'ha appena messo questo telefono e l'account non l'ha ancora avuto, resta quello e i
+ * colori dell'account diventano quelli da rimettere dopo le feste. Un tema delle feste fuori dalla sua fase non vale più.
  */
-export function coloriDallAccount(c: string | undefined, stagioneAccount: string | undefined, oggi: string) {
+export function coloriDallAccount(c: string | undefined, fatte: { feste?: string; capodanno?: string }, oggi: string) {
   if (!temaValido(c)) return;
-  const stagione = stagioneFeste(oggi);
-  if (c === 'feste' && !stagione) return;
-  if (stagione && stagioneAccount !== stagione && festeAutomatiche && c !== 'feste') {
-    localStorage.setItem(CHIAVI_LOCALI.coloriPrima, c);
-    return;
+  const fase = faseFeste(oggi), stagione = stagioneFeste(oggi);
+  if (temaDelleFeste(c) && (!fase || c !== TEMA_DELLA_FASE[fase])) return;
+  if (fase && stagione) {
+    const fattaSullAccount = (fase === 'natale' ? fatte.feste : fatte.capodanno) === stagione;
+    if (!fattaSullAccount && festeAutomatiche && !temaDelleFeste(c)) {
+      localStorage.setItem(CHIAVI_LOCALI.coloriPrima, c);
+      return;
+    }
+    if (fattaSullAccount) localStorage.setItem(chiaveFase(fase), stagione);
   }
-  if (stagione && stagioneAccount === stagione) localStorage.setItem(CHIAVI_LOCALI.feste, stagione);
   applicaColori(c);
 }
 

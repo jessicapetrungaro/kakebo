@@ -8,7 +8,7 @@ import { categorie, datiMesi, datiUtente, modificheInAttesa, sincronizzato } fro
 import { condivisione, coppia } from './coppia';
 import { saldoVersoCloud, spesaVersoCloud } from './comune';
 import { Tema, applicaTema, colori, coloriDallAccount, modalita, modalitaValida, nomePartner, nomeUtente,
-         salvaModalita, salvaNomePartner, salvaNomeUtente, seguiPreferenze, stagioneFesteFatta, tema } from './utente';
+         salvaModalita, salvaNomePartner, salvaNomeUtente, seguiPreferenze, faseFatta, tema } from './utente';
 
 // Dati dell'account su Firestore (struttura in ./personale): li ascolta, li scrive e al primo accesso sposta
 // sull'account i dati salvati sul telefono dalla versione precedente dell'app.
@@ -160,9 +160,10 @@ async function scriviUnione(telefono: Istantanea): Promise<{ ok: boolean; arriva
 
 const preferenzeLocali = (): Preferenze => ({ nome: nomeUtente(), partner: nomePartner(), tema: tema(), colori: colori(),
                                                ...(modalita() ? { modalita: modalita()! } : {}),
-                                               ...(stagioneFesteFatta() ? { feste: stagioneFesteFatta() } : {}) });
+                                               ...(faseFatta('natale') ? { feste: faseFatta('natale') } : {}),
+                                               ...(faseFatta('capodanno') ? { capodanno: faseFatta('capodanno') } : {}) });
 /** Per confrontare due preferenze senza badare all'ordine dei campi (Firestore li restituisce in ordine alfabetico). */
-const testoPreferenze = (p?: Preferenze) => JSON.stringify([p?.nome ?? '', p?.partner ?? '', p?.tema ?? '', p?.colori ?? '', p?.modalita ?? '', p?.feste ?? '']);
+const testoPreferenze = (p?: Preferenze) => JSON.stringify([p?.nome ?? '', p?.partner ?? '', p?.tema ?? '', p?.colori ?? '', p?.modalita ?? '', p?.feste ?? '', p?.capodanno ?? '']);
 
 /** Al primo allineamento vince l'account (le preferenze vuote non coprono quelle del telefono); poi ogni modifica va sull'account. */
 function allineaPreferenze(id: string) {
@@ -171,7 +172,7 @@ function allineaPreferenze(id: string) {
     if (p.nome) salvaNomeUtente(p.nome);
     if (p.partner) salvaNomePartner(p.partner);
     if (p.tema === 'auto' || p.tema === 'chiaro' || p.tema === 'scuro') applicaTema(p.tema as Tema);
-    coloriDallAccount(p.colori, p.feste, new Date().toLocaleDateString('sv-SE'));
+    coloriDallAccount(p.colori, { feste: p.feste, capodanno: p.capodanno }, new Date().toLocaleDateString('sv-SE'));
     // Chi l'ha già scelta su un altro telefono non se la vede richiedere
     if (modalitaValida(p.modalita)) salvaModalita(p.modalita);
   }

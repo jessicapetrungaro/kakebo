@@ -43,7 +43,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `impostazioni.component.ts` | Nome, partner, tema, colori, categorie, backup/ripristino |
 | `categorie.component.ts`, `categorie.service.ts` | Gestione categorie |
 | `marchio.component.ts`, `anima.ts` | Logo animato, numeri animati |
-| `feste.ts`, `pallina.component.ts`, `palline.component.ts`, `stelline.component.ts`, `neve.component.ts` | Feste (8 dicembre – 6 gennaio): pallina in Home, neve leggera nella prima card di Home, Mese, Insieme e Storico, ensō d'oro all'apertura, due palline nel saldo di Insieme che dondolano e fanno il brindisi quando si è in pari, stelline dal bottone "Aggiungi spesa" dopo un salvataggio. Tema colore `feste` messo da solo una volta per stagione (`controllaFeste` in `utente.ts`, stagione anche in `preferenze.feste`), poi torna il tema di prima. In Impostazioni ha una card a parte con interruttore e giorni che restano (`usaTemaFeste`, `giorniAllaFineFeste`). Su iPhone Safari niente `z-index` negativo e niente animazioni di entrata (discesa, dissolvenza): davano problemi |
+| `feste.ts`, `pallina.component.ts`, `palline.component.ts`, `orologio.component.ts`, `moneta-oro.component.ts`, `neve.component.ts`, `stelline.component.ts` | Feste (8 dicembre – 6 gennaio) in due fasi (`faseFeste`): Natale fino al 30 dicembre (pallina in Home, neve nelle prime card, alberello in fondo alla Home) e Capodanno dal 31 dicembre (moneta d'oro che fa due giri e luccica, bollicine, flûte che brindano, "Buon anno" il 1° gennaio). In tutte e due: ensō d'oro all'apertura, card del saldo di Insieme con le palline a Natale e un orologio a Capodanno (chi deve ha la lancetta indietro, in pari scocca la mezzanotte; `lancetteOrologio`), con il brindisi quando si è in pari, stelline dal bottone "Aggiungi spesa" dopo un salvataggio. Temi colore `feste` e `capodanno` messi da soli una volta per fase (`controllaFeste` in `utente.ts`, fasi fatte anche in `preferenze.feste`/`preferenze.capodanno`), poi torna il tema di prima; in Impostazioni card a parte con interruttore e giorni che restano (`usaTemaFeste`, `giorniAllaFineFeste`). Su iPhone Safari niente `z-index` negativo; le animazioni di entrata (discesa, dissolvenza) davano problemi: provare sul telefono il giro della moneta e il brindisi |
 | `dati.ts` | Segnali con i dati (`spese`, `saldi`, `mesi`, `categorie`, `speseDelMese`, `meseDi`, `statoInsieme`) e funzioni di scrittura. Leggero, senza Firebase |
 | `dati-cloud.ts` | Firestore per i dati dell'account: ascolto, scritture, primo accesso, spostamento delle spese in comune nella coppia |
 | `personale.ts` | Forma dei documenti in `utenti/{uid}` e funzioni pure (lettura, `meseDerivato`, `unisci` senza doppioni) |
@@ -53,7 +53,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `account.ts`, `firebase.ts` | Accesso con Google, Firebase caricato a parte |
 | `coppia.ts`, `coppia-cloud.ts`, `comune.ts` | Spese in comune condivise in `coppie/{id}`, inviti, conversioni |
 | `models.ts` | Interfacce (`Spesa`, `Mese`, `Categoria`, `Saldo`, `Condivisa`, `Rata`) e funzioni pure (`calcolaSaldo`, `quotaMia`, `divisaTraNoi`, `dividiInRate`…) |
-| `periodo.service.ts` | Data corrente condivisa (`oggi`, `meseCorrente`, `meseSelezionato`), prepara il mese nuovo |
+| `periodo.service.ts` | Data corrente condivisa (`oggi`, `meseCorrente`, `meseSelezionato`), prepara il mese nuovo. `oggiFeste`: data per i decori delle feste, che il pannello Prove può fingere (`dataFinta`, solo in memoria, mai per i dati né per il cambio automatico del tema) |
 | `utente.ts` | Preferenze in localStorage, tema/colori, `modalita`, `VERSIONE_APP` |
 | `styles.scss` | Variabili CSS globali e temi colore |
 
@@ -74,7 +74,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 - Prettier: `printWidth` 100, apici singoli, indentazione 2 spazi.
 - Grandezze del testo in `rem` (mai `px`), così si regolano tutte insieme da `html { font-size }` in `styles.scss`. Fanno eccezione le misure del logo (`app-marchio`, `.filigrana`, `.segno-*`), che restano in `px`.
 - Colori sempre da variabili CSS (`--ink`, `--muted`, `--card`, `--accento`, `--pos`, `--neg`…). Le categorie usano `var(--cat-0..11)` (uguali per tutti i temi, una coppia chiaro/scuro ciascuna): solo per pallini e barre, mai per il testo.
-- Tema chiaro/scuro con `color-scheme` + `light-dark()`; temi colore (indaco, shu, matcha, ebicha, seiji, sakura, più `feste` solo durante le feste) via `data-colori` su `<html>`.
+- Tema chiaro/scuro con `color-scheme` + `light-dark()`; temi colore (indaco, shu, matcha, ebicha, seiji, sakura, più `feste` e `capodanno` solo durante le feste) via `data-colori` su `<html>`.
 - Rispetta `prefers-reduced-motion` nelle animazioni e le safe area di iPhone (`env(safe-area-inset-*)`).
 - A ogni pubblicazione aggiorna `VERSIONE_APP` in `utente.ts`.
 - Jessica vuole confermare prima di commit, push o PR: proponi le modifiche e aspetta il suo ok.

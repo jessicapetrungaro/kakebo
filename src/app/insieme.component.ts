@@ -13,9 +13,10 @@ import { modalita, nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { PallineComponent } from './palline.component';
+import { OrologioComponent } from './orologio.component';
 import { StellineComponent } from './stelline.component';
 import { NeveComponent } from './neve.component';
-import { periodoDelleFeste } from './feste';
+import { faseFeste } from './feste';
 import { evidenziate } from './novita-insieme';
 import { accedi, account, messaggioErroreAccesso } from './account';
 import { accettaInvito, condivisione, coppia, dimenticaInvito, eliminaComune, invitoNascosto, invitoRicevuto, leggiInvito, linkInviato, mandaInvito, nascondiInvito, salvaComune } from './coppia';
@@ -33,7 +34,7 @@ type Voce = VoceInsieme;
 @Component({
   selector: 'app-insieme',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, PallineComponent, FiltroSpeseComponent, StellineComponent, NeveComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, PallineComponent, OrologioComponent, FiltroSpeseComponent, StellineComponent, NeveComponent],
   template: `
     <div class="page">
 
@@ -42,9 +43,11 @@ type Voce = VoceInsieme;
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <app-neve />
         <!-- In Solo Insieme questa è la prima pagina: marchio in filigrana come nella Home.
-             Durante le feste la moneta lascia il posto alle due palline, una per ciascuno, che seguono il saldo. -->
+             Durante le feste la moneta lascia il posto a due segni che seguono il saldo, uno per ciascuno: a Natale
+             le due palline, a Capodanno le due lancette di un orologio che scocca la mezzanotte quando si è in pari. -->
         @if (soloInsieme()) { <app-marchio class="filigrana" animato [senzaMoneta]="feste()" aria-hidden="true" /> }
-        @if (feste()) { <app-palline [saldo]="saldo()" /> }
+        @if (fase() === 'natale') { <app-palline [saldo]="saldo()" /> }
+        @if (fase() === 'capodanno') { <app-orologio [saldo]="saldo()" /> }
         <div class="testa-saldo">
           <span class="label">Saldo con {{ altro() }}</span>
           @if (saldo() !== 0) {
@@ -450,8 +453,9 @@ export class InsiemeComponent {
   nome = nomePartner;
   /** In Solo Insieme manca la Home: il marchio va anche in filigrana sulla card del saldo. */
   soloInsieme = computed(() => modalita() === 'insieme');
-  /** Dall'8 dicembre al 6 gennaio la card del saldo ha le due palline delle feste. */
-  feste = computed(() => periodoDelleFeste(this.periodo.oggi()));
+  /** Natale o Capodanno (8 dicembre – 6 gennaio): palline o orologio nella card del saldo. */
+  fase = computed(() => faseFeste(this.periodo.oggiFeste()));
+  feste = computed(() => this.fase() !== null);
   /** Nome da mostrare anche se non è ancora stato impostato. */
   altro = computed(() => this.nome() || 'Partner');
 

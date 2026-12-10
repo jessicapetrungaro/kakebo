@@ -7,7 +7,8 @@ import { MarchioComponent } from './marchio.component';
 import { PallinaComponent } from './pallina.component';
 import { StellineComponent } from './stelline.component';
 import { NeveComponent } from './neve.component';
-import { periodoDelleFeste } from './feste';
+import { MonetaOroComponent } from './moneta-oro.component';
+import { faseFeste, periodoDelleFeste, salutoDelGiorno } from './feste';
 import { numeroNovita } from './novita-insieme';
 
 import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
@@ -15,7 +16,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [DecimalPipe, MarchioComponent, PallinaComponent, StellineComponent, NeveComponent],
+  imports: [DecimalPipe, MarchioComponent, PallinaComponent, StellineComponent, NeveComponent, MonetaOroComponent],
   template: `
     <div class="page">
 
@@ -24,17 +25,17 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <app-neve />
         <!-- Marchio in filigrana: grande, tenue, a destra accanto al numero, tagliato dal bordo.
-             Durante le feste la sua moneta lascia il posto alla pallina, che scende appesa a un filo. -->
+             Durante le feste la sua moneta lascia il posto alla pallina appesa a un filo (Natale)
+             e poi alla moneta d'oro che fa due giri all'apertura (Capodanno). -->
         <app-marchio class="filigrana" animato [senzaMoneta]="feste()" [oro]="feste()" aria-hidden="true" />
-        @if (feste()) {
-          <app-pallina />
-        }
+        @if (fase() === 'natale') { <app-pallina /> }
+        @if (fase() === 'capodanno') { <app-moneta-oro /> }
 
         <div class="corpo">
           <!-- Data in prima riga, saluto sotto -->
           <div class="intesta">
             <span class="data">{{ dataOggi() }}</span>
-            @if (nome()) { <span class="saluto">{{ periodo.saluto() }}, {{ nome() }}</span> }
+            @if (nome()) { <span class="saluto">{{ saluto() }}, {{ nome() }}</span> }
           </div>
 
           @if (oggi().stato === 'senza-entrate') {
@@ -118,9 +119,16 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
       </button>
 
       <!-- Firma in fondo allo schermo: logo piccolo e motto scritto a pennello. Durante le feste, al posto del logo,
-           un alberello di Natale: abete, stella d'oro, tre palline rosse -->
+           un alberello di Natale (abete, stella d'oro, tre palline rosse) e poi, a Capodanno, due flûte che all'apertura
+           si avvicinano e brindano con un piccolo lampo d'oro -->
       <footer class="firma fade" style="animation-delay:.18s">
-        @if (feste()) {
+        @if (fase() === 'capodanno') {
+          <svg class="flute" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="sx"><path class="calice" d="M4.6 3h4.8l-.4 6.2a2 2 0 0 1-4 0z" /><path class="gambo" d="M7 11.2v7.3M4.8 19h4.4" /></g>
+            <g class="dx"><path class="calice" d="M14.6 3h4.8l-.4 6.2a2 2 0 0 1-4 0z" /><path class="gambo" d="M17 11.2v7.3M14.8 19h4.4" /></g>
+            <path class="tin" d="M12 -1.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" />
+          </svg>
+        } @else if (fase() === 'natale') {
           <svg class="alberello" viewBox="0 0 24 24" aria-hidden="true">
             <path class="ramo" d="M12 4.6 7.4 10.8h2.1L6 15.8h2.4L5 20.8h14l-3.4-5h2.4l-3.5-5h2.1z" />
             <rect class="tronco" x="10.8" y="20.8" width="2.4" height="2.6" rx=".5" />
@@ -145,6 +153,16 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .alberello .tronco{fill:light-dark(#7a4a2a,#a0683e)}
     .alberello .palla{fill:light-dark(#b0232f,#e0505c)}
     .alberello .stella{fill:var(--oro)}
+    .flute{width:22px;height:22px;stroke:none;margin-top:-3px;overflow:visible}
+    .flute .calice{fill:var(--oro)}
+    .flute .gambo{fill:none;stroke:var(--argento,var(--muted));stroke-width:1.3}
+    .flute g{transform-box:view-box;animation:1.1s cubic-bezier(.3,.8,.4,1) .8s both}
+    .flute .sx{transform-origin:7px 19px;transform:rotate(9deg);animation-name:flute-sx}
+    .flute .dx{transform-origin:17px 19px;transform:rotate(-9deg);animation-name:flute-dx}
+    .flute .tin{fill:var(--oro);transform-box:fill-box;transform-origin:center;opacity:0;animation:tin-flute 1.2s ease-out 1.35s both}
+    @keyframes flute-sx{0%{transform:translateX(-2.5px) rotate(0)}55%{transform:translateX(0) rotate(10.5deg)}72%{transform:rotate(8deg)}100%{transform:rotate(9deg)}}
+    @keyframes flute-dx{0%{transform:translateX(2.5px) rotate(0)}55%{transform:translateX(0) rotate(-10.5deg)}72%{transform:rotate(-8deg)}100%{transform:rotate(-9deg)}}
+    @keyframes tin-flute{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.7)}}
     .firma span{font-family:'Zen Kurenaido',cursive;font-size:0.9375rem;line-height:1.2}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .neg{color:var(--neg)}
@@ -240,7 +258,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 
     @media (prefers-reduced-motion:reduce){
       .barra > span,.disponibile,.aggiungi{transition:none}
-      .filigrana.oro{animation:none}
+      .filigrana.oro,.flute g,.flute .tin{animation:none}
     }
   `],
 })
@@ -259,8 +277,12 @@ export class HomeComponent {
   novita = numeroNovita;
   private chiave = this.periodo.meseCorrente;
 
-  /** Dall'8 dicembre al 6 gennaio la Home ha la pallina delle feste. */
-  feste = computed(() => periodoDelleFeste(this.periodo.oggi()));
+  /** Dall'8 dicembre al 6 gennaio la Home ha i decori delle feste. */
+  feste = computed(() => periodoDelleFeste(this.periodo.oggiFeste()));
+  /** Natale (pallina, alberello) fino al 30 dicembre, poi Capodanno (moneta d'oro, flûte). */
+  fase = computed(() => faseFeste(this.periodo.oggiFeste()));
+  /** "Buon anno" il 1° gennaio, altrimenti il saluto per l'ora. */
+  saluto = computed(() => salutoDelGiorno(this.periodo.oggiFeste(), this.periodo.saluto()));
 
   dataOggi = computed(() => new Date(this.periodo.oggi() + 'T12:00')
     .toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }));

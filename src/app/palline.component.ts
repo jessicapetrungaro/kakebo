@@ -65,7 +65,7 @@ const SALTO = 22;
     .attacco{fill:var(--oro)}
     .mia .moneta{fill:var(--accento)}
     .sua .moneta{fill:var(--pallina-sua,var(--aurora-3))}
-    .foro{fill:var(--card)}
+    .foro{fill:var(--foro-moneta,var(--card))}
     .riflesso{fill:#fff;animation:riflesso 3.4s ease-in-out infinite}
     .tin{left:34px;width:36px;height:36px;fill:var(--oro);opacity:0;transform-origin:center}
     .schizzo{position:absolute;left:47px;width:9px;height:9px;fill:var(--oro);opacity:0}

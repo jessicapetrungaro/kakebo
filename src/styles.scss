@@ -105,12 +105,44 @@ html[data-colori='feste'] {
   --aurora-1: light-dark(#b0232f, #c42f3c); --aurora-2: #d9b45a; --aurora-3: light-dark(#1f4a35, #2f7a55);
   // Palline: rossa quella della Home e quella dell'altra persona in Insieme (la mia resta abete)
   --pallina: light-dark(#b0232f, #d03a47); --pallina-sua: light-dark(#b0232f, #d03a47);
-  // Abete del bottone e della pillola del menu, e luce d'oro che passa sul loro bordo
-  --abete: linear-gradient(160deg, #2a5d44, #1a3f2d);
+  // Pieno (abete) del bottone e della pillola del menu, luce d'oro che passa sul loro bordo, "+" sull'oro, ombra
+  --pieno: linear-gradient(160deg, #2a5d44, #1a3f2d);
   --oro-luce: linear-gradient(110deg, #a87a22 0%, #d9b45a 30%, #fff1c2 48%, #d9b45a 62%, #a87a22 100%);
-  // Card della Home: velatura rossa che sfuma nel beige (nel tema scuro resta la card normale)
+  --su-oro: #1a3f2d; --ombra-pieno: rgba(31, 74, 53, .45);
+  // Prime card delle pagine: velatura rossa che sfuma nel beige (nel tema scuro resta la card normale), grigio più scuro
   --carta-1: light-dark(#f8ddd6, #18231d); --carta-2: light-dark(#fbeae2, #18231d);
-  --carta-bordo: light-dark(#ecc8bd, #2a382f);
+  --carta-bordo: light-dark(#ecc8bd, #2a382f); --muted-carta: light-dark(#6c5a48, #a8a08c);
+  --carta: linear-gradient(165deg, var(--carta-1), var(--carta-2) 45%, var(--card));
+}
+// Capodanno: messo da solo dal 31 dicembre al posto di Feste (vedi controllaFeste in utente.ts). Elegante: blu notte,
+// oro champagne e argento; base grigio perla nel tema chiaro, blu mezzanotte nello scuro.
+html[data-colori='capodanno'] {
+  --bg: light-dark(#eceef4, #0a0f1e);
+  --card: light-dark(#fbfcfe, #121a2d);
+  --field: light-dark(#f3f4f8, #0f1626);
+  --line: light-dark(#dce0ea, #232c45);
+  --track: light-dark(#e3e6ee, #232c45);
+  --ink: light-dark(#141a2e, #ece6d6);
+  --on-ink: light-dark(#fbfcfe, #0a0f1e);
+  --muted: light-dark(#5b6276, #9aa2b8);
+  --pos: light-dark(#2a7563, #6cc0a8);
+  --neg: light-dark(#b5452a, #ec7b5f);
+  --oro: light-dark(#b8913a, #e0c070);
+  --argento: light-dark(#9aa4b8, #c3cad8);
+  --accento: light-dark(#1b2a4e, #2f4577);
+  --su-accento: #f1dfa8;   // oro chiaro sul blu notte
+  --aurora-1: light-dark(#1b2a4e, #3a5ba8); --aurora-2: #d9b45a; --aurora-3: #8fa3c8;
+  // In Insieme la mia pallina è blu notte (l'accento), quella dell'altra persona d'oro
+  --pallina-sua: light-dark(#b8913a, #e0c070);
+  --pieno: linear-gradient(160deg, #263a6a, #141f3c);
+  --oro-luce: linear-gradient(110deg, #8c7a52 0%, #cdb37a 28%, #fbf3dc 45%, #dfe4ee 55%, #cdb37a 70%, #8c7a52 100%);
+  --su-oro: #141f3c; --ombra-pieno: rgba(20, 32, 61, .45);
+  // Prime card delle pagine: blu deciso e quasi uniforme, così sono tutte uguali qualunque sia la loro altezza
+  // (grigio del testo più scuro per il contrasto sul blu). Il foro delle monete prende il blu della card.
+  --carta-1: light-dark(#cdd8f0, #1d2c57); --carta-2: light-dark(#dde5f6, #17244b);
+  --carta-bordo: light-dark(#bccae6, #2c3d6e); --muted-carta: light-dark(#4b5368, #a3acc4);
+  --carta: linear-gradient(165deg, var(--carta-1), var(--carta-2));
+  --foro-moneta: var(--carta-2);
 }
 
 body {
@@ -150,7 +182,7 @@ body {
 // tutto quello che viene dopo nella card sale a z-index 1, sopra di loro.
 .aurora { position: absolute; inset: 0; z-index: 0; filter: blur(44px); opacity: .22; pointer-events: none; }
 // Con :where la regola non pesa: un elemento che ha già la sua position (es. absolute) la tiene
-:where(.aurora ~ :not(.aurora, .filigrana, app-pallina, app-palline, app-neve)) { position: relative; z-index: 1; }
+:where(.aurora ~ :not(.aurora, .filigrana, app-pallina, app-palline, app-neve, app-moneta-oro)) { position: relative; z-index: 1; }
 .aurora i { position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; }
 .aurora i:nth-child(1) { background: var(--aurora-1); top: -45%; left: -15%; animation: deriva1 18s ease-in-out infinite alternate; }
 .aurora i:nth-child(2) { background: var(--aurora-2); bottom: -55%; right: -12%; animation: deriva2 22s ease-in-out infinite alternate; }
@@ -161,34 +193,34 @@ body {
 @media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
 
 // ---------- Feste ----------
-// La neve delle prime card è in neve.component.ts
+// La neve (e a Capodanno le bollicine) delle prime card è in neve.component.ts
 
-// Tema delle feste: prima card di ogni pagina (Home, Mese, Insieme, Storico) più rossa, tutte uguali
-// (testo grigio un po' più scuro per il contrasto sul rosato)
-html[data-colori='feste'] :is(app-home .hero, .eroe) {
-  --muted: light-dark(#6c5a48, #a8a08c);
-  background: linear-gradient(165deg, var(--carta-1), var(--carta-2) 45%, var(--card));
+// Temi delle feste (Feste e Capodanno): prima card di ogni pagina (Home, Mese, Insieme, Storico) velata coi colori
+// del tema, tutte uguali (testo grigio un po' più scuro per il contrasto sul fondo)
+html:is([data-colori='feste'], [data-colori='capodanno']) :is(app-home .hero, .eroe) {
+  --muted: var(--muted-carta);
+  background: var(--carta);
   box-shadow: 0 0 0 1px var(--carta-bordo), 0 6px 18px -10px var(--ombra);
   .aurora { opacity: .3; }
 }
-// "Aggiungi spesa" di Home e Insieme e pillola del menu: abete con il bordo d'oro, su cui una luce passa ogni 9 secondi.
-// Due sfondi: l'abete dentro (padding-box) e l'oro sotto il bordo trasparente (border-box), che scorre.
-html[data-colori='feste'] {
+// "Aggiungi spesa" di Home e Insieme e pillola del menu: pieni (abete o blu notte) con il bordo d'oro, su cui una luce
+// passa ogni 9 secondi. Due sfondi: il pieno dentro (padding-box) e l'oro sotto il bordo trasparente (border-box), che scorre.
+html:is([data-colori='feste'], [data-colori='capodanno']) {
   :is(app-home, app-insieme) :is(.aggiungi, .aggiungi:hover, .aggiungi:active) {
     border: 1.5px solid transparent;
-    background: var(--abete) padding-box, var(--oro-luce) border-box;
+    background: var(--pieno) padding-box, var(--oro-luce) border-box;
     background-size: 100% 100%, 260% 100%; background-position: 0 0, -140% 0;
     color: #fbf3e0;
-    box-shadow: 0 3px 6px -1px var(--ombra), 0 12px 26px -5px rgba(31, 74, 53, .45);
+    box-shadow: 0 3px 6px -1px var(--ombra), 0 12px 26px -5px var(--ombra-pieno);
     animation: fade .7s ease-out both, luce-bordo 9s ease-in-out 1s infinite;
   }
   :is(app-home, app-insieme) .aggiungi .piu {
-    background: var(--oro-luce); background-size: 260% 100%; background-position: -140% 0; color: #1a3f2d;
+    background: var(--oro-luce); background-size: 260% 100%; background-position: -140% 0; color: var(--su-oro);
     animation: luce 9s ease-in-out 1s infinite;
   }
   app-root .pillola {
     box-sizing: border-box; border: 1.5px solid transparent;
-    background: var(--abete) padding-box, var(--oro-luce) border-box;
+    background: var(--pieno) padding-box, var(--oro-luce) border-box;
     background-size: 100% 100%, 260% 100%; background-position: 0 0, -140% 0;
     animation: luce-bordo 9s ease-in-out 5.5s infinite;
   }
@@ -196,5 +228,5 @@ html[data-colori='feste'] {
 @keyframes luce-bordo { 0% { background-position: 0 0, 120% 0; } 16%, 100% { background-position: 0 0, -140% 0; } }
 @keyframes luce { 0% { background-position: 120% 0; } 16%, 100% { background-position: -140% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  html[data-colori='feste'] :is(.aggiungi, .aggiungi .piu, .pillola) { animation: none !important; }
+  html:is([data-colori='feste'], [data-colori='capodanno']) :is(.aggiungi, .aggiungi .piu, .pillola) { animation: none !important; }
 }

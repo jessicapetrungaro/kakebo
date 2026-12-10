@@ -552,7 +552,7 @@ export class AddExpenseComponent {
     this.appenaAggiunta.set(true);
     setTimeout(() => this.appenaAggiunta.set(false), 1600);
     // Durante le feste, tornati alla pagina, dal bottone "Aggiungi spesa" partono le stelline
-    if (periodoDelleFeste(this.periodo.oggi())) stellineSalvataggio.update(n => n + 1);
+    if (periodoDelleFeste(this.periodo.oggiFeste())) stellineSalvataggio.update(n => n + 1);
     this.salvata.emit();
   }
 }

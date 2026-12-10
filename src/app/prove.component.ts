@@ -1,10 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { account } from './account';
 import { rivediModalita } from './admin';
 import { numeroNovita, segnaInsiemeVisto } from './novita-insieme';
 import type { Prova } from './prova-avvisi';
 import { MODALITA, Modalita, modalita, salvaModalita } from './utente';
+import { PeriodoService } from './periodo.service';
 
 /** Pannello Prove in Impostazioni, solo per gli admin (vedi admin.ts): scorciatoie per provare l'app sul telefono. */
 @Component({
@@ -39,6 +40,18 @@ import { MODALITA, Modalita, modalita, salvaModalita } from './utente';
         <button type="button" class="riga azione" [disabled]="!numeroNovita()" (click)="segnaInsiemeVisto()">
           <span class="testo"><b>Segna le novità come viste</b><small>{{ numeroNovita() }} da vedere</small></span>
         </button>
+        <!-- Data finta per le feste: solo decori, saluto e card del tema (i colori si accendono da quella card) -->
+        <div class="riga colonna">
+          <span class="testo"><b>Data finta per le feste</b>
+            <small>Decori, saluto e card del tema come in quel giorno; i dati restano di oggi. Ricaricando torna la data vera.
+              Per i colori accendi la card del tema in Aspetto.</small></span>
+          <div class="scelte">
+            @for (d of dateFinte(); track d.label) {
+              <button type="button" [class.on]="periodo.dataFinta() === d.v" [attr.aria-pressed]="periodo.dataFinta() === d.v"
+                      (click)="periodo.dataFinta.set(d.v)">{{ d.label }}</button>
+            }
+          </div>
+        </div>
         <button type="button" class="riga azione" (click)="copiaUid()">
           <span class="testo"><b>uid dell'account</b><small class="uid">{{ account()?.uid }}</small></span>
           <span class="chevron" aria-hidden="true">⧉</span>
@@ -76,6 +89,18 @@ export class ProveComponent {
   rivediModalita = rivediModalita;
   numeroNovita = numeroNovita;
   segnaInsiemeVisto = segnaInsiemeVisto;
+
+  protected readonly periodo = inject(PeriodoService);
+  /** Giorni da provare delle feste più vicine (da luglio in poi quelle di quest'anno), più la data vera. */
+  readonly dateFinte = computed(() => {
+    const oggi = this.periodo.oggi();
+    const anno = Number(oggi.slice(0, 4)) - (Number(oggi.slice(5, 7)) < 7 ? 1 : 0);
+    const dic = (g: string) => `${anno}-12-${g}`, gen = (g: string) => `${anno + 1}-01-${g}`;
+    return [
+      { v: null, label: 'Vera' }, { v: dic('08'), label: '8 dic' }, { v: dic('24'), label: '24 dic' }, { v: dic('31'), label: '31 dic' },
+      { v: gen('01'), label: '1 gen' }, { v: gen('06'), label: '6 gen' }, { v: gen('07'), label: '7 gen' },
+    ];
+  });
 
   readonly modalitaTutte = MODALITA;
   readonly nomi: Record<Modalita, string> = { completa: 'Insieme e Mese', insieme: 'Solo Insieme', mese: 'Solo Mese' };

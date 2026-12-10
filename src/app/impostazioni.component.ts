@@ -8,11 +8,11 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, creaBackup, leggiBackup } from './backup';
 import { modificheInAttesa, ripristina, statoSalvataggio, tuttiIDati } from './dati';
 import { PeriodoService } from './periodo.service';
-import { giorniAllaFineFeste, periodoDelleFeste } from './feste';
+import { FaseFeste, faseFeste, giorniAllaFineFeste } from './feste';
 import { avvisiAttivi, motivoNoAvvisi, scegliAvvisi } from './avvisi-insieme';
 import { condivisione, coppia, invitoRicevuto, linkInviato, mandaInvito } from './coppia';
 import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
-import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaTema, colori, scegliColori as scegliColoriUtente, usaTemaFeste, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
+import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaTema, colori, scegliColori as scegliColoriUtente, TEMA_DELLA_FASE, temaDelleFeste, usaTemaFeste, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
 
@@ -143,7 +143,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </div>
           </div>
           <div class="riga">
-            <span class="testo"><b>Colori</b><small>{{ colori() === 'feste' ? 'Tema delle feste' : coloreScelto().nome }}</small></span>
+            <span class="testo"><b>Colori</b><small>{{ colori() === 'capodanno' ? 'Tema di Capodanno' : colori() === 'feste' ? 'Tema delle feste' : coloreScelto().nome }}</small></span>
             <div class="colori" role="radiogroup" aria-label="Colori">
               @for (c of temiColore; track c.v) {
                 <button type="button" role="radio" class="tinta" [style.--t]="c.tinta" [class.on]="colori() === c.v"
@@ -154,17 +154,21 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </div>
           </div>
         </div>
-        <!-- Tema delle feste: a parte, come un'edizione limitata che scade il 6 gennaio. Acceso da solo l'8 dicembre;
+        <!-- Tema della fase delle feste (Feste fino al 30 dicembre, poi Capodanno): a parte, come un'edizione limitata
+             che scade il 6 gennaio. Acceso da solo all'inizio di ciascuna fase;
              spegnendolo tornano i colori di prima. -->
         @if (festeVisibili()) {
-          <button type="button" class="card riga azione feste" role="switch" [attr.aria-checked]="colori() === 'feste'"
-                  (click)="usaTemaFeste(colori() !== 'feste')">
+          <button type="button" class="card riga azione feste" [class.capodanno]="fase() === 'capodanno'" role="switch"
+                  [attr.aria-checked]="temaFaseAttivo()" (click)="usaTemaFeste(!temaFaseAttivo(), fase())">
             <i class="feste-tinta" aria-hidden="true"></i>
             <span class="testo">
-              <span class="feste-titolo"><b>Tema delle feste</b><em>Solo per le feste</em></span>
+              <span class="feste-titolo">
+                @if (fase() === 'capodanno') { <b>Tema di Capodanno</b><em>Solo per Capodanno</em> }
+                @else { <b>Tema delle feste</b><em>Solo per le feste</em> }
+              </span>
               <small>{{ scadenzaFeste() }}</small>
             </span>
-            <span class="interruttore" [class.on]="colori() === 'feste'" aria-hidden="true"></span>
+            <span class="interruttore" [class.on]="temaFaseAttivo()" aria-hidden="true"></span>
           </button>
         }
       </section>
@@ -334,6 +338,8 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .feste .testo{flex:1}
     .feste-tinta{flex:none;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#1f4a35 50%,#b0232f 50%);
                  box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--oro)}
+    .feste.capodanno{background:linear-gradient(120deg,color-mix(in srgb,#1b2a4e 9%,var(--card)),color-mix(in srgb,#d9b45a 12%,var(--card)))}
+    .feste.capodanno .feste-tinta{background:linear-gradient(135deg,#1b2a4e 50%,#c9a24a 50%)}
     .feste-titolo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .feste-titolo em{font-style:normal;font-size:0.625rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
                      padding:2px 7px;border-radius:999px;color:#3a2a08;background:linear-gradient(110deg,#c49a3c,#ecd28a,#c49a3c)}
@@ -477,14 +483,17 @@ export class ImpostazioniComponent {
   scegliTema(t: Tema) { applicaTema(t); }
 
   colori = colori;
-  /** Il tema delle feste si può scegliere solo durante le feste (o se è già quello in uso). */
-  /** Pallini dei colori: il tema delle feste ha la sua card a parte. */
-  temiColore = TEMI_COLORE.filter(t => t.v !== 'feste');
-  /** La card del tema delle feste c'è solo durante le feste (o se il tema è ancora quello in uso). */
-  festeVisibili = computed(() => this.colori() === 'feste' || periodoDelleFeste(this.periodo.oggi()));
+  /** Pallini dei colori: i temi delle feste hanno la loro card a parte. */
+  temiColore = TEMI_COLORE.filter(t => !temaDelleFeste(t.v));
+  /** Fase delle feste di oggi (fuori dalle feste, quella del tema ancora in uso). */
+  fase = computed<FaseFeste>(() => faseFeste(this.periodo.oggiFeste()) ?? (this.colori() === 'capodanno' ? 'capodanno' : 'natale'));
+  /** Vero se è in uso il tema della fase di oggi. */
+  temaFaseAttivo = computed(() => this.colori() === TEMA_DELLA_FASE[this.fase()]);
+  /** La card c'è solo durante le feste (o se un tema delle feste è ancora quello in uso). */
+  festeVisibili = computed(() => temaDelleFeste(this.colori()) || faseFeste(this.periodo.oggiFeste()) !== null);
   /** "Fino al 6 gennaio · ancora 27 giorni": il senso di scadenza dell'edizione limitata. */
   scadenzaFeste = computed(() => {
-    const n = giorniAllaFineFeste(this.periodo.oggi());
+    const n = giorniAllaFineFeste(this.periodo.oggiFeste());
     if (n === null) return 'Finite le feste';
     return 'Fino al 6 gennaio · ' + (n === 0 ? 'ultimo giorno' : n === 1 ? 'ancora 1 giorno' : `ancora ${n} giorni`);
   });

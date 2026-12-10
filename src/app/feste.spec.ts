@@ -1,4 +1,4 @@
-import { periodoDelleFeste } from './feste';
+import { altezzePalline, periodoDelleFeste } from './feste';
 
 describe('periodoDelleFeste', () => {
   it('comincia l\'8 dicembre', () => {
@@ -20,5 +20,16 @@ describe('periodoDelleFeste', () => {
   it('il resto dell\'anno è spento', () => {
     expect(periodoDelleFeste('2027-06-15')).toBe(false);
     expect(periodoDelleFeste('2027-11-30')).toBe(false);
+  });
+});
+
+describe('altezzePalline', () => {
+  it('chi deve pende più in basso', () => {
+    expect(altezzePalline(12.5)).toEqual({ mia: -1, sua: 1 });
+    expect(altezzePalline(-3)).toEqual({ mia: 1, sua: -1 });
+  });
+
+  it('con il saldo a zero stanno alla stessa altezza', () => {
+    expect(altezzePalline(0)).toEqual({ mia: 0, sua: 0 });
   });
 });

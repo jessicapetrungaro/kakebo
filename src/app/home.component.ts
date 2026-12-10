@@ -128,7 +128,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .hero{position:relative;overflow:hidden;isolation:isolate;padding:18px;display:flex;flex-direction:column;gap:16px;
           min-height:clamp(280px,42svh,400px)}
 
-    .filigrana{position:absolute;z-index:-1;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
+    .filigrana{position:absolute;z-index:0;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     /* Durante la schermata di avvio la filigrana resta spenta: si disegna quando la Home diventa visibile */
     :host-context(html.in-avvio) .filigrana{display:none}
     .intesta{display:flex;flex-direction:column;gap:2px;min-width:0}

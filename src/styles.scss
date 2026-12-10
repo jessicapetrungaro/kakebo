@@ -118,7 +118,12 @@ body {
 
 // Aurora: bagliori in movimento coi colori del tema (--aurora-*), sfondo delle card in cima alle pagine.
 // La card che la contiene deve avere position:relative, overflow:hidden e isolation:isolate.
-.aurora { position: absolute; inset: 0; z-index: -1; filter: blur(44px); opacity: .22; pointer-events: none; }
+// Niente z-index negativo: Safari su iPhone non disegna gli elementi animati con z-index:-1 dentro una card
+// (spariscono dietro il suo sfondo). I decori (aurora, filigrana, palline delle feste) stanno a z-index 0, in ordine;
+// tutto quello che viene dopo nella card sale a z-index 1, sopra di loro.
+.aurora { position: absolute; inset: 0; z-index: 0; filter: blur(44px); opacity: .22; pointer-events: none; }
+// Con :where la regola non pesa: un elemento che ha già la sua position (es. absolute) la tiene
+:where(.aurora ~ :not(.aurora, .filigrana, app-pallina, app-palline)) { position: relative; z-index: 1; }
 .aurora i { position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; }
 .aurora i:nth-child(1) { background: var(--aurora-1); top: -45%; left: -15%; animation: deriva1 18s ease-in-out infinite alternate; }
 .aurora i:nth-child(2) { background: var(--aurora-2); bottom: -55%; right: -12%; animation: deriva2 22s ease-in-out infinite alternate; }

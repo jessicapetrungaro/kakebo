@@ -292,7 +292,7 @@ type Voce = VoceInsieme;
     .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin:0 -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
     /* Marchio in filigrana (Solo Insieme), come nella Home; spento durante la schermata di avvio */
-    .filigrana{position:absolute;z-index:-1;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
+    .filigrana{position:absolute;z-index:0;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
     :host-context(html.in-avvio) .filigrana{display:none}
     .sub{font-size:0.875rem;color:var(--muted)}
     .sub.forte{font-size:1rem;font-weight:600;color:var(--ink)}

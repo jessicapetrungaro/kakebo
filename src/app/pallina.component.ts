@@ -14,7 +14,7 @@ const CENTRO = 122;
 /**
  * Pallina delle feste: scende dal bordo alto della card della Home appesa a un filo e si ferma
  * esattamente dove sta la moneta del logo in filigrana (che in quei giorni si nasconde), poi dondola piano.
- * Va messa dentro la card, che deve avere `overflow:hidden` e `isolation:isolate` come `.hero`.
+ * Va messa dentro la card dopo `.aurora`, e la card deve avere `overflow:hidden` e `isolation:isolate` come `.hero`.
  */
 @Component({
   selector: 'app-pallina',
@@ -32,9 +32,9 @@ const CENTRO = 122;
                [attr.transform]="'rotate(30 ' + (40 - r * 0.45) + ' ' + (centro - r * 0.5) + ')'" />
     </svg>`,
   styles: [`
-    /* Il perno è sul bordo alto della card, sopra il centro della moneta del logo (54px dal bordo destro); opacità media,
-       dietro i testi. L'elemento ha la misura vera del disegno (80 × 158px): a misura zero Safari su iPhone può non disegnarlo */
-    :host{position:absolute;z-index:-1;top:0;right:14px;width:80px;height:158px;transform-origin:40px 0;opacity:.55;pointer-events:none;
+    /* Il perno è sul bordo alto della card, sopra il centro della moneta del logo (54px dal bordo destro); opacità media.
+       Sta dietro i testi senza z-index negativo, che Safari su iPhone non disegna: vedi .aurora in styles.scss */
+    :host{position:absolute;z-index:0;top:0;right:14px;width:80px;height:158px;transform-origin:40px 0;opacity:.55;pointer-events:none;
           animation:scende 1.1s cubic-bezier(.3,1.35,.5,1) 1.25s both,dondola 4.2s ease-in-out 2.35s infinite}
     svg{position:absolute;left:0;top:0;overflow:visible;display:block}
     .filo{stroke:var(--muted);stroke-width:1.2}

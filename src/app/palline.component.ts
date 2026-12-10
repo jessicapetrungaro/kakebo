@@ -16,7 +16,7 @@ const SALTO = 22;
  * Le due palline delle feste nella card del saldo di Insieme: una mia (colore del tema) e una dell'altra persona.
  * Scendono appese a un filo; chi deve dei soldi pende più in basso. Quando il saldo torna a zero si portano
  * alla stessa altezza e si toccano, con un piccolo bagliore dorato. Dondolano insieme, come appese allo stesso ramo.
- * Va messa dentro la card, che deve avere `overflow:hidden` e `isolation:isolate` come `.eroe`.
+ * Va messa dentro la card dopo `.aurora`, e la card deve avere `overflow:hidden` e `isolation:isolate` come `.eroe`.
  */
 @Component({
   selector: 'app-palline',
@@ -43,9 +43,9 @@ const SALTO = 22;
       <path d="M18 2 L20.4 15.6 L34 18 L20.4 20.4 L18 34 L15.6 20.4 L2 18 L15.6 15.6 Z" />
     </svg>`,
   styles: [`
-    /* Il perno è sul bordo alto della card, fra le due palline (54px dal bordo destro); opacità media, dietro i testi.
-       L'elemento ha la misura vera del disegno (104 × 132px): a misura zero Safari su iPhone può non disegnarlo */
-    :host{position:absolute;z-index:-1;top:0;right:2px;width:104px;height:132px;transform-origin:52px 0;opacity:.55;pointer-events:none;
+    /* Il perno è sul bordo alto della card, fra le due palline (54px dal bordo destro); opacità media.
+       Stanno dietro i testi senza z-index negativo, che Safari su iPhone non disegna: vedi .aurora in styles.scss */
+    :host{position:absolute;z-index:0;top:0;right:2px;width:104px;height:132px;transform-origin:52px 0;opacity:.55;pointer-events:none;
           animation:scende 1.1s cubic-bezier(.3,1.35,.5,1) 1.25s both,dondola 4.2s ease-in-out 2.35s infinite}
     .pallina{position:absolute;top:0;width:60px;height:110px;transition:transform 1.2s cubic-bezier(.3,1.35,.5,1)}
     /* Centri a 52 ± R (30 e 74px): alla pari distano 2R e si toccano */

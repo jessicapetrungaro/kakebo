@@ -42,7 +42,7 @@ const CENTRO = 122;
     svg{position:absolute;left:0;top:0;overflow:visible;display:block}
     .filo{stroke:var(--muted);stroke-width:1.2}
     .attacco{fill:var(--oro)}
-    .moneta{fill:var(--accento)}
+    .moneta{fill:var(--pallina,var(--accento))}
     .foro{fill:var(--card)}
     .riflesso{fill:#fff;animation:riflesso 3.4s ease-in-out infinite}
     /* Come la filigrana: spenta durante la schermata di avvio */

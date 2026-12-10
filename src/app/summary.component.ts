@@ -13,18 +13,20 @@ import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
 import { modalita, nomePartner } from './utente';
 import { FiltroSpeseComponent } from './filtro-spese.component';
+import { NeveComponent } from './neve.component';
 import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-spese';
 
 @Component({
   selector: 'app-summary',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, FiltroSpeseComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, FiltroSpeseComponent, NeveComponent],
   template: `
     <div class="page">
 
       <!-- RIEPILOGO: card tinta come la barra del budget (verde, arancione dall'80%, rossa dal 90%) -->
       <section class="card eroe fade" [style.--c]="coloreLivello()">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <app-neve />
         <div class="nav">
           <button type="button" class="freccia" aria-label="Mese precedente" (click)="vai(-1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>

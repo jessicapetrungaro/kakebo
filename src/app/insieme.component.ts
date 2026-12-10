@@ -13,6 +13,8 @@ import { modalita, nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { PallineComponent } from './palline.component';
+import { StellineComponent } from './stelline.component';
+import { NeveComponent } from './neve.component';
 import { periodoDelleFeste } from './feste';
 import { evidenziate } from './novita-insieme';
 import { accedi, account, messaggioErroreAccesso } from './account';
@@ -31,13 +33,14 @@ type Voce = VoceInsieme;
 @Component({
   selector: 'app-insieme',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, PallineComponent, FiltroSpeseComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, PallineComponent, FiltroSpeseComponent, StellineComponent, NeveComponent],
   template: `
     <div class="page">
 
       <!-- SALDO: chi deve quanto, da tutte le spese in comune non ancora saldate -->
       <section class="card eroe fade" [style.--c]="saldo() > 0 ? 'var(--pos)' : saldo() < 0 ? 'var(--neg)' : 'var(--accento)'">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <app-neve />
         <!-- In Solo Insieme questa è la prima pagina: marchio in filigrana come nella Home.
              Durante le feste la moneta lascia il posto alle due palline, una per ciascuno, che seguono il saldo. -->
         @if (soloInsieme()) { <app-marchio class="filigrana" animato [senzaMoneta]="feste()" aria-hidden="true" /> }
@@ -109,6 +112,7 @@ type Voce = VoceInsieme;
       <button class="aggiungi fade" style="animation-delay:.05s" type="button" (click)="aggiungi.emit()">
         <span class="piu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
         Aggiungi spesa
+        <app-stelline />
       </button>
 
       <!-- ELENCO DEL MESE -->
@@ -324,7 +328,7 @@ type Voce = VoceInsieme;
     .chiedi-nome input{width:40%;min-width:0;text-align:right;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:6px 0}
 
     /* ---------- Aggiungi (come il bottone della Home) ---------- */
-    .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
+    .aggiungi{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
               border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
               background:color-mix(in srgb,var(--accento) 24%,transparent);
               box-shadow:0 3px 6px -1px var(--ombra),0 12px 26px -5px var(--ombra);

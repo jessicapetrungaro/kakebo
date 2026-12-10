@@ -8,10 +8,11 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Backup, creaBackup, leggiBackup } from './backup';
 import { modificheInAttesa, ripristina, statoSalvataggio, tuttiIDati } from './dati';
 import { PeriodoService } from './periodo.service';
+import { giorniAllaFineFeste, periodoDelleFeste } from './feste';
 import { avvisiAttivi, motivoNoAvvisi, scegliAvvisi } from './avvisi-insieme';
 import { condivisione, coppia, invitoRicevuto, linkInviato, mandaInvito } from './coppia';
 import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
-import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaColori, applicaTema, colori, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
+import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaTema, colori, scegliColori as scegliColoriUtente, usaTemaFeste, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
 
@@ -142,7 +143,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </div>
           </div>
           <div class="riga">
-            <span class="testo"><b>Colori</b><small>{{ coloreScelto().nome }}</small></span>
+            <span class="testo"><b>Colori</b><small>{{ colori() === 'feste' ? 'Tema delle feste' : coloreScelto().nome }}</small></span>
             <div class="colori" role="radiogroup" aria-label="Colori">
               @for (c of temiColore; track c.v) {
                 <button type="button" role="radio" class="tinta" [style.--t]="c.tinta" [class.on]="colori() === c.v"
@@ -153,6 +154,19 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             </div>
           </div>
         </div>
+        <!-- Tema delle feste: a parte, come un'edizione limitata che scade il 6 gennaio. Acceso da solo l'8 dicembre;
+             spegnendolo tornano i colori di prima. -->
+        @if (festeVisibili()) {
+          <button type="button" class="card riga azione feste" role="switch" [attr.aria-checked]="colori() === 'feste'"
+                  (click)="usaTemaFeste(colori() !== 'feste')">
+            <i class="feste-tinta" aria-hidden="true"></i>
+            <span class="testo">
+              <span class="feste-titolo"><b>Tema delle feste</b><em>Solo per le feste</em></span>
+              <small>{{ scadenzaFeste() }}</small>
+            </span>
+            <span class="interruttore" [class.on]="colori() === 'feste'" aria-hidden="true"></span>
+          </button>
+        }
       </section>
 
       <!-- DATI -->
@@ -314,6 +328,15 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .segmentato.corto{flex:none;width:56%;max-width:230px}
     .segmentato.corto button{padding:7px 0}
     .colori{display:flex;flex:none;gap:2px}
+    .feste{margin-top:10px;gap:12px;border:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;
+           background:linear-gradient(120deg,color-mix(in srgb,#b0232f 9%,var(--card)),color-mix(in srgb,#d9b45a 12%,var(--card)));
+           box-shadow:0 0 0 1px color-mix(in srgb,var(--oro) 60%,transparent),0 4px 14px -10px var(--ombra)}
+    .feste .testo{flex:1}
+    .feste-tinta{flex:none;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#1f4a35 50%,#b0232f 50%);
+                 box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--oro)}
+    .feste-titolo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .feste-titolo em{font-style:normal;font-size:0.625rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+                     padding:2px 7px;border-radius:999px;color:#3a2a08;background:linear-gradient(110deg,#c49a3c,#ecd28a,#c49a3c)}
     .tinta{display:flex;padding:5px;border:none;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .tinta i{width:24px;height:24px;border-radius:50%;background:var(--t);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
              transition:box-shadow .2s,transform .2s}
@@ -454,9 +477,20 @@ export class ImpostazioniComponent {
   scegliTema(t: Tema) { applicaTema(t); }
 
   colori = colori;
-  temiColore = TEMI_COLORE;
+  /** Il tema delle feste si può scegliere solo durante le feste (o se è già quello in uso). */
+  /** Pallini dei colori: il tema delle feste ha la sua card a parte. */
+  temiColore = TEMI_COLORE.filter(t => t.v !== 'feste');
+  /** La card del tema delle feste c'è solo durante le feste (o se il tema è ancora quello in uso). */
+  festeVisibili = computed(() => this.colori() === 'feste' || periodoDelleFeste(this.periodo.oggi()));
+  /** "Fino al 6 gennaio · ancora 27 giorni": il senso di scadenza dell'edizione limitata. */
+  scadenzaFeste = computed(() => {
+    const n = giorniAllaFineFeste(this.periodo.oggi());
+    if (n === null) return 'Finite le feste';
+    return 'Fino al 6 gennaio · ' + (n === 0 ? 'ultimo giorno' : n === 1 ? 'ancora 1 giorno' : `ancora ${n} giorni`);
+  });
+  usaTemaFeste = usaTemaFeste;
   coloreScelto = computed(() => TEMI_COLORE.find(t => t.v === this.colori())!);
-  scegliColori(c: Colori) { applicaColori(c); }
+  scegliColori(c: Colori) { scegliColoriUtente(c); }
 
   // ---- Backup ----
   /** Stato dell'esportazione, per l'icona della riga: il marchio gira mentre lavora e si ridisegna a fine backup. */

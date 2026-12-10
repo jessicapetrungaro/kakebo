@@ -40,10 +40,16 @@ const SALTO = 22;
         </svg>
       </div>
     }
-    <!-- Il bagliore dove si toccano, solo quando il saldo è a zero -->
+    <!-- Il bagliore dove si toccano, solo quando il saldo è a zero, e tre stelline che ne schizzano via -->
     <svg class="tin" width="36" height="36" viewBox="0 0 36 36" [style.top.px]="alto - 18" aria-hidden="true">
       <path d="M18 2 L20.4 15.6 L34 18 L20.4 20.4 L18 34 L15.6 20.4 L2 18 L15.6 15.6 Z" />
     </svg>
+    @for (s of schizzi; track $index) {
+      <svg class="schizzo" viewBox="0 0 36 36" [style.top.px]="alto - 4" [style.--dx]="s.dx + 'px'" [style.--dy]="s.dy + 'px'"
+           [style.animation-delay.s]="s.ritardo" aria-hidden="true">
+        <path d="M18 2 L20.4 15.6 L34 18 L20.4 20.4 L18 34 L15.6 20.4 L2 18 L15.6 15.6 Z" />
+      </svg>
+    }
     </div>`,
   styles: [`
     /* Il perno è sul bordo alto della card, fra le due palline (54px dal bordo destro); opacità media.
@@ -58,19 +64,27 @@ const SALTO = 22;
     .filo{stroke:var(--muted);stroke-width:1.2}
     .attacco{fill:var(--oro)}
     .mia .moneta{fill:var(--accento)}
-    .sua .moneta{fill:var(--aurora-3)}
+    .sua .moneta{fill:var(--pallina-sua,var(--aurora-3))}
     .foro{fill:var(--card)}
     .riflesso{fill:#fff;animation:riflesso 3.4s ease-in-out infinite}
     .tin{left:34px;width:36px;height:36px;fill:var(--oro);opacity:0;transform-origin:center}
-    /* Parte quando le palline si sono incontrate (anche all'apertura, quando sono già scese) */
-    :host(.pari) .tin{animation:tin 1.4s ease-out 1.5s both}
+    .schizzo{position:absolute;left:47px;width:9px;height:9px;fill:var(--oro);opacity:0}
+    /* Il brindisi: quando le palline si incontrano si urtano e rimbalzano appena, poi il lampo e le stelline
+       (anche all'apertura, quando sono già alla pari) */
+    :host(.pari) .mia svg{animation:urto-mia .5s ease-out 1.05s both}
+    :host(.pari) .sua svg{animation:urto-sua .5s ease-out 1.05s both}
+    :host(.pari) .tin{animation:tin 1.4s ease-out 1.1s both}
+    :host(.pari) .schizzo{animation:schizzo .95s cubic-bezier(.2,.8,.3,1) both}
     /* Come la filigrana: spente durante la schermata di avvio */
     :host-context(html.in-avvio){display:none}
     @keyframes dondola{0%,100%{transform:rotate(0)}25%{transform:rotate(2.5deg)}75%{transform:rotate(-2.5deg)}}
     @keyframes riflesso{0%,100%{opacity:.15}50%{opacity:.6}}
+    @keyframes urto-mia{35%{transform:translateX(-7px) rotate(-6deg)}}
+    @keyframes urto-sua{35%{transform:translateX(7px) rotate(6deg)}}
+    @keyframes schizzo{0%{opacity:1;transform:scale(.3)}60%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(120deg)}}
     @keyframes tin{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
     @media (prefers-reduced-motion: reduce){
-      .dondola,.riflesso,:host(.pari) .tin{animation:none}
+      .dondola,.riflesso,:host(.pari) :is(.tin,.schizzo,svg){animation:none}
       .pallina{transition:none}
       .riflesso{opacity:.35}
     }
@@ -85,6 +99,8 @@ export class PallineComponent {
   protected readonly foro = FORO;
   protected readonly alto = ALTO;
   protected readonly salto = SALTO;
+  /** Stelline del brindisi: dove volano e quando partono. */
+  protected readonly schizzi = [{ dx: -30, dy: -34, ritardo: 1.15 }, { dx: 30, dy: -30, ritardo: 1.2 }, { dx: 0, dy: -44, ritardo: 1.25 }];
   protected readonly altezze = computed(() => altezzePalline(this.saldo()));
   protected readonly palline = computed(() => [
     { chi: 'mia', altezza: this.altezze().mia },

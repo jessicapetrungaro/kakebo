@@ -5,6 +5,8 @@ import { PeriodoService } from './periodo.service';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { PallinaComponent } from './pallina.component';
+import { StellineComponent } from './stelline.component';
+import { NeveComponent } from './neve.component';
 import { periodoDelleFeste } from './feste';
 import { numeroNovita } from './novita-insieme';
 
@@ -13,17 +15,20 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [DecimalPipe, MarchioComponent, PallinaComponent],
+  imports: [DecimalPipe, MarchioComponent, PallinaComponent, StellineComponent, NeveComponent],
   template: `
     <div class="page">
 
       <!-- BENVENUTO: card chiara con bagliori colorati che si muovono lentamente -->
       <section class="card hero fade">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <app-neve />
         <!-- Marchio in filigrana: grande, tenue, a destra accanto al numero, tagliato dal bordo.
              Durante le feste la sua moneta lascia il posto alla pallina, che scende appesa a un filo. -->
-        <app-marchio class="filigrana" animato [senzaMoneta]="feste()" aria-hidden="true" />
-        @if (feste()) { <app-pallina /> }
+        <app-marchio class="filigrana" animato [senzaMoneta]="feste()" [oro]="feste()" aria-hidden="true" />
+        @if (feste()) {
+          <app-pallina />
+        }
 
         <div class="corpo">
           <!-- Data in prima riga, saluto sotto -->
@@ -109,10 +114,25 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
       <button class="aggiungi fade" style="animation-delay:.12s" type="button" (click)="aggiungi.emit()">
         <span class="piu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
         Aggiungi spesa
+        <app-stelline />
       </button>
 
-      <!-- Firma in fondo allo schermo: logo piccolo e motto scritto a pennello -->
-      <footer class="firma fade" style="animation-delay:.18s"><app-marchio aria-hidden="true" /><span>Se non quadra, Quadra</span></footer>
+      <!-- Firma in fondo allo schermo: logo piccolo e motto scritto a pennello. Durante le feste, al posto del logo,
+           un alberello di Natale: abete, stella d'oro, tre palline rosse -->
+      <footer class="firma fade" style="animation-delay:.18s">
+        @if (feste()) {
+          <svg class="alberello" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="ramo" d="M12 4.6 7.4 10.8h2.1L6 15.8h2.4L5 20.8h14l-3.4-5h2.4l-3.5-5h2.1z" />
+            <rect class="tronco" x="10.8" y="20.8" width="2.4" height="2.6" rx=".5" />
+            <circle class="palla" cx="13.1" cy="12.4" r=".95" /><circle class="palla" cx="9.9" cy="16.9" r=".95" />
+            <circle class="palla" cx="14.6" cy="18.6" r=".95" />
+            <path class="stella" d="m12 .6 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 2.9l2.2-.3z" />
+          </svg>
+        } @else {
+          <app-marchio aria-hidden="true" />
+        }
+        <span>Se non quadra, Quadra</span>
+      </footer>
     </div>`,
   styles: [`
     /* La pagina riempie lo schermo sotto il menu (~76px), così la firma resta in basso */
@@ -120,6 +140,11 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
           min-height:calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
     .firma{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted)}
     .firma app-marchio{font-size:16px}
+    .alberello{width:18px;height:18px;stroke:none;margin-top:-3px}
+    .alberello .ramo{fill:light-dark(#1f4a35,#3f8a63)}
+    .alberello .tronco{fill:light-dark(#7a4a2a,#a0683e)}
+    .alberello .palla{fill:light-dark(#b0232f,#e0505c)}
+    .alberello .stella{fill:var(--oro)}
     .firma span{font-family:'Zen Kurenaido',cursive;font-size:0.9375rem;line-height:1.2}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .neg{color:var(--neg)}
@@ -180,7 +205,7 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 
     /* ---------- AGGIUNGI ---------- */
     /* Riquadro tratteggiato con una velatura tenue del colore del tema; testo nell'inchiostro, leggibile con ogni tema */
-    .aggiungi{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
+    .aggiungi{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:22px;cursor:pointer;
               border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
               background:color-mix(in srgb,var(--accento) 24%,transparent);
               box-shadow:0 3px 6px -1px var(--ombra),0 12px 26px -5px var(--ombra);
@@ -209,8 +234,13 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .ins-cifra.ok{font-size:1rem}
     .insieme .chev{flex:none;width:16px;height:16px;color:var(--muted);stroke-width:2.2}
 
+    /* Feste: l'ensō si dipinge d'oro e più visibile, poi torna tenue come sempre */
+    .filigrana.oro{animation:filigrana-oro 4.2s ease-in-out both}
+    @keyframes filigrana-oro{0%,58%{opacity:.5}100%{opacity:.11}}
+
     @media (prefers-reduced-motion:reduce){
       .barra > span,.disponibile,.aggiungi{transition:none}
+      .filigrana.oro{animation:none}
     }
   `],
 })

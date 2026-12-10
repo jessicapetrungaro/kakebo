@@ -3,7 +3,7 @@ import { Categoria, Condivisa, Mese, PALETTE, Rata, Saldo, Spesa, coloreValido, 
 // Dati personali sull'account Google: come sono fatti i documenti su Firestore e come si leggono.
 // Funzioni pure, senza Firebase (le usano dati-cloud.ts, la migrazione e i test).
 //
-//   utenti/{uid}               { categorie: { id: CategoriaDoc }, preferenze: { nome, partner, tema, colori, modalita } }
+//   utenti/{uid}               { categorie: { id: CategoriaDoc }, preferenze: { nome, partner, tema, colori, modalita, feste } }
 //   utenti/{uid}/mesi/{AAAA-MM} { impostazioni?: { entrate, speseFisse, risparmio },
 //                                 spese: { id: SpesaDoc }, saldi: { id: SaldoDoc } }
 //
@@ -16,7 +16,9 @@ export type SpesaDoc = Omit<Spesa, 'id' | 'cloud' | 'daAltro'>;
 export type SaldoDoc = Omit<Saldo, 'id' | 'cloud'>;
 export type CategoriaDoc = Omit<Categoria, 'id'>;
 export interface DocMese { impostazioni?: Impostazioni; spese?: Record<string, SpesaDoc>; saldi?: Record<string, SaldoDoc>; }
-export interface Preferenze { nome?: string; partner?: string; tema?: string; colori?: string; modalita?: string; }
+export interface Preferenze { nome?: string; partner?: string; tema?: string; colori?: string; modalita?: string;
+  /** Feste (anno del loro dicembre) in cui il tema delle feste è già stato messo: vedi controllaFeste in utente.ts. */
+  feste?: string; }
 
 /** Tutto ciò che sta sull'account (senza le spese in comune condivise). */
 export interface Istantanea { spese: Spesa[]; mesi: Mese[]; categorie: Categoria[]; saldi: Saldo[]; }

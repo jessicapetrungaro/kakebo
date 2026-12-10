@@ -8,6 +8,7 @@ import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
 import { SceltaStoricoComponent } from './scelta-storico.component';
 import { modalita, nomePartner } from './utente';
+import { NeveComponent } from './neve.component';
 import { MeseInsieme, mesiInsieme, totaliInsieme } from './storico-insieme';
 
 /** Mesi mostrati nel grafico dell'andamento. */
@@ -20,7 +21,7 @@ const MESI_GRAFICO = 6;
 @Component({
   selector: 'app-storico-insieme',
   standalone: true,
-  imports: [DecimalPipe, MarchioComponent, SceltaStoricoComponent],
+  imports: [DecimalPipe, MarchioComponent, SceltaStoricoComponent, NeveComponent],
   template: `
     <div class="page">
       <!-- Senza spese in comune la card non c'è: lo switch Personale/Insieme resta comunque, per tornare indietro -->
@@ -29,6 +30,7 @@ const MESI_GRAFICO = 6;
         <!-- RIEPILOGO DI TUTTI I MESI -->
         <section class="card eroe fade" style="--c:var(--accento)">
           <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+          <app-neve />
           <div class="testa-eroe"><span class="label">Speso con {{ altro() }}</span><app-scelta-storico /></div>
           <span class="big num">€ {{ totaleAnim() | number: '1.2-2' }}</span>
           <span class="sub">in {{ mesi().length }} {{ mesi().length === 1 ? 'mese' : 'mesi' }}

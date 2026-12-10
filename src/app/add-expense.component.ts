@@ -8,6 +8,8 @@ import { Spesa, dataBreve, dividiInRate, nomeMese, quotaMia, stessoGiornoTraMesi
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
+import { periodoDelleFeste } from './feste';
+import { stellineSalvataggio } from './stelline.component';
 import { modalita, nomePartner } from './utente';
 import { salvaComune } from './coppia';
 
@@ -549,6 +551,8 @@ export class AddExpenseComponent {
     this.impostaImporto('');
     this.appenaAggiunta.set(true);
     setTimeout(() => this.appenaAggiunta.set(false), 1600);
+    // Durante le feste, tornati alla pagina, dal bottone "Aggiungi spesa" partono le stelline
+    if (periodoDelleFeste(this.periodo.oggi())) stellineSalvataggio.update(n => n + 1);
     this.salvata.emit();
   }
 }

@@ -3,7 +3,7 @@ import { SwPush, SwUpdate } from '@angular/service-worker';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
 import { ImpostazioniComponent } from './impostazioni.component';
-import { Modalita, applicaColori, applicaTema, colori, modalita, modalitaValida, nomePartner, salvaModalita, tema } from './utente';
+import { Modalita, applicaColori, applicaTema, colori, controllaFeste, modalita, modalitaValida, nomePartner, salvaModalita, tema } from './utente';
 import { AddExpenseComponent } from './add-expense.component';
 import { SummaryComponent } from './summary.component';
 import { HomeComponent } from './home.component';
@@ -239,6 +239,11 @@ export class App {
     // Tema salvato; in "automatico" aggiorna il colore della barra di sistema se il telefono cambia tema
     applicaTema(tema());
     applicaColori(colori());
+    // Dall'8 dicembre il tema delle feste, una volta per stagione; dopo il 6 gennaio torna quello di prima
+    effect(() => {
+      const oggi = this.periodo.oggi();
+      untracked(() => controllaFeste(oggi));
+    });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applicaTema(tema()));
 
     // Aggiornamenti della PWA. Il service worker cerca una versione nuova solo quando la pagina si carica, ma sul

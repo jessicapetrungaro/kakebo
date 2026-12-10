@@ -10,6 +10,7 @@ import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
 import { numeroAnimato } from './anima';
 import { SceltaStoricoComponent } from './scelta-storico.component';
+import { NeveComponent } from './neve.component';
 
 interface RigaMese {
   chiave: string;
@@ -26,13 +27,14 @@ interface RigaMese {
 @Component({
   selector: 'app-storico',
   standalone: true,
-  imports: [DecimalPipe, MatSnackBarModule, MarchioComponent, SceltaStoricoComponent],
+  imports: [DecimalPipe, MatSnackBarModule, MarchioComponent, SceltaStoricoComponent, NeveComponent],
   template: `
     <div class="page">
 
       <!-- RIEPILOGO GENERALE -->
       <section class="card eroe fade" [style.--c]="totale().saldo < 0 ? 'var(--neg)' : 'var(--pos)'">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <app-neve />
         <div class="testa-eroe"><span class="label">Ricavo di tutti i mesi</span><app-scelta-storico /></div>
         <span class="big num" [class.neg]="totale().saldo < 0">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
         <span class="sub">

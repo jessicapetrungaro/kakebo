@@ -49,7 +49,9 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
               <!-- Quanto si è speso oggi: verde entro la quota del giorno, rosso se la si supera -->
               @if (oggi().stato === 'ok' || oggi().stato === 'veloce') {
                 <span class="speso-oggi" [class.oltre]="spesoOggi() > quotaGiorno()">
-                  @if (spesoOggi() > 0) { Oggi hai speso <b class="num">€ {{ spesoOggi() | number: '1.0-0' }}</b> }
+                  @if (spesoOggi() > 0) { Oggi hai speso <b class="num">€ {{ spesoOggi() | number: '1.0-0' }}</b>
+                    <!-- Se si sfora, si ricorda anche la quota del giorno -->
+                    @if (spesoOggi() > quotaGiorno()) { su <b class="num quota">€ {{ quotaGiorno() | number: '1.0-0' }}</b> } }
                   @else { Oggi non hai ancora speso niente }
                 </span>
               }
@@ -145,6 +147,8 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
     .speso-oggi{font-size:0.875rem;color:var(--muted)}
     .speso-oggi b{font-weight:700;color:var(--pos)}
     .speso-oggi.oltre b{color:var(--neg)}
+    /* La quota del giorno resta come il testo intorno: risalta solo quanto si è speso */
+    .speso-oggi b.quota{color:inherit;font-weight:inherit}
     .oggi.sforato .riga-oggi,.oggi.sforato h1{color:var(--neg)}
     .oggi.senza-entrate h1{font-size:1.875rem}
     /* Senza entrate l'invito è un bottone che apre il Mese */
@@ -286,8 +290,12 @@ export class HomeComponent {
     const trascorso = (passati / totali) * 100;
     const veloce = this.usato() >= 30 && this.usato() > trascorso + 15;
     const alGiorno = euro(this.quotaGiorno());
-    return { stato: veloce ? 'veloce' : 'ok',
-      testo: rimasti === 1 ? 'da spendere oggi, ultimo giorno del mese' : `circa ${alGiorno} al giorno per i prossimi ${rimasti} giorni`,
+    // Se oggi si è già superata la quota, si dice quanto resta al giorno da domani
+    const superata = rimasti > 1 && this.spesoOggi() > this.quotaGiorno();
+    const testo = rimasti === 1 ? 'da spendere oggi, ultimo giorno del mese'
+      : superata ? `da domani circa ${euro(this.residuo() / (rimasti - 1))} al giorno`
+      : `circa ${alGiorno} al giorno per i prossimi ${rimasti} giorni`;
+    return { stato: veloce ? 'veloce' : 'ok', testo,
       avviso: veloce ? `Hai usato il ${Math.round(this.usato())}% del budget, siamo al ${Math.round(trascorso)}% del mese` : '' };
   });
 

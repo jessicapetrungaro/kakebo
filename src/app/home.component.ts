@@ -4,6 +4,8 @@ import { meseDi, speseDelMese, statoInsieme } from './dati';
 import { PeriodoService } from './periodo.service';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
+import { PallinaComponent } from './pallina.component';
+import { periodoDelleFeste } from './feste';
 import { numeroNovita } from './novita-insieme';
 
 import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
@@ -11,15 +13,17 @@ import { modalita, nomePartner, nomeUtente, salvaNomeUtente } from './utente';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [DecimalPipe, MarchioComponent],
+  imports: [DecimalPipe, MarchioComponent, PallinaComponent],
   template: `
     <div class="page">
 
       <!-- BENVENUTO: card chiara con bagliori colorati che si muovono lentamente -->
       <section class="card hero fade">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <!-- Marchio in filigrana: grande, tenue, a destra accanto al numero, tagliato dal bordo -->
-        <app-marchio class="filigrana" animato aria-hidden="true" />
+        <!-- Marchio in filigrana: grande, tenue, a destra accanto al numero, tagliato dal bordo.
+             Durante le feste la sua moneta lascia il posto alla pallina, che scende appesa a un filo. -->
+        <app-marchio class="filigrana" animato [senzaMoneta]="feste()" aria-hidden="true" />
+        @if (feste()) { <app-pallina /> }
 
         <div class="corpo">
           <!-- Data in prima riga, saluto sotto -->
@@ -220,6 +224,9 @@ export class HomeComponent {
   /** Spese in comune aggiunte dall'altra persona e non ancora viste. */
   novita = numeroNovita;
   private chiave = this.periodo.meseCorrente;
+
+  /** Dall'8 dicembre al 6 gennaio la Home ha la pallina delle feste. */
+  feste = computed(() => periodoDelleFeste(this.periodo.oggi()));
 
   dataOggi = computed(() => new Date(this.periodo.oggi() + 'T12:00')
     .toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }));

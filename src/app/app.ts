@@ -150,11 +150,13 @@ export class App {
       const disegno = avvio.getAnimations({ subtree: true })
         .filter(a => (a as CSSAnimation).animationName !== 'avvio-sicurezza');
       await Promise.all(disegno.map(a => a.finished.catch(() => undefined)));
+      // Nelle feste (classe messa da index.html) la pausa è più lunga, per leggere "Buone feste"
+      const pausa = !disegno.length ? 150 : document.documentElement.classList.contains('feste') ? 900 : 350;
       setTimeout(() => {
         avvio.classList.add('via');
         document.documentElement.classList.remove('in-avvio');
         setTimeout(() => avvio.remove(), 450);
-      }, disegno.length ? 350 : 150);
+      }, pausa);
     });
 
     // Aperta da un link di invito a dividere le spese: va direttamente su Insieme, dove si accetta

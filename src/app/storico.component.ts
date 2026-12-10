@@ -87,24 +87,40 @@ interface RigaMese {
       <!-- MESI -->
       <section class="blocco">
         <span class="label">Per mese</span>
-        @for (m of mesi(); track m.chiave; let i = $index) {
-          <div class="card mese fade" [class.aperto]="aperto() === m.chiave" [style.animation-delay]="0.05 + i * 0.04 + 's'">
-            <button type="button" class="testa" [attr.aria-expanded]="aperto() === m.chiave" (click)="apri(m.chiave)">
-              <div class="top">
-                <span class="nome">{{ m.nome }}
-                  @if (m.chiave === periodo.meseCorrente()) { <span class="ora">in corso</span> }
+        <!-- Una card per anno (il titolo dell'anno compare solo se gli anni sono più di uno).
+             Ogni mese: nome e ricavo, sotto entrate e uscite. Toccando il mese si apre il dettaglio -->
+        @for (a of anni(); track a.anno; let i = $index) {
+          <div class="card anno fade" [style.animation-delay]="0.05 + i * 0.05 + 's'">
+            @if (anni().length > 1) {
+              <div class="testa-anno">
+                <span>{{ a.anno }}</span>
+                <span class="num" [class.neg]="a.saldo < 0"><span class="nascosto">Ricavo dell'anno</span>{{ a.saldo >= 0 ? '+' : '−' }}€ {{ abs(a.saldo) | number: '1.0-0' }}</span>
+              </div>
+            }
+            @for (m of a.mesi; track m.chiave) {
+            <div class="mese" [class.aperto]="aperto() === m.chiave">
+              <button type="button" class="riga" [attr.aria-expanded]="aperto() === m.chiave" (click)="apri(m.chiave)">
+                <span class="top">
+                  <span class="nome"><span class="testo-nome">{{ m.nome }}</span>
+                    @if (m.chiave === periodo.meseCorrente()) { <span class="ora">in corso</span> }
+                  </span>
+                  <span class="saldo num" [class.meno]="m.saldo < 0"><span class="nascosto">Ricavo</span>{{ m.saldo >= 0 ? '+' : '−' }}€ {{ abs(m.saldo) | number: '1.0-0' }}</span>
+                  <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
                 </span>
-                <span class="saldo num" [class.meno]="m.saldo < 0">{{ m.saldo >= 0 ? '+' : '−' }} € {{ abs(m.saldo) | number: '1.2-2' }}</span>
-                <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
-              </div>
-              <div class="meter" [class.oltre]="m.uscite > m.entrate"><div [style.width.%]="usato(m)"></div></div>
-              <div class="dett">
-                <span>Entrate <b class="num">€ {{ m.entrate | number: '1.2-2' }}</b></span>
-                <span>Uscite <b class="num">€ {{ m.uscite | number: '1.2-2' }}</b></span>
-              </div>
-            </button>
+                <!-- Entrate e uscite senza centesimi. Frecce come nel riepilogo: su = entrate, giù = uscite -->
+                <span class="sotto-riga">
+                  <span class="voce su">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V6M7 11l5-5 5 5" /></svg>
+                    <span class="nascosto">Entrate</span><span class="num">€ {{ m.entrate | number: '1.0-0' }}</span>
+                  </span>
+                  <span class="voce giu">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M7 13l5 5 5-5" /></svg>
+                    <span class="nascosto">Uscite</span><span class="num">€ {{ m.uscite | number: '1.0-0' }}</span>
+                  </span>
+                </span>
+              </button>
 
-            @if (aperto() === m.chiave) {
+              @if (aperto() === m.chiave) {
               <div class="espanso">
                 <div class="r"><span>Spese fisse</span><span class="num">€ {{ m.fisse | number: '1.2-2' }}</span></div>
                 <div class="r"><span>Spese variabili</span><span class="num">€ {{ m.variabili | number: '1.2-2' }}</span></div>
@@ -138,6 +154,8 @@ interface RigaMese {
                   Apri e modifica il mese
                 </button>
               </div>
+              }
+            </div>
             }
           </div>
         } @empty {
@@ -196,26 +214,33 @@ interface RigaMese {
     .cosa{color:var(--ink);font-size:0.8125rem;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
     /* ---------- Mesi ---------- */
-    .mese{overflow:hidden;transition:box-shadow .25s}
-    .mese.aperto{box-shadow:0 0 0 1.5px var(--ink),0 10px 24px -16px var(--ombra)}
-    .testa{display:flex;flex-direction:column;gap:10px;width:100%;padding:15px 16px;border:none;background:none;
-           font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .top{display:flex;align-items:center;gap:10px}
-    .nome{flex:1;min-width:0;font-weight:650;text-transform:capitalize;display:flex;align-items:center;gap:8px}
-    .ora{font-size:0.625rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;
-         color:var(--muted);background:var(--track)}
-    .saldo{font-size:0.8125rem;font-weight:650;padding:4px 10px;border-radius:999px;white-space:nowrap;
-           color:var(--pos);background:color-mix(in srgb,var(--pos) 12%,transparent)}
-    .saldo.meno{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
-    .chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s}
+    /* Una card per anno, i mesi in righe separate da una linea sottile */
+    .anno{padding:2px 14px}
+    .testa-anno{display:flex;align-items:baseline;justify-content:space-between;padding:12px 0 10px;
+                font-size:1.125rem;font-weight:650;letter-spacing:-.01em}
+    .testa-anno .num{color:var(--pos)}
+    .testa-anno .num.neg{color:var(--neg)}
+    .mese + .mese,.testa-anno + .mese{border-top:1px solid var(--line)}
+    .riga{display:flex;flex-direction:column;gap:2px;width:100%;padding:8px 0;border:none;background:none;
+          font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .25s}
     .aperto .chev{transform:rotate(180deg)}
-    .meter{height:6px;border-radius:999px;background:var(--track);overflow:hidden}
-    .meter > div{height:100%;border-radius:inherit;background:var(--ink);transition:width .8s cubic-bezier(.2,.8,.3,1)}
-    .meter.oltre > div{background:var(--neg)}
-    .dett{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted)}
-    .dett b{color:var(--ink);font-weight:600}
+    .sotto-riga{display:flex;align-items:center;gap:12px;font-size:0.75rem;line-height:1.3;color:var(--muted);white-space:nowrap}
 
-    .espanso{margin:0 12px 12px;padding:6px 12px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
+    .top{display:flex;align-items:center;gap:8px;line-height:1.3}
+    .nome{flex:1;min-width:0;font-size:0.9375rem;font-weight:600;text-transform:capitalize;display:flex;align-items:center;gap:8px}
+    .ora{flex:none;font-size:0.5625rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:999px;
+         color:var(--muted);background:var(--track)}
+    /* Ricavo del mese: solo il numero colorato, senza pillola */
+    .saldo{font-size:0.9375rem;font-weight:650;white-space:nowrap;color:var(--pos)}
+    .saldo.meno{color:var(--neg)}
+    .testo-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .voce{display:flex;align-items:center;gap:3px}
+    .voce svg{width:12px;height:12px;flex:none;stroke-width:2.4}
+    .voce.su svg{color:var(--pos)}
+    .voce.giu svg{color:var(--neg)}
+
+    .espanso{margin-bottom:12px;padding:6px 12px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);
              font-size:0.8125rem;animation:fade .3s ease-out}
     .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;color:var(--muted)}
     .r .num{color:var(--ink);font-weight:550}
@@ -234,7 +259,7 @@ interface RigaMese {
     .vuoto{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;font-size:0.875rem;color:var(--muted);text-align:center}
     .segno-vuoto{font-size:40px;opacity:.35}
 
-    @media (prefers-reduced-motion:reduce){.chev,.meter > div{transition:none}.espanso{animation:none}}
+    @media (prefers-reduced-motion:reduce){.chev{transition:none}.espanso{animation:none}}
   `],
 })
 export class StoricoComponent {
@@ -243,7 +268,6 @@ export class StoricoComponent {
   private dialog = inject(MatDialog);
   periodo = inject(PeriodoService);
   modifica = output<void>();
-  aperto = signal<string | null>(null);
   abs = Math.abs;
 
   private dati = computed(() => ({ mesi: mesi(), spese: spese() }));
@@ -341,10 +365,23 @@ export class StoricoComponent {
   conObiettivo = computed(() => this.conclusiConObiettivo().length);
   raggiunti = computed(() => this.conclusiConObiettivo().filter(m => m.saldo >= m.risparmio).length);
 
-  usato = (m: RigaMese) => m.entrate > 0 ? Math.min(100, (m.uscite / m.entrate) * 100) : (m.uscite > 0 ? 100 : 0);
   categorie = (m: RigaMese) => righeCategorie(this.cat.tutte(), m.spese).filter(r => r.tot > 0);
+
+  aperto = signal<string | null>(null);
   apri(chiave: string) { this.aperto.set(this.aperto() === chiave ? null : chiave); }
 
+  /** Mesi divisi per anno (dal più recente), con il ricavo di ciascun anno. */
+  anni = computed(() => {
+    const anni: { anno: string; mesi: RigaMese[]; saldo: number }[] = [];
+    for (const m of this.mesi()) {
+      const anno = m.chiave.slice(0, 4);
+      let gruppo = anni.at(-1);
+      if (gruppo?.anno !== anno) anni.push((gruppo = { anno, mesi: [], saldo: 0 }));
+      gruppo.mesi.push(m);
+      gruppo.saldo += m.saldo;
+    }
+    return anni;
+  });
   /** Apre il mese nella pagina Mese, dove si possono cambiare entrate, spese fisse e risparmio. */
   modificaMese(chiave: string) {
     this.periodo.meseSelezionato.set(chiave);

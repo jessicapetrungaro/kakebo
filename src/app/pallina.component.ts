@@ -21,6 +21,9 @@ const CENTRO = 122;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- L'elemento scende, questo dentro dondola: su iPhone Safari due animazioni sulla stessa trasformazione
+         dello stesso elemento lasciano la pallina ferma alla partenza, sopra la card, dove non si vede -->
+    <div class="dondola">
     <svg width="80" [attr.height]="alto" [attr.viewBox]="'0 0 80 ' + alto" aria-hidden="true">
       <!-- Il filo parte ben sopra la card, così mentre la pallina scende non se ne vede la fine -->
       <line class="filo" x1="40" y1="-200" x2="40" [attr.y2]="centro - r - 8" />
@@ -30,12 +33,14 @@ const CENTRO = 122;
             rx="3" [attr.transform]="'rotate(-12 40 ' + centro + ')'" />
       <ellipse class="riflesso" [attr.cx]="40 - r * 0.45" [attr.cy]="centro - r * 0.5" [attr.rx]="r * 0.2" [attr.ry]="r * 0.34"
                [attr.transform]="'rotate(30 ' + (40 - r * 0.45) + ' ' + (centro - r * 0.5) + ')'" />
-    </svg>`,
+    </svg>
+    </div>`,
   styles: [`
     /* Il perno è sul bordo alto della card, sopra il centro della moneta del logo (54px dal bordo destro); opacità media.
        Sta dietro i testi senza z-index negativo, che Safari su iPhone non disegna: vedi .aurora in styles.scss */
     :host{position:absolute;z-index:0;top:0;right:14px;width:80px;height:158px;transform-origin:40px 0;opacity:.55;pointer-events:none;
-          animation:scende 1.1s cubic-bezier(.3,1.35,.5,1) 1.25s both,dondola 4.2s ease-in-out 2.35s infinite}
+          animation:scende 1.1s cubic-bezier(.3,1.35,.5,1) 1.25s both}
+    .dondola{position:absolute;inset:0;transform-origin:40px 0;animation:dondola 4.2s ease-in-out 2.35s infinite}
     svg{position:absolute;left:0;top:0;overflow:visible;display:block}
     .filo{stroke:var(--muted);stroke-width:1.2}
     .attacco{fill:var(--oro)}
@@ -48,7 +53,7 @@ const CENTRO = 122;
     @keyframes dondola{0%,100%{transform:rotate(0)}25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}}
     @keyframes riflesso{0%,100%{opacity:.15}50%{opacity:.6}}
     @media (prefers-reduced-motion: reduce){
-      :host,.riflesso{animation:none}
+      :host,.dondola,.riflesso{animation:none}
       .riflesso{opacity:.35}
     }
   `],

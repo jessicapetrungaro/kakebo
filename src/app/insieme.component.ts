@@ -180,7 +180,7 @@ type Voce = VoceInsieme;
         <ng-template #elenco let-g>
           @for (v of g.voci; track v.tipo + (v.tipo === 'spesa' ? v.s.id : v.r.id)) {
             @if (v.tipo === 'spesa') {
-              <!-- Toccando la riga si apre la modifica, come nel Mese; la X elimina subito (con "Annulla" nel messaggio) -->
+              <!-- Toccando la riga si apre la modifica, come nel Mese; il cestino elimina subito (con "Annulla" nel messaggio) -->
               <div class="voce" [class.nuova]="nuova(v.s)" [style.--c]="cat.colore(v.s.categoria)">
                 <button type="button" class="apri" [attr.aria-expanded]="bozza()?.id === v.s.id" (click)="apriSpesa(v.s)">
                   <i class="pallino"></i>
@@ -193,7 +193,7 @@ type Voce = VoceInsieme;
                     <small>@if (v.s.condivisa!.divisione === 'tutta') { tutta tua } @else { tua metà € {{ v.s.importo | number: '1.2-2' }} }</small>
                   </span>
                 </button>
-                <button type="button" class="x" aria-label="Elimina spesa" (click)="eliminaSpesa(v.s)">×</button>
+                <button type="button" class="x" aria-label="Elimina spesa" (click)="eliminaSpesa(v.s)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg></button>
               </div>
 
               @if (bozza(); as b) {
@@ -254,7 +254,7 @@ type Voce = VoceInsieme;
                     <small>@if (nuova(v.r)) { <i class="nuova-tag">nuova</i> }@if (v.r.rata) { <i class="rata">Rata {{ v.r.rata.n }}/{{ v.r.rata.di }}</i> }{{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
                   </span>
                   <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b><small>{{ soloInsieme() ? 'solo nel saldo' : 'non nel tuo mese' }}</small></span>
-                  <button type="button" class="x" aria-label="Elimina acquisto" (click)="eliminaSaldo(v.r)">×</button>
+                  <button type="button" class="x" aria-label="Elimina acquisto" (click)="eliminaSaldo(v.r)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg></button>
                 </div>
               } @else {
               <div class="voce rimborso" [class.nuova]="nuova(v.r)">
@@ -264,7 +264,7 @@ type Voce = VoceInsieme;
                   <small>@if (nuova(v.r)) { <i class="nuova-tag">nuova</i> }{{ v.r.da === 'io' ? 'hai dato a ' + altro() : altro() + ' ti ha dato' }}</small>
                 </span>
                 <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b></span>
-                <button type="button" class="x" aria-label="Elimina rimborso" (click)="eliminaSaldo(v.r)">×</button>
+                <button type="button" class="x" aria-label="Elimina rimborso" (click)="eliminaSaldo(v.r)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg></button>
               </div>
               }
             }
@@ -419,7 +419,8 @@ type Voce = VoceInsieme;
     .annulla{color:var(--muted);background:none}
     .salva{color:var(--su-accento);background:var(--accento);padding:9px 20px !important}
     .salva:disabled{opacity:.3;cursor:default}
-    .x{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;color:var(--muted);font-size:1.25rem;line-height:1;cursor:pointer}
+    .x{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:none;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+    .x svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .x:hover{background:color-mix(in srgb,var(--neg) 10%,transparent);color:var(--neg)}
     .vuoto{margin:0;padding:18px 10px 18px 0;font-size:0.8125rem;color:var(--muted);text-align:center}
     .nota-info{margin:0 4px;font-size:0.75rem;color:var(--muted);line-height:1.45;animation:fade .25s ease-out}

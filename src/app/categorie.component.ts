@@ -26,7 +26,9 @@ import { Categoria, PALETTE } from './models';
               <button type="button" class="swatch" aria-label="Cambia colore" (click)="aperta.set(aperta() === c.id ? null : c.id)"></button>
               <input class="nome" [value]="c.nome" (change)="rinomina(c, $event)" aria-label="Nome categoria"
                      (keydown.enter)="$event.preventDefault(); $any($event.target).blur()" />
-              <button type="button" class="ico del" aria-label="Elimina" (click)="elimina(c)">×</button>
+              <button type="button" class="ico del" [attr.aria-label]="'Elimina ' + c.nome" (click)="elimina(c)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg>
+              </button>
             </div>
             @if (aperta() === c.id) {
               <div class="palette">
@@ -79,6 +81,8 @@ import { Categoria, PALETTE } from './models';
     .ico:hover:not(:disabled){background:var(--bg);color:var(--ink)}
     .ico:disabled{opacity:.25;cursor:default}
     .star.on{color:var(--c)}
+    .del{display:grid;place-items:center;padding:0}
+    .del svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .del:hover:not(:disabled){color:var(--neg)}
     .swatch{width:18px;height:18px;border-radius:50%;background:var(--c);border:none;cursor:pointer;flex:none;margin:0 4px}
     .swatch.big{width:28px;height:28px;margin:0;box-shadow:0 0 0 2px var(--card),0 0 0 3px transparent;transition:box-shadow .15s}

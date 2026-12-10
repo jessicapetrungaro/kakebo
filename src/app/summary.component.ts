@@ -163,7 +163,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
         <!-- Righe delle spese di un giorno, con la modifica in linea -->
         <ng-template #elenco let-g>
             @for (s of g.voci; track s.id) {
-              <!-- Riga: toccando si apre la modifica; la X accanto elimina subito (con "Annulla" nel messaggio) -->
+              <!-- Riga: toccando si apre la modifica; il cestino accanto elimina subito (con "Annulla" nel messaggio) -->
               <div class="riga-spesa">
               <button type="button" class="spesa" [class.aperta]="bozza()?.id === s.id" [style.--c]="cat.colore(s.categoria)"
                       [attr.aria-expanded]="bozza()?.id === s.id" (click)="apriSpesa(s)">
@@ -183,7 +183,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
               </button>
               <button type="button" class="x" [attr.aria-label]="'Elimina ' + (s.nota || cat.get(s.categoria)?.nome || 'spesa')"
                       title="Elimina" (click)="eliminaSpesa(s)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg>
               </button>
               </div>
 
@@ -297,10 +297,10 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .giornata + .riga-spesa{border-top:none}
     .spesa{display:flex;flex:1;align-items:center;gap:12px;min-width:0;padding:10px 0;border:none;
            background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    /* X per eliminare al volo: discreta, rossa solo quando la si tocca */
+    /* Cestino per eliminare al volo: discreta, rossa solo quando la si tocca */
     .x{display:grid;place-items:center;flex:none;width:32px;height:32px;margin-right:-6px;padding:0;border:none;border-radius:50%;
        background:none;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,transform .12s}
-    .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+    .x svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .x:hover,.x:active{color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent)}
     .x:active{transform:scale(.9)}
     .spesa:active{opacity:.6}

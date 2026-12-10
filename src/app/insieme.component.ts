@@ -113,7 +113,7 @@ type Voce = VoceInsieme;
           <button type="button" class="freccia" aria-label="Mese precedente" (click)="vai(-1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
           </button>
-          <span class="mese">@if (soloInsieme()) { <app-marchio class="segno-mese" animato aria-hidden="true" /> }{{ nomeMese(mese()) }}</span>
+          <span class="mese"><app-marchio class="segno-mese" animato aria-hidden="true" />{{ nomeMese(mese()) }}</span>
           <button type="button" class="freccia" aria-label="Mese successivo" [disabled]="mese() >= periodo.meseCorrente()" (click)="vai(1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
           </button>
@@ -439,7 +439,7 @@ export class InsiemeComponent {
   nuova = (v: Spesa | Saldo) => !!v.cloud && evidenziate().has(v.cloud);
 
   nome = nomePartner;
-  /** In Solo Insieme manca la Home: il marchio va sulla card del saldo e accanto al mese. */
+  /** In Solo Insieme manca la Home: il marchio va anche in filigrana sulla card del saldo. */
   soloInsieme = computed(() => modalita() === 'insieme');
   /** Nome da mostrare anche se non è ancora stato impostato. */
   altro = computed(() => this.nome() || 'Partner');

@@ -124,6 +124,18 @@ export function dividiInRate(totale: number, n: number): number[] {
   const base = Math.floor(cent / n);
   return Array.from({ length: n }, (_, i) => (base + (i === 0 ? cent - base * n : 0)) / 100);
 }
+/**
+ * Dopo la modifica di una rata: le rate successive dello stesso acquisto con categoria, nota e appunti della rata modificata.
+ * Importo e data restano quelli di ogni rata. Restituisce solo quelle che cambiano.
+ */
+export function rateSuccessive(spese: Spesa[], s: Spesa): Spesa[] {
+  if (!s.rata) return [];
+  const { gruppo, n } = s.rata;
+  return spese
+    .filter(x => x.id !== s.id && x.rata?.gruppo === gruppo && x.rata.n > n)
+    .filter(x => x.categoria !== s.categoria || x.nota !== s.nota || x.appunti !== s.appunti)
+    .map(x => ({ ...x, categoria: s.categoria, nota: s.nota, appunti: s.appunti }));
+}
 export interface Mese { chiave: string; entrate: number; speseFisse: number; risparmio: number; }
 
 export const oggi = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-GG in ora locale

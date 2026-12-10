@@ -3,9 +3,9 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { eliminaConRate } from './elimina-rata.component';
-import { meseDi, meseSalvato, pronto, salvaMese, salvaSpese, speseDelMese } from './dati';
+import { meseDi, meseSalvato, pronto, salvaMese, salvaSpese, spese, speseDelMese } from './dati';
 import { salvaComune } from './coppia';
-import { Spesa, aggiungiMesi, nomeMese } from './models';
+import { Spesa, aggiungiMesi, nomeMese, rateSuccessive } from './models';
 import { raggruppaPerGiorno, vistaGiorni } from './giorni';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
@@ -476,12 +476,19 @@ export class SummaryComponent {
   async salvaSpesa(b: Spesa) {
     if (!this.valida(b)) return;
     const spesa = { ...b, importo: Number(b.importo), nota: b.nota?.trim() || undefined, appunti: b.appunti?.trim() || undefined };
+    // Su una rata categoria, nota e appunti valgono anche per le rate successive dello stesso acquisto
+    const successive = rateSuccessive(spese(), spesa);
     // Spesa in comune: passa dalla condivisione (data e nota cambiano anche per l'altra persona, la categoria solo per me)
-    if (spesa.condivisa) await salvaComune(spesa, 'spese');
-    else await salvaSpese([spesa]);
+    for (const v of [spesa, ...successive]) {
+      if (v.condivisa) await salvaComune(v, 'spese');
+    }
+    const personali = [spesa, ...successive].filter(v => !v.condivisa);
+    if (personali.length) await salvaSpese(personali);
     this.bozza.set(null);
     const altroMese = b.data.slice(0, 7) !== this.chiave();
-    this.snack.open(altroMese ? `Spesa spostata a ${nomeMese(b.data.slice(0, 7))}` : 'Spesa aggiornata', undefined, { duration: 2000 });
+    const testo = altroMese ? `Spesa spostata a ${nomeMese(b.data.slice(0, 7))}` : 'Spesa aggiornata';
+    const anche = successive.length === 1 ? ', anche nella rata successiva' : successive.length ? `, anche nelle ${successive.length} rate successive` : '';
+    this.snack.open(testo + anche, undefined, { duration: successive.length ? 2800 : 2000 });
   }
 
   /** Su una rata chiede se togliere solo questa o anche le successive (vedi eliminaConRate). */

@@ -1,4 +1,4 @@
-import { calcolaSaldo, quotaMia, Spesa } from './models';
+import { calcolaSaldo, quotaMia, rateSuccessive, Spesa } from './models';
 
 const comune = (totale: number, pagatoDa: 'io' | 'altro'): Spesa =>
   ({ data: '2026-12-04', categoria: 'Sopravvivenza', importo: quotaMia(totale, pagatoDa), condivisa: { totale, pagatoDa } });
@@ -33,5 +33,24 @@ describe('Acquisti per una sola persona', () => {
 
   it('comprata da me tutta per lui: mi deve tutto (registrata come acquisto, non come spesa)', () => {
     expect(calcolaSaldo([comune(20, 'altro')], [{ data: '2026-12-04', importo: 60, da: 'io', tipo: 'acquisto', nota: 'Scarpe' }])).toBe(50);
+  });
+});
+
+describe('Modifica di una rata', () => {
+  const rata = (id: string, n: number, gruppo = 'g'): Spesa =>
+    ({ id, data: `2026-${String(11 + n).padStart(2, '0')}-05`, importo: 199.33, categoria: 'abbonamenti', rata: { gruppo, n, di: 3 } });
+
+  it('porta categoria, nota e appunti sulle rate successive, non su quelle prima', () => {
+    const spese = [rata('a', 1), rata('b', 2), rata('c', 3), rata('x', 3, 'altro')];
+    const modificata = { ...rata('b', 2), categoria: 'shopping', nota: 'lavastoviglie' };
+    const fuori = rateSuccessive(spese, modificata);
+    expect(fuori.map(s => s.id)).toEqual(['c']);
+    expect(fuori[0]).toMatchObject({ categoria: 'shopping', nota: 'lavastoviglie', importo: 199.33, data: '2026-14-05' });
+  });
+
+  it('non tocca le rate già uguali né le spese senza rate', () => {
+    const spese = [rata('a', 1), { ...rata('b', 2), categoria: 'shopping' }];
+    expect(rateSuccessive(spese, { ...rata('a', 1), categoria: 'shopping' })).toEqual([]);
+    expect(rateSuccessive(spese, { id: 'z', data: '2026-12-01', importo: 5, categoria: 'shopping' })).toEqual([]);
   });
 });

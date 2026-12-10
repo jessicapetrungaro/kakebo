@@ -1,7 +1,11 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { eliminaConRate } from './elimina-rata.component';
 import { mesi, spese } from './dati';
 import { Spesa, nomeMese, righeCategorie } from './models';
+import { nomePartner } from './utente';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
@@ -23,14 +27,14 @@ interface RigaMese {
 @Component({
   selector: 'app-storico',
   standalone: true,
-  imports: [DecimalPipe, MarchioComponent, SceltaStoricoComponent],
+  imports: [DecimalPipe, MatSnackBarModule, MarchioComponent, SceltaStoricoComponent],
   template: `
     <div class="page">
 
       <!-- RIEPILOGO GENERALE -->
       <section class="card eroe fade" [style.--c]="totale().saldo < 0 ? 'var(--neg)' : 'var(--pos)'">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="testa-eroe"><span class="label">Saldo di tutti i mesi</span><app-scelta-storico /></div>
+        <div class="testa-eroe"><span class="label">Ricavo di tutti i mesi</span><app-scelta-storico /></div>
         <span class="big num" [class.neg]="totale().saldo < 0">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
         <span class="sub">
           su {{ mesi().length }} {{ mesi().length === 1 ? 'mese registrato' : 'mesi registrati' }}
@@ -50,12 +54,28 @@ interface RigaMese {
             <span class="t"><span class="label">Uscite</span><b class="num">€ {{ totale().uscite | number: '1.2-2' }}</b></span>
           </div>
         </div>
-        @if (rateFuture().numero) {
-          <span class="future">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" /></svg>
-            <span>Rate da pagare nei prossimi mesi: <b class="num">€ {{ rateFuture().totale | number: '1.2-2' }}</b>
-              ({{ rateFuture().numero }} {{ rateFuture().numero === 1 ? 'rata' : 'rate' }})</span>
-          </span>
+        @if (rateFuture().length) {
+          <!-- Un acquisto per riga: quante rate mancano, fino a quando e quanto resta da pagare -->
+          <div class="future">
+            <span class="testa-rate">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" /></svg>
+              <span class="label">Rate ancora da pagare</span>
+              <b class="num">€ {{ totaleRate() | number: '1.2-2' }}</b>
+            </span>
+            @for (r of rateFuture(); track r.gruppo) {
+              <span class="acquisto">
+                <span class="t">
+                  <span class="cosa">{{ r.nome }}</span>
+                  <span>{{ r.dettaglio }}</span>
+                  <span>{{ r.mancano === 1 ? 'ultima rata' : 'mancano ' + r.mancano + ' rate' }} su {{ r.di }} · {{ r.mancano === 1 ? 'a' : 'fino a' }} {{ r.fine }}</span>
+                </span>
+                <b class="num">€ {{ r.residuo | number: '1.2-2' }}</b>
+                <button type="button" class="togli" (click)="eliminaRate(r.prossima)" [attr.aria-label]="'Elimina le rate di ' + r.nome">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
+                </button>
+              </span>
+            }
+          </div>
         }
       </section>
 
@@ -150,10 +170,18 @@ interface RigaMese {
     .badge.su{color:var(--pos);background:color-mix(in srgb,var(--pos) 14%,transparent)}
     .badge.giu{color:var(--neg);background:color-mix(in srgb,var(--neg) 14%,transparent)}
 
-    .future{display:flex;align-items:center;gap:8px;margin-top:2px;padding:10px 12px;border-radius:14px;font-size:0.8125rem;color:var(--muted);
+    .future{display:flex;flex-direction:column;gap:8px;margin-top:2px;padding:10px 12px;border-radius:14px;font-size:0.75rem;color:var(--muted);
             background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
-    .future svg{width:17px;height:17px;flex:none}
-    .future b{color:var(--ink);font-weight:650}
+    .future b{color:var(--ink);font-weight:650;font-size:0.8125rem;white-space:nowrap}
+    .testa-rate,.acquisto{display:flex;align-items:center;gap:8px}
+    .testa-rate .label{flex:1}
+    .testa-rate svg{width:16px;height:16px;flex:none}
+    .togli{display:grid;place-items:center;flex:none;width:30px;height:30px;margin-right:-6px;border:none;border-radius:50%;
+           background:none;color:var(--muted);cursor:pointer}
+    .togli svg{width:16px;height:16px}
+    .acquisto .t{flex:1}
+    .acquisto{justify-content:space-between;padding-top:8px;border-top:1px solid var(--line)}
+    .cosa{color:var(--ink);font-size:0.8125rem;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
     /* ---------- Mesi ---------- */
     .mese{overflow:hidden;transition:box-shadow .25s}
@@ -199,6 +227,8 @@ interface RigaMese {
 })
 export class StoricoComponent {
   private cat = inject(CategorieService);
+  private snack = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
   periodo = inject(PeriodoService);
   modifica = output<void>();
   aperto = signal<string | null>(null);
@@ -242,12 +272,62 @@ export class StoricoComponent {
   });
   saldoAnimato = numeroAnimato(computed(() => this.totale().saldo));
 
-  /** Rate già registrate per i mesi dopo quello corrente. */
+  /**
+   * Acquisti a rate con rate nei mesi dopo quello corrente: prima quello che finisce prima.
+   * Nome e categoria vengono dalla prima rata, perché nel Mese una modifica cambia solo la rata modificata
+   * (le successive possono essere rimaste come al momento dell'inserimento).
+   */
   rateFuture = computed(() => {
     const corrente = this.periodo.meseCorrente();
-    const future = this.dati().spese.filter(s => s.rata && s.data.slice(0, 7) > corrente);
-    return { totale: future.reduce((s, x) => s + x.importo, 0), numero: future.length };
+    const gruppi = new Map<string, Spesa[]>();
+    for (const s of this.dati().spese) {
+      if (s.rata) gruppi.set(s.rata.gruppo, [...(gruppi.get(s.rata.gruppo) ?? []), s]);
+    }
+    return [...gruppi]
+      .map(([gruppo, tutte]) => ({ gruppo, tutte, future: tutte.filter(s => s.data.slice(0, 7) > corrente) }))
+      .filter(g => g.future.length)
+      .map(({ gruppo, tutte, future }) => {
+        const prima = tutte.reduce((a, b) => (b.rata!.n < a.rata!.n ? b : a));
+        const ultima = future.reduce((a, b) => (b.data > a.data ? b : a));
+        const prossima = future.reduce((a, b) => (b.rata!.n < a.rata!.n ? b : a));
+        const nota = prima.nota || tutte.find(s => s.nota)?.nota;
+        const comune = !!prima.condivisa;
+        // Per le spese aggiunte dal partner la categoria può essere solo quella di ripiego: non la mostro
+        const categoria = prima.daAltro ? '' : this.cat.get(prima.categoria)?.nome ?? '';
+        return {
+          gruppo,
+          nome: nota || categoria || (comune ? 'Spesa in comune a rate' : 'Spesa a rate'),
+          // Da quando, in comune o no, categoria, rata al mese: per ritrovare l'acquisto nel Mese
+          dettaglio: [
+            // Se la prima rata non c'è più (eliminata solo quella) non invento il mese d'inizio
+            prima.rata!.n === 1 ? 'iniziata a ' + nomeMese(prima.data.slice(0, 7))
+              : prima.rata!.n === 2 ? 'la prima rata è stata eliminata' : `le prime ${prima.rata!.n - 1} rate sono state eliminate`,
+            comune ? (prima.daAltro ? 'aggiunta da ' + (nomePartner() || 'il partner') : 'in comune') : '',
+            nota ? categoria : '',
+            '€ ' + ultima.importo.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' al mese',
+          ].filter(Boolean).join(' · '),
+          mancano: future.length,
+          di: ultima.rata!.di,
+          fine: nomeMese(ultima.data.slice(0, 7)),
+          dataFine: ultima.data,
+          residuo: future.reduce((t, x) => t + x.importo, 0),
+          prossima,
+        };
+      })
+      .sort((a, b) => a.dataFine.localeCompare(b.dataFine));
   });
+  /**
+   * Elimina le rate future di un acquisto, partendo dalla prossima: i mesi futuri non si aprono nel Mese, quindi si fa da qui.
+   * Il dialog chiede se togliere solo la prossima o anche le successive; le rate già passate restano.
+   */
+  async eliminaRate(prossima: Spesa) {
+    const fatto = await eliminaConRate(this.dialog, prossima, 'spese');
+    if (!fatto) return;
+    const testo = fatto.quante > 1 ? `${fatto.quante} rate eliminate` : `Rata ${prossima.rata!.n}/${prossima.rata!.di} eliminata`;
+    this.snack.open(testo, 'Annulla', { duration: 5000 }).onAction().subscribe(fatto.annulla);
+  }
+
+  totaleRate = computed(() => this.rateFuture().reduce((t, r) => t + r.residuo, 0));
 
   /** Mesi passati (non quello in corso) con un obiettivo di risparmio, e quanti l'hanno raggiunto. */
   private conclusiConObiettivo = computed(() =>

@@ -5,7 +5,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { eliminaConRate } from './elimina-rata.component';
 import { mesi, spese } from './dati';
 import { Spesa, nomeMese, righeCategorie } from './models';
-import { nomePartner } from './utente';
 import { CategorieService } from './categorie.service';
 import { PeriodoService } from './periodo.service';
 import { MarchioComponent } from './marchio.component';
@@ -65,9 +64,13 @@ interface RigaMese {
             @for (r of rateFuture(); track r.gruppo) {
               <span class="acquisto">
                 <span class="t">
-                  <span class="cosa">{{ r.nome }}</span>
-                  <span>{{ r.dettaglio }}</span>
-                  <span>{{ r.mancano === 1 ? 'ultima rata' : 'mancano ' + r.mancano + ' rate' }} su {{ r.di }} · {{ r.mancano === 1 ? 'a' : 'fino a' }} {{ r.fine }}</span>
+                  <span class="cosa">{{ r.nome }}@if (r.comune) {<small> · in comune</small>}</span>
+                  <!-- Un pallino per rata: pieno = già passata, vuoto = da pagare -->
+                  <span class="avanzamento">
+                    <span class="pallini" aria-hidden="true">@for (p of r.pallini; track $index) {<i [class.pagata]="p"></i>}</span>
+                    <span class="nascosto">{{ r.di - r.mancano }} {{ r.di - r.mancano === 1 ? 'rata pagata' : 'rate pagate' }} su {{ r.di }},</span>
+                    fino a {{ r.fine }}
+                  </span>
                 </span>
                 <b class="num">€ {{ r.residuo | number: '1.2-2' }}</b>
                 <button type="button" class="togli" (click)="eliminaRate(r.prossima)" [attr.aria-label]="'Elimina le rate di ' + r.nome">
@@ -181,6 +184,13 @@ interface RigaMese {
     .togli svg{width:16px;height:16px}
     .acquisto .t{flex:1}
     .acquisto{justify-content:space-between;padding-top:8px;border-top:1px solid var(--line)}
+    .avanzamento{display:flex;align-items:center;gap:8px}
+    /* Solo per i lettori di schermo: i pallini detti a parole */
+    .nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .pallini{display:flex;gap:3px}
+    .pallini i{width:7px;height:7px;border-radius:50%;background:var(--track)}
+    .pallini i.pagata{background:var(--accento)}
+    .cosa small{font-size:inherit;font-weight:400;color:var(--muted)}
     .cosa{color:var(--ink);font-size:0.8125rem;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
     /* ---------- Mesi ---------- */
@@ -292,23 +302,17 @@ export class StoricoComponent {
         const prossima = future.reduce((a, b) => (b.rata!.n < a.rata!.n ? b : a));
         const nota = prima.nota || tutte.find(s => s.nota)?.nota;
         const comune = !!prima.condivisa;
-        // Per le spese aggiunte dal partner la categoria può essere solo quella di ripiego: non la mostro
+        // Senza nota il nome è la categoria, ma non per le spese del partner: lì può essere solo quella di ripiego
         const categoria = prima.daAltro ? '' : this.cat.get(prima.categoria)?.nome ?? '';
         return {
           gruppo,
           nome: nota || categoria || (comune ? 'Spesa in comune a rate' : 'Spesa a rate'),
-          // Da quando, in comune o no, categoria, rata al mese: per ritrovare l'acquisto nel Mese
-          dettaglio: [
-            // Se la prima rata non c'è più (eliminata solo quella) non invento il mese d'inizio
-            prima.rata!.n === 1 ? 'iniziata a ' + nomeMese(prima.data.slice(0, 7))
-              : prima.rata!.n === 2 ? 'la prima rata è stata eliminata' : `le prime ${prima.rata!.n - 1} rate sono state eliminate`,
-            comune ? (prima.daAltro ? 'aggiunta da ' + (nomePartner() || 'il partner') : 'in comune') : '',
-            nota ? categoria : '',
-            '€ ' + ultima.importo.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' al mese',
-          ].filter(Boolean).join(' · '),
+          comune,
           mancano: future.length,
           di: ultima.rata!.di,
-          fine: nomeMese(ultima.data.slice(0, 7)),
+          // L'anno solo se non è quello in corso
+          fine: ultima.data.slice(0, 4) === corrente.slice(0, 4) ? nomeMese(ultima.data.slice(0, 7)).split(' ')[0] : nomeMese(ultima.data.slice(0, 7)),
+          pallini: Array.from({ length: ultima.rata!.di }, (_, i) => i + 1 < prossima.rata!.n),
           dataFine: ultima.data,
           residuo: future.reduce((t, x) => t + x.importo, 0),
           prossima,

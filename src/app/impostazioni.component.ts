@@ -41,11 +41,11 @@ const ICONE: Record<Sottopagina, string> = {
   template: `
     <div class="page">
       @if (sottopagina(); as p) {
-        <!-- SOTTOPAGINE: Come usi Quadra, Categorie, Aspetto, Dati. "‹ Impostazioni" o il tasto indietro tornano alla pagina principale -->
+        <!-- SOTTOPAGINE: Modalità, Categorie, Aspetto, Dati. Titolo al centro; la freccia o il tasto indietro tornano alla pagina principale -->
         <div class="sottopagina">
           <header>
-            <button type="button" class="indietro" (click)="chiudiSottopagina()">
-              <span aria-hidden="true">‹</span>Impostazioni
+            <button type="button" class="indietro" aria-label="Torna a Impostazioni" (click)="chiudiSottopagina()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
             </button>
             <h2>{{ titoliSottopagine[p] }}</h2>
           </header>
@@ -132,7 +132,7 @@ const ICONE: Record<Sottopagina, string> = {
             @case ('uso') {
               <!-- Modalità: cambia subito menu e pagine (e si salva sull'account) -->
               <section class="gruppo">
-                <div class="card" role="radiogroup" aria-label="Come usi Quadra">
+                <div class="card" role="radiogroup" aria-label="Modalità">
                   @for (m of modalitaOpzioni; track m.v) {
                     <button type="button" class="riga azione" role="radio" [attr.aria-checked]="modalita() === m.v"
                             (click)="scegliModalita(m.v)">
@@ -326,32 +326,26 @@ const ICONE: Record<Sottopagina, string> = {
           </div>
         </section>
 
-        <!-- INFO: righe basse come le voci delle sottopagine -->
-        <section class="gruppo">
-          <span class="label">Info</span>
-          <div class="card">
-            <div class="riga voce">
-              <app-marchio class="segno-riga" aria-hidden="true" />
-              <b>Quadra</b>
-              <span class="valore">Versione {{ versione }}</span>
-            </div>
-            <button type="button" class="riga azione voce" [disabled]="stato() === 'controllo'"
-                    (click)="stato() === 'disponibile' ? aggiornaOra() : cercaAggiornamenti()">
-              <b>{{ stato() === 'disponibile' ? 'Aggiorna ora' : 'Cerca aggiornamenti' }}</b>
-              <span class="valore" [class.evidenza]="stato() === 'disponibile'">{{ statoBreve() }}</span>
-              <!-- Durante il controllo il marchio gira; con una risposta si ridisegna -->
-              @switch (stato()) {
-                @case ('controllo') { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
-                @case ('aggiornata') { <app-marchio class="segno-riga" animato aria-hidden="true" /> }
-                @case ('disponibile') { <app-marchio class="segno-riga" animato aria-hidden="true" /> }
-                @default { <span class="chevron" aria-hidden="true">↻</span> }
-              }
-            </button>
-          </div>
-        </section>
-
         <!-- PROVE: solo per gli admin (vedi admin.ts) -->
         @if (admin()) { <app-prove /> }
+
+        <!-- In fondo, fuori dalle card: logo piccolo, nome e versione. Toccandoli si cercano gli aggiornamenti
+             (l'app li cerca comunque da sola, vedi app.ts); con una versione pronta il tocco la installa -->
+        <footer class="firma">
+          <button type="button" [disabled]="stato() === 'controllo'"
+                  [attr.aria-label]="stato() === 'disponibile' ? 'Aggiorna ora' : 'Cerca aggiornamenti'"
+                  (click)="stato() === 'disponibile' ? aggiornaOra() : cercaAggiornamenti()">
+            <!-- Durante il controllo il marchio gira; con una risposta si ridisegna -->
+            @switch (stato()) {
+              @case ('controllo') { <app-marchio class="segno-firma" attesa aria-hidden="true" /> }
+              @case ('aggiornata') { <app-marchio class="segno-firma" animato aria-hidden="true" /> }
+              @case ('disponibile') { <app-marchio class="segno-firma" animato aria-hidden="true" /> }
+              @default { <app-marchio class="segno-firma" aria-hidden="true" /> }
+            }
+            <span><b>Quadra</b> · Versione {{ versione }}</span>
+          </button>
+          <span class="stato" [class.evidenza]="stato() === 'disponibile'" aria-live="polite">{{ statoBreve() }}</span>
+        </footer>
       }
     </div>`,
   styles: [`
@@ -365,7 +359,7 @@ const ICONE: Record<Sottopagina, string> = {
     .testo{display:flex;flex-direction:column;gap:2px;min-width:0}
     .testo b{font-weight:550}
     .testo small{font-size:0.75rem;color:var(--muted)}
-    small.evidenza,.valore.evidenza{color:var(--pos)}
+    small.evidenza,.stato.evidenza{color:var(--pos)}
     .azione{cursor:pointer;transition:background .15s}
     .azione:hover:not(:disabled),.azione:active:not(:disabled){background:color-mix(in srgb,var(--ink) 4%,transparent)}
     .azione:disabled{cursor:default}
@@ -392,16 +386,16 @@ const ICONE: Record<Sottopagina, string> = {
     .valore-campo:focus-within .matita{stroke:var(--accento)}
 
     .profilo{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 16px;text-align:center}
-    .profilo small{font-size:0.8125rem;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
-    .avatar{font-size:64px;margin-bottom:2px;box-shadow:0 0 0 1px var(--line),0 6px 18px -10px var(--ombra)}
+    .profilo small{font-size:0.875rem;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+    .avatar{font-size:76px;margin-bottom:6px;box-shadow:0 0 0 1px var(--line),0 6px 18px -10px var(--ombra)}
     .nome-profilo{display:flex;align-items:center;gap:4px;max-width:100%;padding:1px 8px;border-radius:9px;cursor:text;
                   transition:background .2s,box-shadow .2s}
     .nome-profilo:focus-within{background:var(--field);box-shadow:inset 0 0 0 1.5px var(--accento)}
     /* Il campo è largo quanto il nome (field-sizing, altrimenti size): la matita resta accanto al testo */
     .nome-profilo input{field-sizing:content;min-width:3ch;max-width:100%;border:none;outline:none;background:transparent;padding:0;
-                        font:inherit;font-size:1.125rem;font-weight:650;letter-spacing:-.02em;color:var(--ink);text-align:center}
+                        font:inherit;font-size:1.25rem;font-weight:650;letter-spacing:-.02em;color:var(--ink);text-align:center}
     .nome-profilo input::placeholder{color:var(--muted)}
-    .nome-profilo .matita{width:13px;height:13px}
+    .nome-profilo .matita{width:14px;height:14px}
     .nome-profilo:focus-within .matita{stroke:var(--accento)}
 
     .segmentato{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:12px;background:var(--track)}
@@ -448,6 +442,13 @@ const ICONE: Record<Sottopagina, string> = {
     .primario:disabled{opacity:.35;cursor:default}
 
     .segno-riga{font-size:22px}
+    .firma{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:8px;font-size:0.75rem;color:var(--muted)}
+    .firma button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 12px;border:none;border-radius:12px;
+                  background:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .firma button:active{background:color-mix(in srgb,var(--accento) 10%,transparent)}
+    .firma b{font-weight:650;color:var(--ink)}
+    .firma .stato{min-height:1.2em}
+    .segno-firma{font-size:28px}
 
     /* Righe delle sottopagine: basse, icona in un quadratino tinto del colore del tema */
     .voce{padding:9px 14px 9px 12px;gap:12px}
@@ -459,11 +460,17 @@ const ICONE: Record<Sottopagina, string> = {
 
     .sottopagina{display:flex;flex-direction:column;gap:24px;animation:entra .3s cubic-bezier(.2,.8,.3,1)}
     @keyframes entra{from{opacity:0;transform:translateX(24px)}}
-    .sottopagina header{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-    .indietro{display:flex;align-items:center;gap:4px;margin-left:-4px;padding:4px;border:none;background:none;
-              font:inherit;font-size:1rem;color:var(--accento);cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .indietro span{font-size:1.625rem;line-height:.8}
-    .sottopagina h2{margin:0;font-size:1.5rem;font-weight:650;letter-spacing:-.02em}
+    /* Titolo al centro e freccia a sinistra; la terza colonna vuota bilancia la freccia */
+    .sottopagina header{display:grid;grid-template-columns:40px 1fr 40px;align-items:center}
+    .indietro{display:grid;place-items:center;width:40px;height:40px;margin-left:-8px;padding:0;border:none;
+              border-radius:50%;background:none;color:var(--accento);cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .indietro:active{background:color-mix(in srgb,var(--accento) 12%,transparent)}
+    .indietro svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    /* text-box: il box del titolo va dall'altezza delle maiuscole alla linea di base, così il centro
+       delle lettere coincide con quello della freccia (Zen Kaku ha molto spazio sotto le lettere).
+       Niente overflow:hidden: taglierebbe accenti e gambe delle lettere, che escono dal box */
+    .sottopagina h2{margin:0;text-align:center;font-size:1.125rem;font-weight:650;letter-spacing:-.01em;
+                    line-height:1;text-box:trim-both cap alphabetic}
     .spunta.scelta{stroke:var(--accento)}
     .nota{padding:0 4px;font-size:0.75rem;color:var(--muted)}
     @media (prefers-reduced-motion:reduce){.sottopagina{animation:none}}
@@ -483,19 +490,19 @@ export class ImpostazioniComponent {
   modalitaOpzioni = OPZIONI_MODALITA;
   scegliModalita(m: Modalita) { salvaModalita(m); }
 
-  // ---- Sottopagine: Come usi Quadra, Categorie, Aspetto, Dati (senza router: un segnale, come i tab) ----
+  // ---- Sottopagine: Modalità, Categorie, Aspetto, Dati (senza router: un segnale, come i tab) ----
   // Aprendola si aggiunge una voce alla cronologia, così il tasto/gesto "indietro" del telefono la chiude
   // invece di uscire dall'app. Lasciando il tab Impostazioni la voce la toglie app.ts (vai).
   sottopagina = signal<Sottopagina | null>(null);
   readonly titoliSottopagine: Record<Sottopagina, string> = {
-    account: 'Account', uso: 'Come usi Quadra', categorie: 'Categorie', aspetto: 'Aspetto', dati: 'Dati',
+    account: 'Account', uso: 'Modalità', categorie: 'Categorie', aspetto: 'Aspetto', dati: 'Dati',
   };
   apriSottopagina(p: Sottopagina) {
     history.pushState({ sottopagina: p }, '');
     this.sottopagina.set(p);
     window.scrollTo({ top: 0 });
   }
-  /** "‹ Impostazioni": torna indietro nella cronologia, e la chiusura la fa popstate. */
+  /** Freccia indietro: torna indietro nella cronologia, e la chiusura la fa popstate. */
   chiudiSottopagina() {
     if (history.state?.sottopagina) history.back();
     else this.mostraPrincipale();
@@ -507,7 +514,7 @@ export class ImpostazioniComponent {
     const c = this.colori();
     const n = categorie().length;
     const voci: { p: Sottopagina; titolo: string; valore: string; icona: string }[] = [
-      { p: 'uso', titolo: 'Come usi Quadra', icona: ICONE.uso,
+      { p: 'uso', titolo: 'Modalità', icona: ICONE.uso,
         valore: OPZIONI_MODALITA.find(o => o.v === this.modalita())?.titolo ?? '' },
       { p: 'categorie', titolo: 'Categorie', icona: ICONE.categorie, valore: n ? String(n) : '' },
       { p: 'aspetto', titolo: 'Aspetto', icona: ICONE.aspetto,
@@ -784,24 +791,33 @@ export class ImpostazioniComponent {
 
   // ---- Aggiornamenti (service worker della PWA) ----
   stato = signal<StatoAggiornamento>('fermo');
-  /** A destra di "Cerca aggiornamenti": corto, per stare su una riga. */
+  /** Sotto la versione in fondo alla pagina: corto, per stare su una riga. */
   statoBreve = computed(() => ({
     'fermo': '',
     'controllo': 'Controllo…',
     'aggiornata': 'Già aggiornata',
-    'disponibile': 'Nuova versione',
+    'disponibile': 'Nuova versione: tocca per aggiornare',
     'non-disponibile': 'Solo nell’app pubblicata',
     'errore': 'Sei offline?',
   })[this.stato()]);
+  private nascondiStato?: ReturnType<typeof setTimeout>;
 
   async cercaAggiornamenti() {
-    if (!this.sw.isEnabled) { this.stato.set('non-disponibile'); return; }
+    clearTimeout(this.nascondiStato);
+    if (!this.sw.isEnabled) { this.mostraPerUnAttimo('non-disponibile'); return; }
     this.stato.set('controllo');
     try {
-      this.stato.set(await this.sw.checkForUpdate() ? 'disponibile' : 'aggiornata');
+      if (await this.sw.checkForUpdate()) this.stato.set('disponibile');
+      else this.mostraPerUnAttimo('aggiornata');
     } catch {
-      this.stato.set('errore');
+      this.mostraPerUnAttimo('errore');
     }
+  }
+
+  /** Le risposte senza niente da fare restano qualche secondo, poi sotto la versione non c'è più niente. */
+  private mostraPerUnAttimo(s: StatoAggiornamento) {
+    this.stato.set(s);
+    this.nascondiStato = setTimeout(() => this.stato.set('fermo'), 4000);
   }
 
   async aggiornaOra() {

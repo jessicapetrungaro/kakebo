@@ -2,7 +2,7 @@ import { Component, output } from '@angular/core';
 import { MarchioComponent } from './marchio.component';
 import { Modalita } from './utente';
 
-/** Le tre modalità, con le stesse parole nella scelta iniziale e in Impostazioni › Come usi Quadra. */
+/** Le tre modalità, con le stesse parole nella scelta iniziale e in Impostazioni › Modalità. */
 export const OPZIONI_MODALITA: readonly { v: Modalita; titolo: string; testo: string }[] = [
   { v: 'insieme', titolo: 'Insieme', testo: 'Dividi le spese con un’altra persona e sai sempre chi deve cosa.' },
   { v: 'mese', titolo: 'Mese',

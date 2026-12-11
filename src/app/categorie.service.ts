@@ -15,16 +15,25 @@ export class CategorieService {
   get(id: string) { return this.mappa().get(id); }
   colore(id: string) { return this.get(id)?.colore ?? PALETTE[PALETTE.length - 1]; }
 
+  /** Crea la categoria e ne restituisce l'id. */
   async aggiungi(nome: string) {
     const lista = this.tutte();
     const usati = new Set(lista.map(c => c.colore));
+    const id = crypto.randomUUID();
     await salvaCategorie([{
-      id: crypto.randomUUID(),
+      id,
       nome,
       colore: PALETTE.find(p => !usati.has(p)) ?? PALETTE[lista.length % PALETTE.length],
       ordine: Math.max(-1, ...lista.map(c => c.ordine)) + 1,
       scorciatoia: false,
     }]);
+    return id;
+  }
+
+  /** C'è già una categoria (anche archiviata) con questo nome, senza badare alle maiuscole? */
+  esiste(nome: string, tranneId?: string) {
+    const n = nome.trim().toLocaleLowerCase('it');
+    return this.tutte().some(c => c.id !== tranneId && c.nome.toLocaleLowerCase('it') === n);
   }
 
   async aggiorna(id: string, modifiche: Partial<Categoria>) {

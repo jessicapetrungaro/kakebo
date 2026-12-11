@@ -68,7 +68,7 @@ import { salvaComune } from './coppia';
         <span class="label">Categoria</span>
 
         @if (!cat.attive().length) {
-          <p class="vuoto">Nessuna categoria attiva. Aggiungine una da Impostazioni → Gestisci categorie.</p>
+          <p class="vuoto">Nessuna categoria attiva: creane una con «+ Nuova».</p>
         }
 
         @if (cat.scorciatoie().length) {
@@ -81,27 +81,42 @@ import { salvaComune } from './coppia';
               </button>
             }
           </div>
+
+          <!-- Sempre presente (anche senza altre categorie), perché dentro c'è la casella "+ Nuova" -->
+          <button type="button" class="altre" [attr.aria-expanded]="mostraAltre()" (click)="mostraAltre.set(!mostraAltre())">
+            <span>Altre categorie
+              @if (!mostraAltre() && sceltaTraAltre()) { · <b>{{ cat.get(scelta())?.nome }}</b> }
+            </span>
+            <svg class="freccia" [class.su]="mostraAltre()" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
         }
 
-        @if (cat.altre().length) {
-          @if (cat.scorciatoie().length) {
-            <button type="button" class="altre" [attr.aria-expanded]="mostraAltre()" (click)="mostraAltre.set(!mostraAltre())">
-              <span>Altre categorie
-                @if (!mostraAltre() && sceltaTraAltre()) { · <b>{{ cat.get(scelta())?.nome }}</b> }
-              </span>
-              <span class="freccia" [class.su]="mostraAltre()">⌄</span>
-            </button>
-          }
-          @if (mostraAltre() || !cat.scorciatoie().length) {
-            <div class="card elenco">
-              @for (c of cat.altre(); track c.id) {
-                <button type="button" class="opz" [class.on]="scelta() === c.id" [style.--c]="c.colore" (click)="scegli(c.id)">
-                  <span class="n"><i class="dot"></i>{{ c.nome }}</span>
-                  @if (scelta() === c.id) { <span class="ok">✓</span> }
+        @if (altreAperte()) {
+          <div class="griglia">
+            @for (c of cat.altre(); track c.id) {
+              <button type="button" class="chip" [class.on]="scelta() === c.id" [style.--c]="c.colore"
+                      [attr.aria-pressed]="scelta() === c.id" (click)="scegli(c.id)">
+                <i class="pallino"></i><span class="nome">{{ c.nome }}</span>
+                <span class="spunta" aria-hidden="true">✓</span>
+              </button>
+            }
+
+            <!-- "+ NUOVA": ultima casella delle altre categorie. Toccata diventa il campo del nome;
+                 la categoria creata resta scelta per la spesa -->
+            @if (conNuovaCategoria()) {
+              <div class="chip nuova scrivi">
+                <input #campoCategoria placeholder="Nome" aria-label="Nome della nuova categoria" autocomplete="off" maxlength="30"
+                       (keydown.enter)="$event.preventDefault(); creaCategoria(campoCategoria)"
+                       (keydown.escape)="conNuovaCategoria.set(false)"
+                       (blur)="!campoCategoria.value.trim() && conNuovaCategoria.set(false)" />
+                <button type="button" class="conferma" aria-label="Crea la categoria" (click)="creaCategoria(campoCategoria)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                 </button>
-              }
-            </div>
-          }
+              </div>
+            } @else {
+              <button type="button" class="chip nuova" (click)="apriNuovaCategoria()">+ Nuova</button>
+            }
+          </div>
         }
       </section>
       }
@@ -259,31 +274,31 @@ import { salvaComune } from './coppia';
     .riepilogo .dot{margin-right:7px}
 
     /* ---------- Categorie ---------- */
-    .griglia{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .chip{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:15px 14px;border:none;border-radius:18px;
+    .griglia{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .chip{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:10px 12px;border:none;border-radius:14px;
           background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -12px var(--ombra);
-          font:inherit;font-size:0.875rem;color:var(--ink);text-align:left;cursor:pointer;
+          font:inherit;font-size:0.8125rem;color:var(--ink);text-align:left;cursor:pointer;
           transition:background .25s,box-shadow .25s,transform .12s}
     .chip:active{transform:scale(.97)}
-    .pallino{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);
-             box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent);transition:box-shadow .25s}
+    .pallino{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);
+             box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent);transition:box-shadow .25s}
     .nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .spunta{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:0.6875rem;font-weight:700;
+    .spunta{display:grid;place-items:center;width:15px;height:15px;border-radius:50%;font-size:0.5625rem;font-weight:700;
             background:var(--c);color:#fff;opacity:0;transform:scale(.4);transition:opacity .2s,transform .3s cubic-bezier(.34,1.5,.5,1)}
     .chip.on{background:color-mix(in srgb,var(--c) 12%,var(--card));box-shadow:0 0 0 1.5px var(--c),0 8px 18px -12px var(--c);font-weight:600}
     .chip.on .spunta{opacity:1;transform:none}
+    .nuova{justify-content:center;padding:8.5px 10.5px;border:1.5px dashed color-mix(in srgb,var(--muted) 45%,transparent);
+           background:none;box-shadow:none;color:var(--muted);font-weight:600}
+    .scrivi{padding-right:5px;border-style:solid;border-color:var(--ink);cursor:text}
+    .scrivi input{flex:1;min-width:0;border:none;outline:none;background:none;padding:0;font:inherit;font-weight:500;color:var(--ink)}
+    .conferma{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-4px 0;border:none;border-radius:50%;
+              background:var(--accento);color:var(--su-accento);cursor:pointer}
+    .conferma svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
     .altre{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:4px;font:inherit;font-size:0.875rem;color:var(--muted);cursor:pointer}
     .altre b{color:var(--ink);font-weight:500}
-    .freccia{transition:transform .2s;font-size:1.125rem;line-height:1}
+    .freccia{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
     .freccia.su{transform:rotate(180deg)}
-    .elenco{padding:0 16px}
-    .opz{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 0;background:none;border:none;
-         border-top:1px solid var(--line);font:inherit;color:var(--ink);cursor:pointer;text-align:left}
-    .opz:first-child{border-top:none}
-    .opz.on{font-weight:600}
-    .n{display:flex;align-items:center}
-    .ok{color:var(--ink);font-weight:700}
 
     /* ---------- Quando ---------- */
     .pillole{display:flex;gap:8px}
@@ -337,12 +352,12 @@ import { salvaComune } from './coppia';
     .mesi span{font-size:0.7188rem;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-transform:capitalize}
 
     /* ---------- Nota ---------- */
-    .nota{display:flex;align-items:center;gap:10px;padding:4px 16px;color:var(--muted);cursor:text}
-    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:12px 0}
+    .nota{display:flex;align-items:center;gap:10px;padding:2px 14px;color:var(--muted);cursor:text}
+    .nota input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:8px 0}
     .nota input::placeholder{color:var(--muted)}
     .nota:focus-within{box-shadow:0 0 0 1.5px var(--ink)}
     .appunti{padding-right:6px;animation:fade .25s ease-out}
-    .togli{flex:none;width:36px;height:36px;border:none;border-radius:50%;background:none;font:inherit;font-size:1.25rem;color:var(--muted);cursor:pointer}
+    .togli{flex:none;width:32px;height:32px;border:none;border-radius:50%;background:none;font:inherit;font-size:1.25rem;color:var(--muted);cursor:pointer}
     .aggiungi-nota{align-self:flex-start;border:none;background:none;padding:2px 4px;font:inherit;font-size:0.8125rem;font-weight:600;color:var(--muted);cursor:pointer}
 
     /* ---------- Invio ---------- */
@@ -394,10 +409,34 @@ export class AddExpenseComponent {
     this.conNota.set(false);
   }
 
+  // ---- Nuova categoria creata dal form ----
+  conNuovaCategoria = signal(false);
+  private campoCategoria = viewChild<ElementRef<HTMLInputElement>>('campoCategoria');
+  /** Id appena creato: finché non arriva nella lista, l'effetto del costruttore non deve cambiare la scelta. */
+  private nuovaCategoria = '';
+  apriNuovaCategoria() {
+    this.conNuovaCategoria.set(true);
+    setTimeout(() => this.campoCategoria()?.nativeElement.focus());
+  }
+  async creaCategoria(input: HTMLInputElement) {
+    const nome = input.value.trim();
+    if (!nome) return;
+    if (this.cat.esiste(nome)) {
+      this.snack.open('Esiste già una categoria con questo nome', undefined, { duration: 2000 });
+      return;
+    }
+    this.conNuovaCategoria.set(false);
+    this.nuovaCategoria = await this.cat.aggiungi(nome);
+    this.form.controls.categoria.setValue(this.nuovaCategoria);
+    this.mostraAltre.set(true);   // le nuove non sono scorciatoie: stanno in "Altre categorie"
+  }
+
   scelta = toSignal(this.form.controls.categoria.valueChanges, { initialValue: '' });
   data = toSignal(this.form.controls.data.valueChanges, { initialValue: this.form.controls.data.value });
   importo = toSignal(this.form.controls.importo.valueChanges, { initialValue: null as number | null });
   sceltaTraAltre = computed(() => this.cat.altre().some(c => c.id === this.scelta()));
+  /** Griglia delle "Altre categorie" (con "+ Nuova") in vista: aperta, o sempre se non ci sono scorciatoie. */
+  altreAperte = computed(() => this.mostraAltre() || !this.cat.scorciatoie().length);
   coloreScelto = computed(() => (!this.perAltro() && this.cat.get(this.scelta())?.colore) || 'var(--muted)');
 
   ieri = computed(() => {
@@ -413,6 +452,7 @@ export class AddExpenseComponent {
     // Seleziona la prima scorciatoia, e riseleziona se la categoria scelta sparisce
     effect(() => {
       const attive = this.cat.attive();
+      if (this.nuovaCategoria && this.scelta() === this.nuovaCategoria &&!this.cat.get(this.nuovaCategoria)) return;
       if (!attive.some(c => c.id === this.scelta())) {
         this.form.controls.categoria.setValue((this.cat.scorciatoie()[0] ?? attive[0])?.id ?? '');
       }

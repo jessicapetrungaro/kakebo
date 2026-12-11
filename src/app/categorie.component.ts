@@ -129,7 +129,7 @@ export class CategorieComponent {
   async aggiungi(input: HTMLInputElement) {
     const nome = input.value.trim();
     if (!nome) return;
-    if (this.esiste(nome)) { this.snack.open('Esiste già una categoria con questo nome', undefined, { duration: 2000 }); return; }
+    if (this.cat.esiste(nome)) { this.snack.open('Esiste già una categoria con questo nome', undefined, { duration: 2000 }); return; }
     await this.cat.aggiungi(nome);
     input.value = '';
   }
@@ -137,7 +137,7 @@ export class CategorieComponent {
   rinomina(c: Categoria, ev: Event) {
     const input = ev.target as HTMLInputElement;
     const nome = input.value.trim();
-    if (!nome || this.esiste(nome, c.id)) { input.value = c.nome; return; }
+    if (!nome || this.cat.esiste(nome, c.id)) { input.value = c.nome; return; }
     this.cat.aggiorna(c.id, { nome });
   }
 
@@ -147,10 +147,5 @@ export class CategorieComponent {
     if (esito === 'archiviata') {
       this.snack.open('Ha spese registrate: è stata archiviata', undefined, { duration: 2500 });
     }
-  }
-
-  private esiste(nome: string, tranneId?: string) {
-    const n = nome.toLocaleLowerCase('it');
-    return this.cat.tutte().some(c => c.id !== tranneId && c.nome.toLocaleLowerCase('it') === n);
   }
 }

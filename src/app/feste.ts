@@ -44,22 +44,22 @@ export function giorniAllaFineFeste(data: string): number | null {
   return Math.round((fine - Date.parse(`${data}T00:00Z`)) / 86_400_000);
 }
 
-/** Gradi di ritardo minimo e massimo della lancetta di chi deve, e la cifra oltre la quale non arretra più. */
-const RITARDO_MINIMO = 30;
-const RITARDO_MASSIMO = 180;
+/** Calice pieno; quanto champagne manca almeno e al massimo a chi deve; la cifra oltre la quale non cala più. */
+const CALICE_PIENO = 0.85;
+const MANCA_MINIMO = 0.2;
+const MANCA_MASSIMO = 0.65;
 const CIFRA_PIENA = 100;
 
 /**
- * Lancette dell'orologio di Insieme a Capodanno, in gradi dalle 12 (negativi: prima della mezzanotte), dal saldo
- * (positivo: l'altra persona mi deve). Chi deve è "indietro": la sua lancetta resta prima delle 12, tanto più quanto
- * più deve (almeno 30°, così si vede anche un debito piccolo); l'altra è sulle 12. Alla pari sono tutte e due sulle 12:
- * scocca la mezzanotte. Funzione pura.
+ * Champagne nei due calici di Insieme a Capodanno (da 0, vuoto, a 1, fino all'orlo) dal saldo (positivo: l'altra
+ * persona mi deve). Chi deve ha il calice più vuoto, tanto più quanto più deve (almeno un po', così si vede anche un
+ * debito piccolo); l'altro è pieno. Alla pari sono pieni tutti e due e brindano. Funzione pura.
  */
-export function lancetteOrologio(saldo: number): { mia: number; sua: number } {
-  if (saldo === 0) return { mia: 0, sua: 0 };
+export function livelliCalici(saldo: number): { mia: number; sua: number } {
+  if (saldo === 0) return { mia: CALICE_PIENO, sua: CALICE_PIENO };
   const quota = Math.min(Math.abs(saldo) / CIFRA_PIENA, 1);
-  const ritardo = -Math.round(RITARDO_MINIMO + quota * (RITARDO_MASSIMO - RITARDO_MINIMO));
-  return saldo > 0 ? { mia: 0, sua: ritardo } : { mia: ritardo, sua: 0 };
+  const meno = Math.round((CALICE_PIENO - MANCA_MINIMO - quota * (MANCA_MASSIMO - MANCA_MINIMO)) * 100) / 100;
+  return saldo > 0 ? { mia: CALICE_PIENO, sua: meno } : { mia: meno, sua: CALICE_PIENO };
 }
 
 /** Altezza di una pallina della coppia: -1 più in alto, 0 alla pari, 1 più in basso. */

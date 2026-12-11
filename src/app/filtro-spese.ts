@@ -39,6 +39,15 @@ export function filtraSpese(spese: Spesa[], f: FiltroSpese, nomeCategoria: (id: 
 /** Una riga dell'elenco di Insieme: spesa in comune o movimento (rimborso, acquisto per l'altra persona). */
 export type VoceInsieme = { tipo: 'spesa'; data: string; s: Spesa } | { tipo: 'saldo'; data: string; r: Saldo };
 
+/** Le voci di Insieme in ordine come nel Mese: giorno più recente prima e, nello stesso giorno, l'ultima aggiunta in cima. */
+export function vociInsieme(spese: Spesa[], saldi: Saldo[]): VoceInsieme[] {
+  const creata = (v: VoceInsieme) => (v.tipo === 'spesa' ? v.s.creata : v.r.creata) ?? 0;
+  return [
+    ...spese.map(s => ({ tipo: 'spesa' as const, data: s.data, s })),
+    ...saldi.map(r => ({ tipo: 'saldo' as const, data: r.data, r })),
+  ].sort((a, b) => b.data.localeCompare(a.data) || creata(b) - creata(a));
+}
+
 /**
  * Le voci di Insieme che passano il filtro. Rimborsi e acquisti non hanno categoria: con delle
  * categorie scelte restano fuori. "Pagate da" vale anche per gli acquisti fatti per l'altra persona,

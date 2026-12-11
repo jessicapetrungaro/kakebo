@@ -13,7 +13,7 @@ import { modalita, nomePartner, salvaNomePartner } from './utente';
 import { numeroAnimato } from './anima';
 import { MarchioComponent } from './marchio.component';
 import { PallineComponent } from './palline.component';
-import { OrologioComponent } from './orologio.component';
+import { CaliciComponent } from './calici.component';
 import { StellineComponent } from './stelline.component';
 import { NeveComponent } from './neve.component';
 import { faseFeste } from './feste';
@@ -21,7 +21,7 @@ import { evidenziate } from './novita-insieme';
 import { accedi, account, messaggioErroreAccesso } from './account';
 import { accettaInvito, condivisione, coppia, dimenticaInvito, eliminaComune, invitoNascosto, invitoRicevuto, leggiInvito, linkInviato, mandaInvito, nascondiInvito, salvaComune } from './coppia';
 import { FiltroSpeseComponent } from './filtro-spese.component';
-import { FILTRO_VUOTO, FiltroSpese, TipoFiltro, VoceInsieme, filtraInsieme, filtriAttivi } from './filtro-spese';
+import { FILTRO_VUOTO, FiltroSpese, TipoFiltro, VoceInsieme, filtraInsieme, filtriAttivi, vociInsieme } from './filtro-spese';
 
 /** Una riga dell'elenco del mese: spesa in comune, acquisto per l'altra persona o rimborso. */
 type Voce = VoceInsieme;
@@ -34,7 +34,7 @@ type Voce = VoceInsieme;
 @Component({
   selector: 'app-insieme',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, PallineComponent, OrologioComponent, FiltroSpeseComponent, StellineComponent, NeveComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, MatSnackBarModule, MarchioComponent, PallineComponent, CaliciComponent, FiltroSpeseComponent, StellineComponent, NeveComponent],
   template: `
     <div class="page">
 
@@ -44,10 +44,10 @@ type Voce = VoceInsieme;
         <app-neve />
         <!-- In Solo Insieme questa è la prima pagina: marchio in filigrana come nella Home.
              Durante le feste la moneta lascia il posto a due segni che seguono il saldo, uno per ciascuno: a Natale
-             le due palline, a Capodanno le due lancette di un orologio che scocca la mezzanotte quando si è in pari. -->
+             le due palline, a Capodanno due flûte (chi deve ha il calice più vuoto) che brindano quando si è in pari. -->
         @if (soloInsieme()) { <app-marchio class="filigrana" animato [senzaMoneta]="feste()" aria-hidden="true" /> }
         @if (fase() === 'natale') { <app-palline [saldo]="saldo()" /> }
-        @if (fase() === 'capodanno') { <app-orologio [saldo]="saldo()" /> }
+        @if (fase() === 'capodanno') { <app-calici [saldo]="saldo()" /> }
         <div class="testa-saldo">
           <span class="label">Saldo con {{ altro() }}</span>
           @if (saldo() !== 0) {
@@ -296,7 +296,8 @@ type Voce = VoceInsieme;
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra);
           transition:background .45s,box-shadow .45s}
     .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
-    .testa-saldo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin:0 -4px 0 0}
+    /* Sopra palline e calici (anche senza la regola dell'aurora) */
+    .testa-saldo{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin:0 -4px 0 0}
     .segno-vuoto{display:block;margin:0 auto 10px;font-size:40px;opacity:.35}
     /* Marchio in filigrana (Solo Insieme), come nella Home; spento durante la schermata di avvio */
     .filigrana{position:absolute;z-index:0;right:-56px;top:12px;font-size:220px;opacity:.11;transform:rotate(-12deg);pointer-events:none}
@@ -453,7 +454,7 @@ export class InsiemeComponent {
   nome = nomePartner;
   /** In Solo Insieme manca la Home: il marchio va anche in filigrana sulla card del saldo. */
   soloInsieme = computed(() => modalita() === 'insieme');
-  /** Natale o Capodanno (8 dicembre – 6 gennaio): palline o orologio nella card del saldo. */
+  /** Natale o Capodanno (8 dicembre – 6 gennaio): palline o calici nella card del saldo. */
   fase = computed(() => faseFeste(this.periodo.oggiFeste()));
   feste = computed(() => this.fase() !== null);
   /** Nome da mostrare anche se non è ancora stato impostato. */
@@ -549,10 +550,7 @@ export class InsiemeComponent {
 
   voci = computed<Voce[]>(() => {
     const { spese, saldi } = this.datiMese();
-    return [
-      ...spese.map(s => ({ tipo: 'spesa' as const, data: s.data, s })),
-      ...saldi.map(r => ({ tipo: 'saldo' as const, data: r.data, r })),
-    ].sort((a, b) => b.data.localeCompare(a.data));
+    return vociInsieme(spese, saldi);
   });
   /** Spiegazione della lista aperta dall'icona info. */
   info = signal(false);

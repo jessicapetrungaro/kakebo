@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { CHIAVI_LOCALI } from './utente';
 import { SaldoCloud, SpesaCloud } from './comune';
+import { quotaMia } from './models';
 import { Novita } from './novita-insieme';
 
 // Avvisi del browser quando l'altra persona aggiunge spese in comune. Niente server: li mostra l'app stessa
@@ -8,36 +9,52 @@ import { Novita } from './novita-insieme';
 
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
+const importoDi = (x: Novita) => x.coll === 'saldi' ? (x.d as SaldoCloud).importo : (x.d as SpesaCloud).totale;
+const unisci = (...pezzi: (string | false | undefined)[]) => pezzi.filter(Boolean).join(' · ');
+
 /**
- * Testi dell'avviso per le voci arrivate insieme. Le rate dello stesso acquisto contano come una spesa sola.
- * nome: il nome dell'altra persona.
+ * Testi dell'avviso per le voci arrivate insieme (titolo e una riga di dettaglio, brevi per stare sul telefono).
+ * Le rate dello stesso acquisto contano come una spesa sola, con la somma delle rate arrivate.
+ * nome: il nome dell'altra persona; me: il mio uid, per dire chi ha pagato e quanto tocca a me.
  */
-export function testoNovita(voci: Novita[], nome: string): { titolo: string; testo: string; breve: string } {
+export function testoNovita(voci: Novita[], nome: string, me: string): { titolo: string; testo: string } {
   const acquisti = new Map<string, Novita[]>();
   for (const v of voci) {
     const k = v.d.rata?.gruppo ?? v.path;
     acquisti.set(k, [...(acquisti.get(k) ?? []), v]);
   }
   if (acquisti.size > 1) {
-    const t = `${nome} ha aggiunto ${acquisti.size} spese`;
-    return { titolo: 'Nuove spese in Insieme', testo: t, breve: t };
+    const gruppi = [...acquisti.values()], n = gruppi.length;
+    const rimborsi = gruppi.filter(g => g[0].coll === 'saldi' && (g[0].d as SaldoCloud).tipo !== 'acquisto').length;
+    // Solo spese: il totale ha senso; con dentro dei rimborsi si dice quanti sono di ciascun tipo
+    if (!rimborsi) return { titolo: `${nome} ha aggiunto ${n} spese in comune`, testo: `Totale ${euro.format(voci.reduce((t, x) => t + importoDi(x), 0))}` };
+    const spese = n - rimborsi;
+    return { titolo: `${nome} ha aggiunto ${n} voci in Insieme`,
+             testo: unisci(spese > 0 && `${spese} ${spese === 1 ? 'spesa' : 'spese'}`, `${rimborsi} ${rimborsi === 1 ? 'rimborso' : 'rimborsi'}`) };
   }
   const [rate] = acquisti.values(), v = rate[0];
-  // Un acquisto a rate: la somma delle rate arrivate
-  const importo = rate.reduce((t, x) => t + (x.coll === 'saldi' ? (x.d as SaldoCloud).importo : (x.d as SpesaCloud).totale), 0);
-  const coda = (v.d.nota ? ` · ${v.d.nota}` : '') + (rate.length > 1 ? ` · in ${rate.length} rate` : '');
-  if (v.coll === 'saldi') {
-    const r = v.d as SaldoCloud;
-    if (r.tipo === 'acquisto') {
-      return { titolo: 'Nuovo acquisto in Insieme', testo: `${nome}: acquisto per te ${euro.format(importo)}${coda}`, breve: `${nome} ha aggiunto un acquisto` };
-    }
-    // Rimborso: dato da chi l'ha segnato, oppure segnato da lui come ricevuto da me
-    const t = r.da === r.creataDa ? `${nome} ti ha rimborsato ${euro.format(importo)}` : `${nome} ha segnato il tuo rimborso di ${euro.format(importo)}`;
-    return { titolo: 'Nuovo rimborso in Insieme', testo: t + coda, breve: t };
+  const importo = rate.reduce((t, x) => t + importoDi(x), 0);
+  const nota = v.d.nota, inRate = rate.length > 1 && `in ${rate.length} rate`;
+
+  // Acquisto fatto tutto da una persona per l'altra: nella coppia è una spesa "tutta" (se l'ha segnato chi ha pagato)
+  // o un saldo di tipo acquisto (se l'ha segnato chi l'ha ricevuto)
+  const tutta = v.coll === 'spese' ? (v.d as SpesaCloud).divisione === 'tutta' : (v.d as SaldoCloud).tipo === 'acquisto';
+  const pagatoDaMe = v.coll === 'spese' ? (v.d as SpesaCloud).pagatoDa === me : (v.d as SaldoCloud).da === me;
+  if (tutta) {
+    return pagatoDaMe
+      ? { titolo: `${nome} ha segnato un tuo acquisto`, testo: unisci(euro.format(importo), nota, inRate) + ` — ti deve ${euro.format(importo)}` }
+      : { titolo: `${nome} ha comprato per te`, testo: unisci(euro.format(importo), nota, inRate) };
   }
+  if (v.coll === 'saldi') {
+    // Rimborso: dato dall'altra persona, oppure segnato da lei come ricevuto da me
+    return { titolo: pagatoDaMe ? `${nome} ha segnato il tuo rimborso di ${euro.format(importo)}` : `${nome} ti ha rimborsato ${euro.format(importo)}`,
+             testo: unisci('Rimborso', nota, inRate) };
+  }
+  // Spesa divisa a metà: la mia parte se ha pagato l'altra persona, la sua se ho pagato io
   const s = v.d as SpesaCloud;
-  return { titolo: 'Nuova spesa in Insieme', testo: `${nome}: ${s.categoriaNome || 'Spesa'} ${euro.format(importo)}${coda}`,
-           breve: `${nome} ha aggiunto una spesa` };
+  const mia = rate.reduce((t, x) => t + quotaMia((x.d as SpesaCloud).totale, pagatoDaMe ? 'io' : 'altro'), 0);
+  const coda = pagatoDaMe ? `ti deve ${euro.format(importo - mia)}` : `la tua parte ${euro.format(mia)}`;
+  return { titolo: `${nome} ha aggiunto una spesa`, testo: `${unisci(s.categoriaNome || 'Spesa', euro.format(importo), nota, inRate)} — ${coda}` };
 }
 
 // ---------- Preferenza e permesso ----------

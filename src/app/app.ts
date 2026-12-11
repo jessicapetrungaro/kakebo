@@ -21,6 +21,7 @@ import { rivediModalita } from './admin';
 import { chiudiEvidenza, numeroNovita, seguiNovita, segnaInsiemeVisto } from './novita-insieme';
 import { avvisiAttivi, mostraNotifica, testoNovita } from './avvisi-insieme';
 import { IdTab, Voce, tabValido, vociDelMenu } from './menu';
+import { AvvisoComponent, DatiAvviso } from './avviso.component';
 
 @Component({
   selector: 'app-root',
@@ -214,9 +215,13 @@ export class App {
       if (location.hostname === 'localhost') {
         console.info(`Novità di Insieme (${voci.length}) → ${scelta}`, { visibile, tab: this.tab(), avvisiAttivi: avvisiAttivi() });
       }
-      const t = testoNovita(voci, nomePartner() || 'Partner');
+      const t = testoNovita(voci, nomePartner() || 'Partner', account()?.uid ?? '');
       if (scelta === 'notifica') mostraNotifica(t.titolo, t.testo);
-      else if (scelta === 'snackbar') this.snack.open(t.breve, 'Vedi', { duration: 6000 }).onAction().subscribe(() => this.vai('insieme'));
+      else if (scelta === 'snackbar') {
+        // Avviso a due righe con l'icona di Insieme (gli altri messaggi restano snackbar semplici)
+        this.snack.openFromComponent(AvvisoComponent, { data: { ...t, azione: 'Vedi' } satisfies DatiAvviso, duration: 6000, announcementMessage: `${t.titolo}. ${t.testo}` })
+          .onAction().subscribe(() => this.vai('insieme'));
+      }
     });
     // In locale: quadraProva() nella console finge l'arrivo di spese dell'altra persona (vedi prova-avvisi.ts)
     if (location.hostname === 'localhost') import('./prova-avvisi').then(m => m.preparaProve());
@@ -252,7 +257,7 @@ export class App {
     // altro snackbar lo ha coperto ricompare al ritorno nell'app.
     if (this.sw.isEnabled) {
       let pronta = false, ultimoControllo = Date.now();
-      const proponi = () => this.snack.open('Nuova versione disponibile', 'Aggiorna').onAction().subscribe(() => location.reload());
+      const proponi = () => this.snack.open('Nuova versione disponibile', 'Aggiorna', { duration: 0 }).onAction().subscribe(() => location.reload());
       const controlla = () => {
         if (pronta || Date.now() - ultimoControllo < 10 * 60_000) return;
         ultimoControllo = Date.now();

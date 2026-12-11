@@ -158,6 +158,28 @@ body {
 /* I messaggi a comparsa restano sopra la barra di sistema del telefono */
 .mat-mdc-snack-bar-container { margin-bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
 
+/* Messaggi a comparsa (snackbar) con l'aspetto delle card: panelClass di base in app.config.ts.
+   Colori dalle variabili, quindi vanno da soli in chiaro/scuro e con ogni tema colore (anche Feste e Capodanno).
+   Material spegne da sé l'animazione di entrata con prefers-reduced-motion. */
+.quadra-snack {
+  @include mat.snack-bar-overrides((
+    container-color: var(--card),
+    container-shape: 18px,
+    supporting-text-color: var(--ink),
+    supporting-text-font: inherit,
+    supporting-text-size: .875rem,
+    supporting-text-line-height: 1.4,
+    supporting-text-weight: 500,
+    button-color: var(--accento),
+  ));
+  // Bottone d'azione (OK, Vedi, Annulla, Aggiorna) in grassetto
+  --mat-button-text-label-text-weight: 700;
+  --mat-button-text-label-text-size: .875rem;
+
+  // Bordo sottile e ombra morbida come le card, un po' più marcata perché galleggia sulla pagina
+  .mat-mdc-snackbar-surface { box-shadow: 0 0 0 1px var(--line), 0 10px 28px -12px var(--ombra), 0 2px 6px -3px var(--ombra); }
+}
+
 /* Elementi condivisi */
 .page { display: flex; flex-direction: column; gap: 28px; padding: 28px 22px 40px; max-width: 560px; margin: 0 auto; }
 .label { font-size: 0.6875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }

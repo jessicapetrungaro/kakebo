@@ -1,4 +1,4 @@
-import { altezzePalline, faseFeste, lancetteOrologio, giorniAllaFineFeste, periodoDelleFeste, salutoDelGiorno, stagioneFeste } from './feste';
+import { altezzePalline, faseFeste, livelliCalici, giorniAllaFineFeste, periodoDelleFeste, salutoDelGiorno, stagioneFeste } from './feste';
 
 describe('faseFeste', () => {
   it('Natale dall\'8 al 30 dicembre', () => {
@@ -76,17 +76,17 @@ describe('periodoDelleFeste', () => {
   });
 });
 
-describe('lancetteOrologio', () => {
-  it('alla pari tutte e due sulle 12', () => {
-    expect(lancetteOrologio(0)).toEqual({ mia: 0, sua: 0 });
+describe('livelliCalici', () => {
+  it('alla pari tutti e due pieni', () => {
+    expect(livelliCalici(0)).toEqual({ mia: 0.85, sua: 0.85 });
   });
-  it("chi deve resta indietro, l'altra lancetta è sulle 12", () => {
-    expect(lancetteOrologio(50)).toEqual({ mia: 0, sua: -105 });
-    expect(lancetteOrologio(-50)).toEqual({ mia: -105, sua: 0 });
+  it("chi deve ha il calice più vuoto, l'altro è pieno", () => {
+    expect(livelliCalici(40)).toEqual({ mia: 0.85, sua: 0.47 });
+    expect(livelliCalici(-40)).toEqual({ mia: 0.47, sua: 0.85 });
   });
-  it('almeno 30° per un debito piccolo, al massimo 180°', () => {
-    expect(lancetteOrologio(0.5).sua).toBe(-31);
-    expect(lancetteOrologio(-5000).mia).toBe(-180);
+  it('manca sempre un po\' di champagne a chi deve, ma il calice non resta mai vuoto', () => {
+    expect(livelliCalici(0.5).sua).toBe(0.65);
+    expect(livelliCalici(-5000).mia).toBe(0.2);
   });
 });
 

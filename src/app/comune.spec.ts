@@ -1,5 +1,6 @@
 import { Categoria, Saldo, Spesa, calcolaSaldo, quotaMia } from './models';
 import { DaCloud, categoriaPerMe, saldoDaCloud, saldoVersoCloud, spesaDaCloud, spesaVersoCloud } from './comune';
+import { vociInsieme } from './filtro-spese';
 
 const IO = 'uid-io', LUI = 'uid-lui';
 const mie: Categoria[] = [
@@ -50,7 +51,29 @@ describe('Spese in comune condivise', () => {
 
   it('una spesa pagata tutta da lui per me torna da lui come acquisto', () => {
     const r = vistoDaLui({ data: '2026-12-01', categoria: 'a', importo: 30, condivisa: { totale: 30, pagatoDa: 'altro', divisione: 'tutta' } }, 'spese');
-    expect(r).toEqual({ tabella: 'saldi', v: { data: '2026-12-01', importo: 30, da: 'io', tipo: 'acquisto', cloud: 'p' } });
+    expect(r).toEqual({ tabella: 'saldi', v: { data: '2026-12-01', importo: 30, da: 'io', tipo: 'acquisto', creata: expect.any(Number), cloud: 'p' } });
+  });
+
+  it('creata va nella coppia e torna indietro; senza, ci si arrangia con aggiornata', () => {
+    const spesa: Spesa = { data: '2026-12-01', categoria: 'a', importo: 5, condivisa: { totale: 10, pagatoDa: 'io' }, creata: 111 };
+    expect(spesaVersoCloud(spesa, IO, LUI, 'Spesa').creata).toBe(111);
+    expect(vistoDaLui(spesa, 'spese').v.creata).toBe(111);
+    expect(saldoVersoCloud({ data: '2026-12-01', importo: 25, da: 'io', creata: 222 }, IO, LUI).doc.creata).toBe(222);
+    expect(saldoVersoCloud({ data: '2026-12-01', importo: 60, da: 'io', tipo: 'acquisto', creata: 333 }, IO, LUI).doc.creata).toBe(333);
+    // Voce nuova senza creata: si mette l'ora
+    expect(spesaVersoCloud({ ...spesa, creata: undefined }, IO, LUI, 'Spesa').creata).toEqual(expect.any(Number));
+    // Documenti vecchi: aggiornata (Timestamp), o niente se la scrittura è ancora in attesa
+    const vecchio = { data: '2026-12-01', importo: 25, da: LUI, tipo: 'rimborso' as const };
+    expect(saldoDaCloud({ ...vecchio, aggiornata: { toMillis: () => 444 } }, IO, 'p').creata).toBe(444);
+    expect(saldoDaCloud({ ...vecchio, aggiornata: null }, IO, 'p')).not.toHaveProperty('creata');
+  });
+
+  it('in Insieme, nello stesso giorno, la voce aggiunta per ultima va in cima', () => {
+    const spesa: Spesa = { id: 's', data: '2026-12-11', categoria: 'a', importo: 5, condivisa: { totale: 10, pagatoDa: 'io' }, creata: 1000 };
+    const rimborso: Saldo = { id: 'r', data: '2026-12-11', importo: 20, da: 'altro', creata: 2000 };
+    const ieri: Saldo = { id: 'i', data: '2026-12-10', importo: 5, da: 'io', creata: 3000 };
+    const ordine = vociInsieme([spesa], [ieri, rimborso]).map(v => (v.tipo === 'spesa' ? v.s.id : v.r.id));
+    expect(ordine).toEqual(['r', 's', 'i']);
   });
 
   it('categoria: la mia scelta, poi lo stesso nome, poi la prima in evidenza con "aggiunta da"', () => {

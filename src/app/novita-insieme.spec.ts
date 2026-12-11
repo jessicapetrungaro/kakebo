@@ -41,21 +41,48 @@ describe('Testo degli avvisi', () => {
   // Lo spazio prima di € è uno spazio non separabile
   const n = (s: string) => s.replace(/ /g, ' ');
 
-  it('una spesa: categoria, importo e nota', () => {
-    const t = testoNovita([spesa('a', 42.8, { categoriaNome: 'Spesa', nota: 'Esselunga' })], 'Cristian');
-    expect(t.titolo).toBe('Nuova spesa in Insieme');
-    expect(n(t.testo)).toBe('Cristian: Spesa 42,80 € · Esselunga');
+  const saldo = (importo: number, da: string, tipo: 'rimborso' | 'acquisto' = 'rimborso', extra = {}) =>
+    ({ path: 'r', coll: 'saldi' as const, d: { data: '2026-12-01', importo, da, tipo, creataDa: LUI, ...extra } });
+
+  it('una spesa pagata da lui: categoria, importo, nota e la mia parte', () => {
+    const t = testoNovita([spesa('a', 42.8, { categoriaNome: 'Spesa', nota: 'Esselunga' })], 'Cristian', IO);
+    expect(t.titolo).toBe('Cristian ha aggiunto una spesa');
+    expect(n(t.testo)).toBe('Spesa · 42,80 € · Esselunga — la tua parte 21,40 €');
+  });
+
+  it('una spesa pagata da me (segnata da lui): quanto mi deve', () => {
+    const t = testoNovita([spesa('a', 42.81, { categoriaNome: 'Spesa', pagatoDa: IO })], 'Cristian', IO);
+    expect(n(t.testo)).toBe('Spesa · 42,81 € — ti deve 21,40 €');
   });
 
   it('le rate dello stesso acquisto sono una spesa sola', () => {
     const rata = (k: number) => ({ rata: { gruppo: 'g', n: k, di: 3 }, categoriaNome: 'Casa' });
-    const t = testoNovita([spesa('a', 10, rata(1)), spesa('b', 10, rata(2)), spesa('c', 10, rata(3))], 'Cristian');
-    expect(n(t.testo)).toBe('Cristian: Casa 30,00 € · in 3 rate');
-    expect(testoNovita([spesa('a', 10), spesa('b', 5, rata(1))], 'Cristian').testo).toBe('Cristian ha aggiunto 2 spese');
+    const t = testoNovita([spesa('a', 10, rata(1)), spesa('b', 10, rata(2)), spesa('c', 10, rata(3))], 'Cristian', IO);
+    expect(n(t.testo)).toBe('Casa · 30,00 € · in 3 rate — la tua parte 15,00 €');
   });
 
-  it('un rimborso', () => {
-    const r = { path: 'r', coll: 'saldi' as const, d: { data: '2026-12-01', importo: 20, da: LUI, tipo: 'rimborso' as const, creataDa: LUI } };
-    expect(n(testoNovita([r], 'Cristian').testo)).toBe('Cristian ti ha rimborsato 20,00 €');
+  it('più spese insieme: quante e il totale; con dei rimborsi, quanti di ciascun tipo', () => {
+    const t = testoNovita([spesa('a', 50), spesa('b', 30, { rata: { gruppo: 'g', n: 1, di: 2 } }), spesa('c', 7.4)], 'Cristian', IO);
+    expect(t.titolo).toBe('Cristian ha aggiunto 3 spese in comune');
+    expect(n(t.testo)).toBe('Totale 87,40 €');
+    const misto = testoNovita([spesa('a', 10), saldo(20, LUI)], 'Cristian', IO);
+    expect(misto).toEqual({ titolo: 'Cristian ha aggiunto 2 voci in Insieme', testo: '1 spesa · 1 rimborso' });
+  });
+
+  it('un rimborso: dato da lui, o il mio segnato da lui', () => {
+    expect(n(testoNovita([saldo(50, LUI)], 'Cristian', IO).titolo)).toBe('Cristian ti ha rimborsato 50,00 €');
+    expect(n(testoNovita([saldo(50, IO)], 'Cristian', IO).titolo)).toBe('Cristian ha segnato il tuo rimborso di 50,00 €');
+    expect(testoNovita([saldo(50, LUI, 'rimborso', { nota: 'cena' })], 'Cristian', IO).testo).toBe('Rimborso · cena');
+  });
+
+  it('un acquisto fatto tutto da una persona per l\'altra', () => {
+    // Lui per me: nella coppia è una spesa "tutta" pagata da lui
+    const perMe = testoNovita([spesa('a', 60, { divisione: 'tutta', nota: 'Scarpe' })], 'Cristian', IO);
+    expect(perMe.titolo).toBe('Cristian ha comprato per te');
+    expect(n(perMe.testo)).toBe('60,00 € · Scarpe');
+    // Io per lui, segnato da lui: un saldo di tipo acquisto da me
+    const mio = testoNovita([saldo(60, IO, 'acquisto', { nota: 'Libro' })], 'Cristian', IO);
+    expect(mio.titolo).toBe('Cristian ha segnato un tuo acquisto');
+    expect(n(mio.testo)).toBe('60,00 € · Libro — ti deve 60,00 €');
   });
 });

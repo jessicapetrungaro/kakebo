@@ -106,8 +106,9 @@ export async function salva<T extends Spesa | Saldo>(v: T, tabella: 'spese' | 's
     w = saldoVersoCloud(v as Saldo, me, altro);
   }
   if (v.cloud?.startsWith(`coppie/${id}/`)) {
-    // Modifica: cambia i dati comuni e la mia categoria; la categoria dell'altra persona e chi l'ha creata restano
-    const { creataDa, categoriaNome, ...resto } = w.doc as SpesaCloud & SaldoCloud;
+    // Modifica: cambia i dati comuni e la mia categoria; la categoria dell'altra persona, chi l'ha creata e quando
+    // restano (così la voce non cambia posto nella lista)
+    const { creataDa, categoriaNome, creata, ...resto } = w.doc as SpesaCloud & SaldoCloud;
     setDoc(doc(fs, v.cloud), { ...resto, nota: resto.nota ?? deleteField(), appunti: resto.appunti ?? deleteField(), aggiornata: serverTimestamp() }, { merge: true })
       .catch(errore('Modifica non salvata nel cloud'));
     return v;

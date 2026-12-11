@@ -112,14 +112,15 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
 
       </section>
 
-      <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati; col filtro si vedono tutti aperti -->
+      <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati; col filtro si vedono tutti aperti.
+           Senza titolo: sopra la lista solo il bottone del filtro, a destra (pieno, col numero, quando è attivo),
+           e nemmeno quello se nel mese non ci sono spese -->
       <section class="blocco fade" style="animation-delay:.08s">
-        <div class="testa-spese">
-          <span class="label">Spese del mese · {{ filtroAttivo() ? filtrate().length + ' di ' + spese().length : spese().length }}</span>
-          @if (spese().length) {
+        @if (spese().length) {
+          <div class="testa-spese">
             <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [comune]="modalita() !== 'mese'" />
-          }
-        </div>
+          </div>
+        }
         @for (g of vista().evidenza; track g.data) {
           <div class="card lista spese">
             <div class="giornata"><span>{{ g.etichetta }}</span><span class="num">€ {{ g.totale | number: '1.2-2' }}</span></div>
@@ -234,7 +235,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .page{gap:18px}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .blocco{display:flex;flex-direction:column;gap:10px}
-    .testa-spese{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding-left:4px}
+    .testa-spese{display:flex;align-items:center;justify-content:flex-end;min-height:28px}
     .neg{color:var(--neg)}
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 

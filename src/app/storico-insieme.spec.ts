@@ -22,22 +22,25 @@ describe('Storico delle spese in comune', () => {
     expect(mesi.map(m => m.chiave)).toEqual(['2026-11', '2026-10']);
   });
 
-  it('totale, chi ha pagato, la propria parte e i rimborsi', () => {
+  it('totale, chi ha pagato e la propria parte', () => {
     const ott = mesi[1];
-    expect(ott).toMatchObject({ totale: 60, pagatoIo: 40, pagatoAltro: 20, tuaParte: 30, rimborsato: 10, voci: 3 });
+    expect(ott).toMatchObject({ totale: 60, pagatoIo: 40, pagatoAltro: 20, tuaParte: 30, voci: 3 });
     const nov = mesi[0];
-    expect(nov).toMatchObject({ totale: 100, pagatoIo: 100, pagatoAltro: 0, tuaParte: 50, rimborsato: 0 });
+    expect(nov).toMatchObject({ totale: 100, pagatoIo: 100, pagatoAltro: 0, tuaParte: 50 });
   });
 
   it('gli acquisti fatti tutti per uno dei due non sono spese insieme: a parte, contano solo nel saldo', () => {
-    expect(mesi[0].acquisti).toBe(15);
-    expect(mesi[1].acquisti).toBe(0);
+    expect(mesi[0]).toMatchObject({ acquistiIo: 0, acquistiAltro: 15 });
+    expect(mesi[1]).toMatchObject({ acquistiIo: 0, acquistiAltro: 0 });
+    const mio: Saldo = { data: '2026-11-12', importo: 8, da: 'io', tipo: 'acquisto' };
+    const [nov] = mesiInsieme(spese, [...saldi, mio], '2026-12-09');
+    expect(nov).toMatchObject({ acquistiIo: 8, acquistiAltro: 15 });
   });
 
   it('le spese pagate dall\'altro "tutta per me" stanno con gli acquisti, non in speso insieme', () => {
     const tutta: Spesa = { data: '2026-12-02', importo: 25, categoria: 'Spesa', condivisa: { totale: 25, pagatoDa: 'altro', divisione: 'tutta' } };
     const [dic] = mesiInsieme([tutta], [], '2026-12-09');
-    expect(dic).toMatchObject({ totale: 0, pagatoAltro: 0, tuaParte: 0, acquisti: 25, saldoFine: -25, categorie: [] });
+    expect(dic).toMatchObject({ totale: 0, pagatoAltro: 0, tuaParte: 0, acquistiIo: 0, acquistiAltro: 25, saldoFine: -25, categorie: [] });
   });
 
   it('saldo a fine mese su tutte le voci fino a quel mese', () => {

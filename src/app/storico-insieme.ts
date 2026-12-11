@@ -12,10 +12,10 @@ export interface MeseInsieme {
   pagatoAltro: number;
   /** La propria quota delle spese divise tra i due. */
   tuaParte: number;
-  /** Fatti tutti per uno dei due, in entrambi i versi (acquisti per l'altro e spese "tutta per me"): spostano solo il saldo. */
-  acquisti: number;
-  /** Rimborsi passati tra le due persone nel mese, in entrambi i versi. */
-  rimborsato: number;
+  /** Acquisti fatti tutti per uno dei due: spostano solo il saldo. "Io": comprati da me per l'altro; "Altro": comprati
+   *  dall'altro per me (anche le spese pagate dall'altro "tutta per me"). */
+  acquistiIo: number;
+  acquistiAltro: number;
   /** Saldo a fine mese (o a oggi, per il mese in corso) su tutte le voci fino a quel momento: > 0 l'altro mi deve. */
   saldoFine: number;
   /** Totale per categoria (scontrini interi), dal più alto. */
@@ -41,19 +41,17 @@ export function mesiInsieme(spese: Spesa[], saldi: Saldo[], oggi: string): MeseI
     const sa = rimborsi.filter(r => r.data.startsWith(chiave));
     const pagato = { io: 0, altro: 0 };
     const perCat = new Map<string, number>();
-    let tuaParte = 0, rimborsato = 0, acquisti = 0;
+    let tuaParte = 0;
+    const acquisti = { io: 0, altro: 0 };
     for (const s of sp) {
       const t = cent(s.condivisa!.totale);
       // Pagata dall'altro tutta per me: come un acquisto per uno dei due, conta solo nel saldo
-      if (!divisaTraNoi(s)) { acquisti += t; continue; }
+      if (!divisaTraNoi(s)) { acquisti.altro += t; continue; }
       pagato[s.condivisa!.pagatoDa] += t;
       tuaParte += cent(s.importo);
       perCat.set(s.categoria, (perCat.get(s.categoria) ?? 0) + t);
     }
-    for (const r of sa) {
-      if (r.tipo === 'acquisto') acquisti += cent(r.importo);
-      else rimborsato += cent(r.importo);
-    }
+    for (const r of sa) if (r.tipo === 'acquisto') acquisti[r.da] += cent(r.importo);
     saldoCent += cent(calcolaSaldo(sp, sa));
     return {
       chiave,
@@ -61,8 +59,8 @@ export function mesiInsieme(spese: Spesa[], saldi: Saldo[], oggi: string): MeseI
       pagatoIo: pagato.io / 100,
       pagatoAltro: pagato.altro / 100,
       tuaParte: tuaParte / 100,
-      acquisti: acquisti / 100,
-      rimborsato: rimborsato / 100,
+      acquistiIo: acquisti.io / 100,
+      acquistiAltro: acquisti.altro / 100,
       saldoFine: saldoCent / 100,
       categorie: [...perCat].map(([id, tot]) => ({ id, tot: tot / 100 })).sort((a, b) => b.tot - a.tot),
       voci: sp.length + sa.length,
@@ -81,6 +79,7 @@ export function totaliInsieme(mesi: MeseInsieme[]) {
     totale,
     pagatoIo: somma(m => m.pagatoIo),
     pagatoAltro: somma(m => m.pagatoAltro),
+    tuaParte: somma(m => m.tuaParte),
     media: mesi.length ? Math.round((totale / mesi.length) * 100) / 100 : 0,
     categorie: [...perCat].map(([id, tot]) => ({ id, tot: tot / 100 })).sort((a, b) => b.tot - a.tot),
   };

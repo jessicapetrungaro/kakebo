@@ -35,6 +35,8 @@ const MESI_GRAFICO = 6;
           <span class="big num">€ {{ totaleAnim() | number: '1.2-2' }}</span>
           <span class="sub">in {{ mesi().length }} {{ mesi().length === 1 ? 'mese' : 'mesi' }}
             @if (mesi().length > 1) { · in media € {{ totali().media | number: '1.0-0' }} al mese }</span>
+          <!-- La tua parte: la propria quota delle spese divise, su tutti i mesi -->
+          <div class="a-testa"><span>La tua parte</span><b class="num">€ {{ totali().tuaParte | number: '1.2-2' }}</b></div>
         </section>
 
         <!-- ANDAMENTO: speso insieme negli ultimi mesi; toccando una barra si legge la cifra -->
@@ -96,10 +98,12 @@ const MESI_GRAFICO = 6;
             @if (aperto() === m.chiave) {
               <div class="espanso">
                 <div class="r"><span>La tua parte</span><span class="num">€ {{ m.tuaParte | number: '1.2-2' }}</span></div>
-                @if (m.acquisti) {
-                  <div class="r"><span>Acquisti fatti per uno dei due</span><span class="num">€ {{ m.acquisti | number: '1.2-2' }}</span></div>
+                @if (m.acquistiIo) {
+                  <div class="r"><span>Comprati da te per {{ altro() }}</span><span class="num">€ {{ m.acquistiIo | number: '1.2-2' }}</span></div>
                 }
-                <div class="r"><span>Rimborsi nel mese</span><span class="num">€ {{ m.rimborsato | number: '1.2-2' }}</span></div>
+                @if (m.acquistiAltro) {
+                  <div class="r"><span>Comprati da {{ altro() }} per te</span><span class="num">€ {{ m.acquistiAltro | number: '1.2-2' }}</span></div>
+                }
                 <div class="r">
                   <span>{{ m.chiave === periodo.meseCorrente() ? 'Saldo a oggi' : 'Saldo a fine mese' }}</span>
                   <span class="num">{{ testoSaldo(m) }}</span>
@@ -145,6 +149,9 @@ const MESI_GRAFICO = 6;
     .da-solo{align-self:flex-end}
     .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
     .sub{font-size:0.8125rem;color:var(--muted)}
+    .a-testa{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;padding-top:12px;
+             border-top:1px solid var(--line);font-size:0.8125rem;color:var(--muted)}
+    .a-testa b{font-size:0.9375rem;font-weight:650;color:var(--ink)}
 
     /* Andamento: una sola serie, barre sottili con la testa arrotondata */
     .andamento{padding:14px 16px 10px;display:flex;flex-direction:column;gap:10px}
@@ -226,7 +233,7 @@ export class StoricoInsiemeComponent {
     for (let i = MESI_GRAFICO - 1; i >= 0; i--) {
       const k = aggiungiMesi(ultimo, -i);
       if (k < primo) continue;
-      out.push(per.get(k) ?? { chiave: k, totale: 0, pagatoIo: 0, pagatoAltro: 0, tuaParte: 0, acquisti: 0, rimborsato: 0, saldoFine: 0, categorie: [], voci: 0 });
+      out.push(per.get(k) ?? { chiave: k, totale: 0, pagatoIo: 0, pagatoAltro: 0, tuaParte: 0, acquistiIo: 0, acquistiAltro: 0, saldoFine: 0, categorie: [], voci: 0 });
     }
     return out;
   });

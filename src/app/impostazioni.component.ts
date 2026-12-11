@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CategorieComponent } from './categorie.component';
+import { AvatarComponent } from './avatar.component';
 import { MarchioComponent } from './marchio.component';
 import { ProveComponent } from './prove.component';
 import { admin } from './admin';
@@ -20,27 +21,29 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
 @Component({
   selector: 'app-impostazioni',
   standalone: true,
-  imports: [MatSnackBarModule, CategorieComponent, MarchioComponent, ProveComponent],
+  imports: [MatSnackBarModule, AvatarComponent, CategorieComponent, MarchioComponent, ProveComponent],
   template: `
     <div class="page">
-      <h1>Impostazioni</h1>
-
-      <!-- ACCOUNT: chi è collegato. Esci ed Elimina stanno in fondo alla pagina -->
+      <!-- PROFILO, come su iPhone: avatar rotondo (foto o omino di Quadra), nome modificabile, email.
+           Direttamente sulla pagina, senza card. Esci ed Elimina stanno in fondo alla pagina -->
       <section class="gruppo">
-        <div class="card">
-          @if (account(); as a) {
-            <div class="riga">
-              <span class="marca">
-                @if (a.foto) { <img class="foto" [src]="a.foto" alt="" referrerpolicy="no-referrer" /> }
-                @else { <span class="foto iniziale" aria-hidden="true">{{ (a.nome || a.email || '?')[0].toUpperCase() }}</span> }
-                <span class="testo">
-                  <b>{{ a.nome || 'Il tuo account' }}</b><small>{{ a.email }}</small>
-                  <small>{{ testoModi() }}</small>
-                </span>
-              </span>
-            </div>
-            <!-- Chi è entrato con email può collegare anche Google (stesso uid, stessi dati) -->
-            @if (conPassword() && !conGoogle()) {
+        @if (account(); as a) {
+          <div class="profilo">
+            <app-avatar class="avatar" [foto]="a.foto" />
+            <!-- Il nome si tocca e si scrive lì: la matita dice che si può modificare -->
+            <label class="nome-profilo">
+              <!-- size segue il testo scritto: il campo si allarga col nome anche dove field-sizing non c'è -->
+              <input #n [value]="nome()" [placeholder]="a.nome || 'Il tuo nome'" autocomplete="given-name"
+                     [size]="caratteriNome(n.value || n.placeholder)" aria-label="Il tuo nome"
+                     (input)="0" (change)="salvaNome(n)" (keydown.enter)="n.blur()" />
+              <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
+            </label>
+            <small>{{ a.email }}</small>
+            <small>{{ testoModi() }}</small>
+          </div>
+          <!-- Chi è entrato con email può collegare anche Google (stesso uid, stessi dati) -->
+          @if (conPassword() && !conGoogle()) {
+            <div class="card">
               <button type="button" class="riga azione" [disabled]="accesso()" (click)="collegaGoogle()">
                 <span class="testo"><b>Collega Google</b><small>Per entrare anche con il tuo account Google</small></span>
                 <span class="chevron" aria-hidden="true">›</span>
@@ -51,30 +54,23 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
                   <button type="button" class="secondario" [disabled]="accesso()" (click)="rimandaVerifica()">Rimanda la mail</button>
                 </div>
               }
-            }
-          } @else {
+            </div>
+          }
+        } @else {
+          <div class="card">
             <button type="button" class="riga azione" [disabled]="accesso() || account() === undefined" (click)="accedi()">
               <span class="testo"><b>Accedi con Google</b><small>{{ account() === undefined ? 'Collegamento in corso…' : 'Collega il tuo account Google' }}</small></span>
               @if (accesso()) { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
               @else { <span class="chevron" aria-hidden="true">›</span> }
             </button>
-          }
-        </div>
+          </div>
+        }
       </section>
 
-      <!-- PROFILO -->
+      <!-- MODALITÀ -->
       <section class="gruppo">
-        <span class="label">Profilo</span>
+        <span class="label">Come usi Quadra</span>
         <div class="card">
-          <label class="riga campo">
-            <span class="testo"><b>Nome</b><small>Compare nella Home</small></span>
-            <!-- Il campo ha sfondo e matita, così si capisce che si può toccare per modificarlo -->
-            <span class="valore-campo">
-              <input #n [value]="nome()" placeholder="Il tuo nome" autocomplete="given-name"
-                     (change)="salvaNome(n)" (keydown.enter)="n.blur()" />
-              <svg class="matita" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 7l3 3" /></svg>
-            </span>
-          </label>
           <!-- Come si usa l'app: cambia subito menu e pagine (e si salva sull'account) -->
           <div class="riga">
             <span class="testo"><b>Modalità</b><small>{{ descrizioneModalita() }}</small></span>
@@ -307,7 +303,6 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
       @if (admin()) { <app-prove /> }
     </div>`,
   styles: [`
-    h1{margin:0;font-size:1.875rem;font-weight:650;letter-spacing:-.03em}
     .page{gap:24px}
     .gruppo{display:flex;flex-direction:column;gap:8px}
     .gruppo > .label{padding-left:4px}
@@ -335,9 +330,6 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .gestione-categorie{padding:4px 16px 18px;border-top:1px solid var(--line);animation:fade .25s ease-out}
     .marca{display:flex;align-items:center;gap:12px;min-width:0}
     .marca app-marchio{font-size:34px}
-    .foto{width:34px;height:34px;border-radius:50%;flex:none}
-    .iniziale{display:grid;place-items:center;font-size:1rem;font-weight:600;color:var(--accento);
-              background:color-mix(in srgb,var(--accento) 14%,var(--card))}
     .valore{color:var(--muted);font-variant-numeric:tabular-nums}
     .pericolo b{color:var(--neg)}
     .spunta{flex:none;width:20px;height:20px;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -350,6 +342,19 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .valore-campo input::placeholder{color:var(--muted)}
     .matita{flex:none;width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .valore-campo:focus-within .matita{stroke:var(--accento)}
+
+    .profilo{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 16px;text-align:center}
+    .profilo small{font-size:0.8125rem;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+    .avatar{font-size:64px;margin-bottom:2px;box-shadow:0 0 0 1px var(--line),0 6px 18px -10px var(--ombra)}
+    .nome-profilo{display:flex;align-items:center;gap:4px;max-width:100%;padding:1px 8px;border-radius:9px;cursor:text;
+                  transition:background .2s,box-shadow .2s}
+    .nome-profilo:focus-within{background:var(--field);box-shadow:inset 0 0 0 1.5px var(--accento)}
+    /* Il campo è largo quanto il nome (field-sizing, altrimenti size): la matita resta accanto al testo */
+    .nome-profilo input{field-sizing:content;min-width:3ch;max-width:100%;border:none;outline:none;background:transparent;padding:0;
+                        font:inherit;font-size:1.125rem;font-weight:650;letter-spacing:-.02em;color:var(--ink);text-align:center}
+    .nome-profilo input::placeholder{color:var(--muted)}
+    .nome-profilo .matita{width:13px;height:13px}
+    .nome-profilo:focus-within .matita{stroke:var(--accento)}
 
     .segmentato{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:12px;background:var(--track)}
     .segmentato .thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:9px;background:var(--accento);
@@ -419,6 +424,9 @@ export class ImpostazioniComponent {
   scegliModalita(m: Modalita) { salvaModalita(m); }
 
   // ---- Profilo ----
+  /** Larghezza del campo del nome in caratteri: quanto il testo, almeno 3. */
+  caratteriNome(testo: string) { return Math.max(3, testo.length + 1); }
+
   salvaNome(input: HTMLInputElement) {
     const n = input.value.trim();
     salvaNomeUtente(n);

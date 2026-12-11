@@ -296,6 +296,11 @@ export class App {
       this.ignoraPop = true;
       history.back();
     }
+    // Lo stesso per la sottopagina di Impostazioni: Impostazioni riceve il popstate e torna alla pagina principale
+    if (sistemaCronologia && this.tab() === 'impostazioni' && history.state?.sottopagina) {
+      this.ignoraPop = true;
+      history.back();
+    }
     if (this.tab() === 'insieme') chiudiEvidenza();
     this.verso.set(Math.sign(this.posizione(id) - this.posizione(this.tab())));
     this.tab.set(id);

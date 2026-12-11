@@ -2,6 +2,14 @@ import { Component, output } from '@angular/core';
 import { MarchioComponent } from './marchio.component';
 import { Modalita } from './utente';
 
+/** Le tre modalità, con le stesse parole nella scelta iniziale e in Impostazioni › Come usi Quadra. */
+export const OPZIONI_MODALITA: readonly { v: Modalita; titolo: string; testo: string }[] = [
+  { v: 'insieme', titolo: 'Insieme', testo: 'Dividi le spese con un’altra persona e sai sempre chi deve cosa.' },
+  { v: 'mese', titolo: 'Mese',
+    testo: 'Tieni d’occhio il tuo budget: entrate, spese fisse e quanto puoi spendere ogni giorno.' },
+  { v: 'completa', titolo: 'Tutto', testo: 'Le spese in comune e il tuo budget del mese, in un’unica app.' },
+];
+
 /** Scelta di come usare Quadra, una volta sola dopo l'accesso (poi si cambia in Impostazioni). */
 @Component({
   selector: 'app-modalita',
@@ -40,11 +48,5 @@ import { Modalita } from './utente';
 export class ModalitaComponent {
   scelta = output<Modalita>();
 
-  readonly opzioni: { v: Modalita; titolo: string; testo: string }[] = [
-    // Stessi titoli del selettore in Impostazioni
-    { v: 'insieme', titolo: 'Insieme', testo: 'Dividi le spese con un’altra persona e sai sempre chi deve cosa.' },
-    { v: 'mese', titolo: 'Mese',
-      testo: 'Tieni d’occhio il tuo budget: entrate, spese fisse e quanto puoi spendere ogni giorno.' },
-    { v: 'completa', titolo: 'Tutto', testo: 'Le spese in comune e il tuo budget del mese, in un’unica app.' },
-  ];
+  readonly opzioni = OPZIONI_MODALITA;
 }

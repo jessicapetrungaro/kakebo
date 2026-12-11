@@ -56,7 +56,7 @@ import { AvvisoComponent, DatiAvviso } from './avviso.component';
           (touchstart)="inizioTocco($event)" (touchmove)="muoviTocco($event)" (touchend)="fineTocco($event)" (touchcancel)="tocco = null">
       <!-- Le pagine fuori dal menu della modalità restano montate ma non si raggiungono (tab non le può valere) -->
       <section class="vista" [hidden]="tab() !== 'home'"><app-home (aggiungi)="apriAggiungi()" (mostraMese)="vai('mese')" (apriInsieme)="vai('insieme')" /></section>
-      <section class="vista" [hidden]="tab() !== 'mese'"><app-summary /></section>
+      <section class="vista" [hidden]="tab() !== 'mese'"><app-summary (aggiungi)="apriAggiungi()" /></section>
       <section class="vista" [hidden]="tab() !== 'insieme'"><app-insieme (aggiungi)="apriAggiungi(true)" /></section>
       <!-- Storico: in Solo Insieme quello delle spese in comune; in Insieme e Mese si sceglie con lo switch nella prima card (scelta-storico) -->
       <section class="vista" [hidden]="tab() !== 'storico'">
@@ -64,7 +64,7 @@ import { AvvisoComponent, DatiAvviso } from './avviso.component';
         @else { <app-storico (modifica)="vai('mese')" /> }
       </section>
       <section class="vista" [hidden]="tab() !== 'impostazioni'"><app-impostazioni /></section>
-      <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home o da Insieme (già "in comune") -->
+      <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home, dal "+" del Mese o da Insieme (già "in comune") -->
       <section class="vista" [hidden]="tab() !== 'aggiungi'"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
     </main>
     }`,

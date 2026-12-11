@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, output, signal, untracked } from '@angular/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
@@ -113,14 +113,19 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
       </section>
 
       <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati; col filtro si vedono tutti aperti.
-           Senza titolo: sopra la lista solo il bottone del filtro, a destra (pieno, col numero, quando è attivo),
-           e nemmeno quello se nel mese non ci sono spese -->
+           Senza titolo: sopra la lista il "+" per aggiungere (a sinistra) e il bottone del filtro (a destra; pieno, col numero,
+           quando è attivo), che non c'è se nel mese non ci sono spese -->
       <section class="blocco fade" style="animation-delay:.08s">
-        @if (spese().length) {
-          <div class="testa-spese">
+        <div class="testa-spese">
+          <!-- "+ Spesa" per aggiungere una spesa senza tornare in Home (apre la stessa pagina Aggiungi) -->
+          <button type="button" class="piu-spesa" aria-label="Aggiungi spesa" (click)="aggiungi.emit()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+            Spesa
+          </button>
+          @if (spese().length) {
             <app-filtro-spese [(filtro)]="filtro" [categorie]="categorieFiltro()" [comune]="modalita() !== 'mese'" />
-          </div>
-        }
+          }
+        </div>
         @for (g of vista().evidenza; track g.data) {
           <div class="card lista spese">
             <div class="giornata"><span>{{ g.etichetta }}</span><span class="num">€ {{ g.totale | number: '1.2-2' }}</span></div>
@@ -235,7 +240,17 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .page{gap:18px}
     .card{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     .blocco{display:flex;flex-direction:column;gap:10px}
-    .testa-spese{display:flex;align-items:center;justify-content:flex-end;min-height:28px}
+    .testa-spese{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+    .testa-spese app-filtro-spese{margin-left:auto}
+    /* Stessi colori di "Aggiungi spesa" nella Home: bordo tratteggiato e velatura del colore del tema */
+    .piu-spesa{display:flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 9px;box-sizing:border-box;font:inherit;font-size:0.75rem;font-weight:600;border-radius:999px;cursor:pointer;
+               border:1.5px dashed color-mix(in srgb,var(--accento) 65%,transparent);
+               background:color-mix(in srgb,var(--accento) 24%,transparent);color:var(--ink);
+               -webkit-tap-highlight-color:transparent;transition:transform .12s,border-color .2s,background .2s}
+    .piu-spesa:hover,.piu-spesa:active{border-color:color-mix(in srgb,var(--accento) 90%,transparent);
+                                       background:color-mix(in srgb,var(--accento) 30%,transparent)}
+    .piu-spesa:active{transform:scale(.95)}
+    .piu-spesa svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
     .neg{color:var(--neg)}
     svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
@@ -380,10 +395,12 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
     .euro input{width:72px;border:none;outline:none;background:transparent;font:inherit;font-size:1rem;font-weight:600;color:var(--ink);text-align:right;padding:0}
     .euro input::placeholder{color:var(--muted)}
 
-    @media (prefers-reduced-motion:reduce){.eroe,.bilancio,.meter > div,.barra > div{transition:none}.modifica,.dentro{animation:none}.giorno svg{transition:none}}
+    @media (prefers-reduced-motion:reduce){.eroe,.bilancio,.meter > div,.barra > div{transition:none}.modifica,.dentro{animation:none}.giorno svg,.piu-spesa{transition:none}}
   `],
 })
 export class SummaryComponent {
+  /** Apre la pagina Aggiungi spesa (dal "+" accanto a Filtra). */
+  aggiungi = output<void>();
   periodo = inject(PeriodoService);
   cat = inject(CategorieService);
   private snack = inject(MatSnackBar);

@@ -26,7 +26,7 @@ const rifUtente = (id: string) => doc(fs, 'utenti', id);
 const rifMese = (id: string, k: string) => doc(fs, 'utenti', id, 'mesi', k);
 
 function attivo(): string {
-  if (!uid) throw new Error('Accedi con Google per salvare i dati.');
+  if (!uid) throw new Error('Accedi per salvare i dati.');
   return uid;
 }
 

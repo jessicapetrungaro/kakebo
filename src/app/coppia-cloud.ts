@@ -61,7 +61,7 @@ function avviaSync(c: Coppia, me: string) {
   interrompiSync();
   syncDi = c.id;
   const altro = c.membri.find(m => m !== me)!;
-  // Il nome dell'altra persona, se non era ancora stato scritto: il nome del suo account Google
+  // Il nome dell'altra persona, se non era ancora stato scritto: il nome del suo account
   if (!nomePartner() && c.nomi[altro]) salvaNomePartner(c.nomi[altro].split(' ')[0]);
   // Primo caricamento dal server di ogni collezione su questo telefono (registro delle novità non ancora partito):
   // fa da punto di partenza, niente risulta nuovo
@@ -139,7 +139,7 @@ function conRete<T>(p: Promise<T>): Promise<T> {
 
 function utente() {
   const u = auth.currentUser;
-  if (!u) throw new Error('Accedi con Google per continuare.');
+  if (!u) throw new Error('Accedi per continuare.');
   return { uid: u.uid, nome: nomeUtente() || u.displayName || '' };
 }
 

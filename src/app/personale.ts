@@ -1,6 +1,6 @@
 import { Categoria, Condivisa, Mese, PALETTE, Rata, Saldo, Spesa, coloreValido, convertiColore, meseVuoto } from './models';
 
-// Dati personali sull'account Google: come sono fatti i documenti su Firestore e come si leggono.
+// Dati personali sull'account: come sono fatti i documenti su Firestore e come si leggono.
 // Funzioni pure, senza Firebase (le usano dati-cloud.ts, la migrazione e i test).
 //
 //   utenti/{uid}               { categorie: { id: CategoriaDoc }, preferenze: { nome, partner, tema, colori, modalita, feste, capodanno } }

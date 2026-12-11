@@ -4,7 +4,7 @@ import { Categoria, Mese, Saldo, Spesa, calcolaSaldo, meseVuoto, oggi } from './
 import { SaldoCloud, SpesaCloud, saldoDaCloud, spesaDaCloud } from './comune';
 import { Istantanea, Preferenze, meseDerivato } from './personale';
 
-// I dati dell'app stanno sull'account Google (Firestore): qui ci sono i segnali che leggono le pagine
+// I dati dell'app stanno sull'account (Firestore): qui ci sono i segnali che leggono le pagine
 // e le funzioni per cambiarli. Questo modulo è leggero; la parte con Firebase sta in ./dati-cloud, caricato con Firebase.
 // Firestore tiene una cache sul telefono: l'app si apre subito e funziona anche offline, e le modifiche fatte
 // senza rete partono da sole quando torna. Non c'è un database dell'app sul telefono da tenere allineato.

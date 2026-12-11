@@ -66,14 +66,14 @@ type Voce = VoceInsieme;
         }
       </section>
 
-      <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account Google + invito).
+      <!-- CONDIVISIONE: le spese in comune su entrambi i telefoni (account + invito).
            Da collegati non si mostra niente: lo stato del collegamento è in Impostazioni → Insieme -->
       @if (account() !== undefined && !condivisione()) {
         @if (!account()) {
           <section class="card collega fade">
             <span class="testo">
               <b>{{ invito() ? 'Hai ricevuto un invito' : 'Condividi con ' + altro() }}</b>
-              <small>{{ invito() ? 'Accedi con Google per accettarlo' : 'Accedi con Google per vedere entrambi le stesse spese in comune' }}</small>
+              <small>{{ invito() ? 'Accedi per accettarlo' : 'Accedi per vedere entrambi le stesse spese in comune' }}</small>
             </span>
             <button type="button" class="pieno" [disabled]="lavoro()" (click)="accedi()">Accedi</button>
           </section>
@@ -93,7 +93,7 @@ type Voce = VoceInsieme;
           <section class="card collega a-capo fade">
             <span class="testo">
               <b>Condividi con {{ altro() }}</b>
-              <small>{{ linkInviato() ? 'Quando ' + altro() + ' apre il link e accede con Google, siete collegati' : 'Manda un link: vedrete entrambi le stesse spese in comune' }}</small>
+              <small>{{ linkInviato() ? 'Quando ' + altro() + ' apre il link e accede, siete collegati' : 'Manda un link: vedrete entrambi le stesse spese in comune' }}</small>
             </span>
             <span class="bottoni">
               <button type="button" class="vuoto-btn" [disabled]="lavoro()" (click)="nonOra()">Non ora</button>

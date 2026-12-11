@@ -10,7 +10,7 @@ App per gestire le spese personali e quelle in comune, basata sul metodo Kakebo.
 - PWA con `@angular/service-worker` (`ngsw-config.json`, `public/manifest.webmanifest`).
 - Test con Vitest (builder `@angular/build:unit-test`, jsdom).
 - Font: Zen Kaku Gothic New (`@fontsource`).
-- Firebase: progetto `quadra-8c685` creato nella console (app web "Quadra" registrata, Firestore in `europe-west8`): accesso con Google (Authentication) e Firestore per tutti i dati. Regole in `firestore.rules`, da pubblicare con `npx firebase-tools deploy --only firestore:rules`.
+- Firebase: progetto `quadra-8c685` creato nella console (app web "Quadra" registrata, Firestore in `europe-west8`): accesso con Google ed email/password (Authentication, un account per email: la stessa email non crea due account) e Firestore per tutti i dati. Regole in `firestore.rules`, da pubblicare con `npx firebase-tools deploy --only firestore:rules`.
 
 ## Comandi
 
@@ -49,8 +49,8 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 | `personale.ts` | Forma dei documenti in `utenti/{uid}` e funzioni pure (lettura, `meseDerivato`, `unisci` senza doppioni) |
 | `migrazione.ts` | Sposta sull'account i dati del vecchio database Dexie del telefono (fino alla 1.15), poi lo elimina |
 | `backup.ts` | Backup su file: `creaBackup`, `leggiBackup` |
-| `accesso.component.ts` | Schermata di accesso con Google (e di attesa dei dati) |
-| `account.ts`, `firebase.ts` | Accesso con Google, Firebase caricato a parte |
+| `accesso.component.ts` | Schermata di accesso: Google oppure email e password (accedi, registrati, password dimenticata), e attesa dei dati |
+| `account.ts`, `firebase.ts` | Accesso con Google o con email e password, Firebase caricato a parte. Chi si è registrato con email può collegare anche Google da Impostazioni (`collegaGoogle`: stesso uid); a chi entra con Google non si propone la password (se serve, «Password dimenticata?»). Per eliminare un account solo password con accesso non recente serve la password (`quadra/serve-password`). Non usare `fetchSignInMethodsForEmail` (protezione contro l'enumerazione delle email attiva) |
 | `coppia.ts`, `coppia-cloud.ts`, `comune.ts` | Spese in comune condivise in `coppie/{id}`, inviti, conversioni |
 | `novita-insieme.ts`, `avvisi-insieme.ts`, `avviso.component.ts` | Novità di Insieme aggiunte dall'altra persona: registro, testi (`testoNovita`: chi ha pagato e quanto tocca a me), notifica del sistema e snackbar a due righe con l'icona di Insieme (`AvvisoComponent`, solo per queste novità) |
 | `models.ts` | Interfacce (`Spesa`, `Mese`, `Categoria`, `Saldo`, `Condivisa`, `Rata`) e funzioni pure (`calcolaSaldo`, `quotaMia`, `divisaTraNoi`, `dividiInRate`…) |
@@ -60,7 +60,7 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 
 ## Dati
 
-- **Tutti i dati stanno sull'account Google (Firestore)**: serve l'accesso per usare l'app. Firestore tiene una cache persistente sul telefono (offline, scritture in coda); l'app non ha più un database suo sul telefono. Le pagine leggono i segnali di `dati.ts`.
+- **Tutti i dati stanno sull'account (Firestore)**: serve l'accesso per usare l'app. Firestore tiene una cache persistente sul telefono (offline, scritture in coda); l'app non ha più un database suo sul telefono. Le pagine leggono i segnali di `dati.ts`.
 - Struttura: `utenti/{uid}` con `categorie` (mappa id → categoria) e `preferenze`; `utenti/{uid}/mesi/{AAAA-MM}` con `impostazioni`, `spese` e `saldi` (mappe id → voce). Un documento per mese, così all'apertura si leggono pochi documenti.
 - Le scritture usano `mergeFields` su un solo campo (es. `spese.{id}`) e non aspettano il server.
 - Il vecchio database Dexie `'kakebo'` serve solo a `migrazione.ts`: non rinominarlo. Se cambiano i dati aggiorna anche `creaBackup`/`leggiBackup`.

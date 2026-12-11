@@ -4,7 +4,7 @@ import { eliminaVoci, salvaSaldi, salvaSpese } from './dati';
 import { Saldo, Spesa } from './models';
 import { CHIAVI_LOCALI } from './utente';
 
-// Spese in comune condivise tra due account Google (una "coppia" su Firestore).
+// Spese in comune condivise tra due account (una "coppia" su Firestore).
 // Questo modulo è leggero e caricato subito; la sincronizzazione vera sta in ./coppia-cloud, caricato con Firebase.
 
 export interface Coppia { id: string; membri: string[]; nomi: Record<string, string>; }
@@ -46,7 +46,7 @@ export const linkInviato = signal(false);
 /** Crea il link e lo condivide (o lo copia, dove la condivisione non c'è). null = condivisione annullata. */
 export async function mandaInvito(): Promise<'condiviso' | 'copiato' | null> {
   const link = await creaInvito();
-  const testo = `Dividiamo le spese su Quadra: apri il link e accedi con Google ${link}`;
+  const testo = `Dividiamo le spese su Quadra: apri il link e accedi ${link}`;
   try {
     if (navigator.share) { await navigator.share({ text: testo }); linkInviato.set(true); return 'condiviso'; }
   } catch (e) {

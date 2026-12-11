@@ -4,7 +4,7 @@ import { avviso } from './dati';
 import type { Istantanea } from './personale';
 
 // Fino alla versione 1.15 i dati stavano solo sul telefono, in IndexedDB (database Dexie "kakebo").
-// Al primo accesso con la nuova versione vengono spostati sull'account Google (senza doppioni) e, quando il server
+// Al primo accesso con la nuova versione vengono spostati sull'account (senza doppioni) e, quando il server
 // ha confermato, il database del telefono viene eliminato. Modulo caricato solo per questo controllo.
 
 /** Nome storico del database sul telefono. */
@@ -28,7 +28,7 @@ export async function spostaDalTelefono(scrivi: (d: Istantanea) => Promise<{ ok:
     const { ok, arrivati } = await scrivi(telefono);
     if (!ok) return;
     await Dexie.delete(VECCHIO_DB);
-    if (arrivati) avviso.set('I dati di questo telefono ora sono salvati sul tuo account Google');
+    if (arrivati) avviso.set('I dati di questo telefono ora sono salvati sul tuo account');
   } catch (e) {
     vecchio.close();
     console.error('Spostamento dei dati dal telefono non riuscito', e);

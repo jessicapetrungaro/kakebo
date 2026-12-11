@@ -21,14 +21,14 @@ export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tem
   /** Colori scelti prima del tema delle feste, da rimettere quando le feste finiscono. */
   coloriPrima: 'kakebo-colori-prima' } as const;
 
-// Nome, partner, tema, colori e modalità vengono salvati anche sull'account Google (vedi dati-cloud.ts); sul telefono restano
+// Nome, partner, tema, colori e modalità vengono salvati anche sull'account (vedi dati-cloud.ts); sul telefono restano
 // per applicare subito tema e colori all'apertura, prima ancora dell'accesso.
 let alCambio: (() => void) | undefined;
 /** Chiama fn a ogni modifica di nome, partner, tema, colori o modalità. */
 export function seguiPreferenze(fn: () => void) { alCambio = fn; }
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '2.11.0';
+export const VERSIONE_APP = '2.12.0';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');

@@ -11,7 +11,8 @@ import { PeriodoService } from './periodo.service';
 import { FaseFeste, faseFeste, giorniAllaFineFeste } from './feste';
 import { avvisiAttivi, motivoNoAvvisi, scegliAvvisi } from './avvisi-insieme';
 import { condivisione, coppia, invitoRicevuto, linkInviato, mandaInvito } from './coppia';
-import { accedi, account, eliminaAccount, esciAccount, messaggioErroreAccesso } from './account';
+import { accedi, account, collegaGoogle, eliminaAccount, esciAccount, messaggioErroreAccesso,
+         rimandaVerifica } from './account';
 import { Colori, Modalita, TEMI_COLORE, Tema, VERSIONE_APP, applicaTema, colori, scegliColori as scegliColoriUtente, TEMA_DELLA_FASE, temaDelleFeste, usaTemaFeste, modalita, nomePartner, nomeUtente, salvaModalita, salvaNomePartner, salvaNomeUtente, tema } from './utente';
 
 type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' | 'non-disponibile' | 'errore';
@@ -31,9 +32,26 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             <div class="riga">
               <span class="marca">
                 @if (a.foto) { <img class="foto" [src]="a.foto" alt="" referrerpolicy="no-referrer" /> }
-                <span class="testo"><b>{{ a.nome || 'Account Google' }}</b><small>{{ a.email }}</small></span>
+                @else { <span class="foto iniziale" aria-hidden="true">{{ (a.nome || a.email || '?')[0].toUpperCase() }}</span> }
+                <span class="testo">
+                  <b>{{ a.nome || 'Il tuo account' }}</b><small>{{ a.email }}</small>
+                  <small>{{ testoModi() }}</small>
+                </span>
               </span>
             </div>
+            <!-- Chi è entrato con email può collegare anche Google (stesso uid, stessi dati) -->
+            @if (conPassword() && !conGoogle()) {
+              <button type="button" class="riga azione" [disabled]="accesso()" (click)="collegaGoogle()">
+                <span class="testo"><b>Collega Google</b><small>Per entrare anche con il tuo account Google</small></span>
+                <span class="chevron" aria-hidden="true">›</span>
+              </button>
+              @if (!a.verificata) {
+                <div class="riga">
+                  <span class="testo"><b>Email non verificata</b><small>Apri il link che ti abbiamo mandato (guarda anche nello spam)</small></span>
+                  <button type="button" class="secondario" [disabled]="accesso()" (click)="rimandaVerifica()">Rimanda la mail</button>
+                </div>
+              }
+            }
           } @else {
             <button type="button" class="riga azione" [disabled]="accesso() || account() === undefined" (click)="accedi()">
               <span class="testo"><b>Accedi con Google</b><small>{{ account() === undefined ? 'Collegamento in corso…' : 'Collega il tuo account Google' }}</small></span>
@@ -94,7 +112,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
             <button type="button" class="riga azione" [disabled]="invio()" (click)="invita()">
               <span class="testo">
                 <b>{{ linkInviato() ? 'Rimanda l’invito' : 'Invita ' + (altro() || 'l’altra persona') }}</b>
-                <small>{{ linkInviato() ? 'Quando apre il link e accede con Google, siete collegati' : 'Manda un link per vedere entrambi le stesse spese in comune' }}</small>
+                <small>{{ linkInviato() ? 'Quando apre il link e accede, siete collegati' : 'Manda un link per vedere entrambi le stesse spese in comune' }}</small>
               </span>
               @if (invio()) { <app-marchio class="segno-riga" attesa aria-hidden="true" /> }
               @else { <span class="chevron" aria-hidden="true">›</span> }
@@ -247,7 +265,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
       <section class="gruppo">
         <div class="card">
           <button type="button" class="riga azione" [disabled]="accesso()" (click)="esci()">
-            <span class="testo"><b>Esci</b><small>I tuoi dati restano sul tuo account Google</small></span>
+            <span class="testo"><b>Esci</b><small>I tuoi dati restano sul tuo account</small></span>
           </button>
           @if (!eliminaAperto()) {
             <button type="button" class="riga azione pericolo" [disabled]="accesso()" (click)="eliminaAperto.set(true)">
@@ -264,9 +282,18 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
                 <input autocomplete="off" autocapitalize="characters" spellcheck="false" [disabled]="accesso()"
                        (input)="testoConferma.set($any($event.target).value)" (keydown.enter)="eliminaAccount()" />
               </label>
+              <!-- Account solo con la password e accesso non recente: Firebase vuole la password prima di eliminarlo -->
+              @if (servePassword()) {
+                <label>
+                  <span class="label">Password</span>
+                  <input type="password" autocomplete="current-password" [disabled]="accesso()"
+                         (input)="passwordElimina.set($any($event.target).value)" (keydown.enter)="eliminaAccount()" />
+                </label>
+              }
               <div class="azioni">
                 <button type="button" class="secondario" [disabled]="accesso()" (click)="chiudiElimina()">Annulla</button>
-                <button type="button" class="primario rosso" [disabled]="!confermato() || accesso()" (click)="eliminaAccount()">
+                <button type="button" class="primario rosso" [disabled]="!confermato() || (servePassword() && !passwordElimina()) || accesso()"
+                        (click)="eliminaAccount()">
                   {{ accesso() ? 'Elimino…' : 'Elimina account' }}
                 </button>
               </div>
@@ -309,6 +336,8 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .marca{display:flex;align-items:center;gap:12px;min-width:0}
     .marca app-marchio{font-size:34px}
     .foto{width:34px;height:34px;border-radius:50%;flex:none}
+    .iniziale{display:grid;place-items:center;font-size:1rem;font-weight:600;color:var(--accento);
+              background:color-mix(in srgb,var(--accento) 14%,var(--card))}
     .valore{color:var(--muted);font-variant-numeric:tabular-nums}
     .pericolo b{color:var(--neg)}
     .spunta{flex:none;width:20px;height:20px;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -357,6 +386,7 @@ type StatoAggiornamento = 'fermo' | 'controllo' | 'aggiornata' | 'disponibile' |
     .pannello label{display:flex;flex-direction:column;gap:6px}
     .pannello input{font:inherit;font-size:1rem;letter-spacing:.08em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
     .pannello input:focus{outline:none;border-color:var(--neg)}
+    .pannello input[type=password]{letter-spacing:normal}
     .azioni{display:flex;justify-content:flex-end;align-items:center;gap:16px}
     .secondario{background:none;border:none;padding:0;font:inherit;font-size:0.8125rem;color:var(--muted);cursor:pointer}
     .primario{border:none;border-radius:10px;padding:10px 16px;background:var(--ink);color:var(--on-ink);font:inherit;font-weight:600;cursor:pointer}
@@ -443,6 +473,40 @@ export class ImpostazioniComponent {
     } catch (e) {
       const msg = messaggioErroreAccesso(e);
       if (msg) { this.snack.open(msg, 'OK', { duration: 5000 }); console.error(e); }
+    } finally {
+      this.accesso.set(false);
+    }
+  }
+
+  // ---- Modi di accesso (Google, email e password) ----
+  conGoogle = computed(() => !!account()?.modi.includes('google.com'));
+  conPassword = computed(() => !!account()?.modi.includes('password'));
+  testoModi = computed(() =>
+    this.conGoogle() && this.conPassword() ? 'Accesso con Google e con email e password'
+    : this.conPassword() ? 'Accesso con email e password' : 'Accesso con Google');
+
+  /** Per chi è entrato con email: collega l'account Google (se non è già di un altro account Quadra). */
+  async collegaGoogle() {
+    this.accesso.set(true);
+    try {
+      await collegaGoogle();
+      if (this.conGoogle()) this.snack.open('Google collegato: ora entri anche con Google');
+    } catch (e) {
+      const msg = messaggioErroreAccesso(e);
+      if (msg) { this.snack.open(msg, 'OK'); console.error(e); }
+    } finally {
+      this.accesso.set(false);
+    }
+  }
+
+  async rimandaVerifica() {
+    this.accesso.set(true);
+    try {
+      await rimandaVerifica();
+      this.snack.open('Mail mandata: controlla anche lo spam');
+    } catch (e) {
+      this.snack.open(messaggioErroreAccesso(e) ?? 'Mail non mandata, riprova.', 'OK');
+      console.error(e);
     } finally {
       this.accesso.set(false);
     }
@@ -566,20 +630,32 @@ export class ImpostazioniComponent {
   testoConferma = signal('');
   confermato = computed(() => this.testoConferma().trim().toUpperCase() === 'ELIMINA');
 
+  /** Firebase vuole la password per eliminare l'account (solo password, accesso non recente). */
+  servePassword = signal(false);
+  passwordElimina = signal('');
+
   chiudiElimina() {
     this.eliminaAperto.set(false);
     this.testoConferma.set('');
+    this.servePassword.set(false);
+    this.passwordElimina.set('');
   }
 
   /** Elimina dati e account; alla fine l'app si ricarica sulla schermata di accesso. */
   async eliminaAccount() {
-    if (!this.confermato() || this.accesso()) return;
+    if (!this.confermato() || this.accesso() || (this.servePassword() && !this.passwordElimina())) return;
     this.accesso.set(true);
     try {
-      await eliminaAccount();
+      await eliminaAccount(this.passwordElimina() || undefined);
     } catch (e) {
       const codice = (e as { code?: string }).code;
-      const msg = codice ? messaggioErroreAccesso(e) ?? 'Eliminazione annullata.' : (e as Error).message;
+      if (codice === 'quadra/serve-password') {
+        this.servePassword.set(true);
+        this.snack.open('Per eliminare l\'account scrivi la tua password.');
+        return;
+      }
+      const msg = codice === 'auth/invalid-credential' || codice === 'auth/wrong-password' ? 'Password non corretta.'
+        : codice ? messaggioErroreAccesso(e) ?? 'Eliminazione annullata.' : (e as Error).message;
       this.snack.open(msg, 'OK', { duration: 6000 });
       console.error(e);
     } finally {

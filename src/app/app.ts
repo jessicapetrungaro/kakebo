@@ -27,7 +27,7 @@ import { AvvisoComponent, DatiAvviso } from './avviso.component';
   selector: 'app-root',
   imports: [HomeComponent, AddExpenseComponent, SummaryComponent, InsiemeComponent, StoricoComponent, StoricoInsiemeComponent, ImpostazioniComponent, AccessoComponent, ModalitaComponent],
   template: `
-    <!-- I dati stanno sull'account: prima l'accesso con Google, poi l'app (appena i dati sono arrivati) -->
+    <!-- I dati stanno sull'account: prima l'accesso (Google o email), poi l'app (appena i dati sono arrivati) -->
     @if (!pronto()) {
       <app-accesso [stato]="fase()" />
     } @else if (!modalita() || rivediModalita()) {
@@ -172,7 +172,7 @@ export class App {
       history.replaceState(history.state, '', url.href);
     }
 
-    // Firebase (account Google e dati) caricato dopo il primo disegno, per non rallentare l'apertura
+    // Firebase (account e dati) caricato dopo il primo disegno, per non rallentare l'apertura
     afterNextRender(() => { avviaFirebase().catch(e => console.error('Firebase non disponibile', e)); });
 
     // Modalità già scelta su un altro telefono: la applica appena arrivano le preferenze dell'account, anche dalla

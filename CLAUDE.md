@@ -31,7 +31,8 @@ Tutto è in `src/app/`, file piatti (nessuna sottocartella). I componenti hanno 
 |---|---|
 | `app.ts` | Shell: menu a pillola con i tab, swipe tra tab, Aggiungi aperta dai bottoni di Home e Insieme. Tab identificati da id (`IdTab`), mai da indici: il menu cambia con la modalità. Le pagine restano montate e solo nascoste (`[hidden]`), così i form non perdono i dati. |
 | `menu.ts` | Voci del menu per ogni modalità (`vociDelMenu`) e `tabValido` (se il tab sparisce dal menu si va sulla prima voce). Funzioni pure |
-| `modalita.component.ts` | Scelta iniziale della modalità (Solo Insieme / Solo Mese / Insieme e Mese), mostrata dopo l'accesso finché non è scelta |
+| `modalita.component.ts` | Scelta iniziale della modalità (Solo Insieme / Solo Mese / Insieme e Mese), mostrata dopo l'accesso finché non è scelta: due domande («Dividi delle spese con qualcuno?», «Vuoi tenere d'occhio anche il tuo budget?», `modalitaDalleRisposte`), poi la conferma; «Preferisco scegliere io» mostra le tre modalità. Aperta da un invito la prima domanda si salta |
+| `intro.ts`, `intro.component.ts`, `scena-intro.component.ts` | Guida animata mostrata una volta subito dopo la scelta della modalità (solo se scelta lì, non se arriva dall'account): passi per modalità (`passiIntro`) con una scenetta ciascuno. Le scene sono card finte animate con la Web Animations API (`data-a="tipo p"`); lo stile CSS è la scena finale, quella che resta con `prefers-reduced-motion` |
 | `home.component.ts` | Home: quanto si può spendere al giorno, riepilogo, scorciatoie |
 | `add-expense.component.ts` | Aggiungi spesa (anche a rate e in comune) |
 | `summary.component.ts` | Pagina Mese: entrate, spese fisse, risparmio, spese del mese |

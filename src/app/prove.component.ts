@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { account } from './account';
-import { rivediModalita } from './admin';
+import { mostraAccesso, rivediModalita, simulaDallInizio } from './admin';
 import { numeroNovita, segnaInsiemeVisto } from './novita-insieme';
 import type { Prova } from './prova-avvisi';
 import { MODALITA, Modalita, modalita, salvaModalita } from './utente';
@@ -25,7 +25,16 @@ import { PeriodoService } from './periodo.service';
           </div>
         </div>
         <button type="button" class="riga azione" (click)="rivediModalita.set(true)">
-          <span class="testo"><b>Rivedi la scelta iniziale</b><small>La schermata "Come vuoi usare Quadra?"</small></span>
+          <span class="testo"><b>Rivedi la scelta iniziale</b><small>Le due domande, la conferma e la guida animata</small></span>
+          <span class="chevron" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="riga azione" (click)="simulaDallInizio()">
+          <span class="testo"><b>Prova dall'inizio</b>
+            <small>Come al primo avvio: logo e nome, accesso, domande e guida. Senza uscire dall'account; la modalità scelta si salva</small></span>
+          <span class="chevron" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="riga azione" (click)="mostraAccesso()">
+          <span class="testo"><b>Rivedi la schermata di accesso</b><small>Solo da guardare, senza uscire dall'account</small></span>
           <span class="chevron" aria-hidden="true">›</span>
         </button>
         <div class="riga colonna">
@@ -87,6 +96,8 @@ export class ProveComponent {
   modalita = modalita;
   salvaModalita = salvaModalita;
   rivediModalita = rivediModalita;
+  simulaDallInizio = simulaDallInizio;
+  mostraAccesso = mostraAccesso;
   numeroNovita = numeroNovita;
   segnaInsiemeVisto = segnaInsiemeVisto;
 

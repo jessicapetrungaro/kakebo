@@ -36,24 +36,28 @@ interface RigaMese {
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <app-neve />
         <div class="testa-eroe"><span class="label">Ricavo di tutti i mesi</span><app-scelta-storico /></div>
-        <span class="big num" [class.neg]="totale().saldo < 0">€ {{ saldoAnimato() | number: '1.2-2' }}</span>
+        <span class="big num" [class.neg]="totale().saldo < 0">{{ totale().saldo < 0 ? '−' : '' }}€ {{ abs(saldoAnimato()) | number: '1.2-2' }}</span>
         <span class="sub">
           su {{ mesi().length }} {{ mesi().length === 1 ? 'mese registrato' : 'mesi registrati' }}
           @if (conObiettivo() > 0) { · risparmio raggiunto {{ raggiunti() }} su {{ conObiettivo() }} }
         </span>
-        <div class="tessere">
-          <div class="tessera">
-            <span class="badge su" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 18V6M7 11l5-5 5 5" /></svg>
+
+        <!-- Bilancio come nella card della pagina Mese: entrate, uscite e ricavo medio al mese -->
+        <div class="bilancio">
+          <span class="col">
+            <span class="t"><svg class="ic-pos" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Entrate</span>
+            <span class="v num">€ {{ totale().entrate | number: '1.0-0' }}</span>
+          </span>
+          <span class="col">
+            <span class="t"><svg class="ic-neg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></svg>Uscite</span>
+            <span class="v num">€ {{ totale().uscite | number: '1.0-0' }}</span>
+          </span>
+          <span class="col">
+            <span class="t"><svg class="ic-acc" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 5-5 4 4 7-7M15 8h5v5" /></svg>Media</span>
+            <span class="v num" [class.neg]="media() < 0" [class.pos]="media() > 0">
+              <span class="nascosto">Ricavo medio al mese:</span>{{ media() < 0 ? '−' : '' }}€ {{ abs(media()) | number: '1.0-0' }}
             </span>
-            <span class="t"><span class="label">Entrate</span><b class="num">€ {{ totale().entrate | number: '1.2-2' }}</b></span>
-          </div>
-          <div class="tessera">
-            <span class="badge giu" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 6v12M7 13l5 5 5-5" /></svg>
-            </span>
-            <span class="t"><span class="label">Uscite</span><b class="num">€ {{ totale().uscite | number: '1.2-2' }}</b></span>
-          </div>
+          </span>
         </div>
         @if (rateFuture().length) {
           <!-- Un acquisto per riga: quante rate mancano, fino a quando e quanto resta da pagare -->
@@ -107,14 +111,14 @@ interface RigaMese {
                   <span class="saldo num" [class.meno]="m.saldo < 0"><span class="nascosto">Ricavo</span>{{ m.saldo >= 0 ? '+' : '−' }}€ {{ abs(m.saldo) | number: '1.0-0' }}</span>
                   <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
                 </span>
-                <!-- Entrate e uscite senza centesimi. Frecce come nel riepilogo: su = entrate, giù = uscite -->
+                <!-- Entrate e uscite senza centesimi. Icone come nel riepilogo -->
                 <span class="sotto-riga">
                   <span class="voce su">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V6M7 11l5-5 5 5" /></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
                     <span class="nascosto">Entrate</span><span class="num">€ {{ m.entrate | number: '1.0-0' }}</span>
                   </span>
                   <span class="voce giu">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M7 13l5 5 5-5" /></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></svg>
                     <span class="nascosto">Uscite</span><span class="num">€ {{ m.uscite | number: '1.0-0' }}</span>
                   </span>
                 </span>
@@ -181,17 +185,21 @@ interface RigaMese {
           box-shadow:0 0 0 1px var(--line),0 4px 14px -10px var(--ombra)}
     /* Titolo della card con lo switch Personale/Insieme a destra (solo in Insieme e Mese) */
     .testa-eroe{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin:-4px -4px 0 0}
-    .big{font-size:2.875rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
+    .big{font-size:2.5rem;font-weight:650;letter-spacing:-.04em;line-height:1.05}
     .sub{font-size:0.8125rem;color:var(--muted)}
-    .tessere{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-    .tessera{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;min-width:0;
-             background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
     .t{display:flex;flex-direction:column;gap:1px;min-width:0}
-    .t b{font-size:0.9375rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .badge{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%}
-    .badge svg{width:16px;height:16px;stroke-width:2.2}
-    .badge.su{color:var(--pos);background:color-mix(in srgb,var(--pos) 14%,transparent)}
-    .badge.giu{color:var(--neg);background:color-mix(in srgb,var(--neg) 14%,transparent)}
+    /* Bilancio: tre colonne come nella card della pagina Mese */
+    .bilancio{display:grid;grid-template-columns:repeat(3,1fr);margin-top:6px;padding:10px 0;border-radius:14px;
+              background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+    .bilancio .col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:0 6px}
+    .bilancio .col + .col{border-left:1px solid var(--line)}
+    .bilancio .t{flex-direction:row;align-items:center;gap:4px;font-size:0.8125rem;color:var(--muted)}
+    .bilancio .t svg{width:14px;height:14px;flex:none;stroke-width:2.2}
+    .ic-pos{color:var(--pos)}
+    .ic-neg{color:var(--neg)}
+    .ic-acc{color:var(--accento)}
+    .bilancio .v{max-width:100%;font-size:1rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bilancio .pos{color:var(--pos)}
 
     .future{display:flex;flex-direction:column;gap:8px;margin-top:2px;padding:10px 12px;border-radius:14px;font-size:0.75rem;color:var(--muted);
             background:color-mix(in srgb,var(--card) 65%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
@@ -307,6 +315,9 @@ export class StoricoComponent {
     return { entrate, uscite, saldo: entrate - uscite };
   });
   saldoAnimato = numeroAnimato(computed(() => this.totale().saldo));
+  /** Ricavo medio per mese registrato. */
+  media = computed(() => this.totale().saldo / Math.max(1, this.mesi().length));
+
 
   /**
    * Acquisti a rate con rate nei mesi dopo quello corrente: prima quello che finisce prima.

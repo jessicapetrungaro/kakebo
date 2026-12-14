@@ -12,6 +12,9 @@ export interface Giorno<T> {
 /** Giorni con voci mostrati in una lista del mese prima di "Mostra tutto il mese". */
 export const GIORNI_VISIBILI = 7;
 
+/** Primi giorni della lista che si vedono già aperti (quello in evidenza compreso). */
+export const GIORNI_APERTI = 2;
+
 /** Cosa serve di una voce per raggrupparla: data, quanto conta nel totale del giorno e categoria (facoltativa). */
 export interface InfoVoce {
   data: string;
@@ -49,16 +52,21 @@ export const dataNumerica = (data: string) => `${data.slice(8, 10)}/${data.slice
 
 /**
  * Come mostrare i giorni: in evidenza oggi o, se oggi non c'è niente, ieri; gli altri giorni
- * sono righe compatte da aprire. Si vedono solo i primi GIORNI_VISIBILI giorni, a meno di
- * tuttoIlMese. Con tuttiAperti (es. un filtro attivo) si vedono tutti i giorni aperti.
+ * sono righe compatte da aprire. I primi GIORNI_APERTI giorni della lista si vedono aperti
+ * (apertiDiBase: i compatti aperti finché non si chiudono a mano). Si vedono solo i primi
+ * GIORNI_VISIBILI giorni, a meno di tuttoIlMese. Con tuttiAperti (es. un filtro attivo) si
+ * vedono tutti i giorni aperti.
  */
 export function vistaGiorni<T>(giorni: Giorno<T>[], tuttiAperti: boolean, tuttoIlMese: boolean) {
-  if (tuttiAperti) return { evidenza: giorni, compatti: [] as Giorno<T>[], nascosti: 0 };
+  if (tuttiAperti) {
+    return { evidenza: giorni, compatti: [] as Giorno<T>[], nascosti: 0, apertiDiBase: new Set<string>() };
+  }
   const visibili = tuttoIlMese ? giorni : giorni.slice(0, GIORNI_VISIBILI);
   const nascosti = giorni.length - visibili.length;
   const primo = visibili[0];
   const recente = primo && (primo.etichetta === 'Oggi' || primo.etichetta === 'Ieri');
-  return recente
-    ? { evidenza: [primo], compatti: visibili.slice(1), nascosti }
-    : { evidenza: [] as Giorno<T>[], compatti: visibili, nascosti };
+  const evidenza = recente ? [primo] : ([] as Giorno<T>[]);
+  const compatti = visibili.slice(evidenza.length);
+  const apertiDiBase = new Set(compatti.slice(0, GIORNI_APERTI - evidenza.length).map(g => g.data));
+  return { evidenza, compatti, nascosti, apertiDiBase };
 }

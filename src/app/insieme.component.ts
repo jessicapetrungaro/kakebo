@@ -144,7 +144,7 @@ type Voce = VoceInsieme;
           }
         }
 
-        <!-- Come nel Mese: in evidenza oggi (o ieri), gli altri giorni compattati, solo gli ultimi 7 giorni; col filtro tutti aperti -->
+        <!-- Come nel Mese: in evidenza oggi (o ieri), gli altri giorni compattati (i primi due giorni aperti), solo gli ultimi 7 giorni; col filtro tutti aperti -->
         @for (g of vista().evidenza; track g.data) {
           <div class="card lista">
             <div class="giornata"><span>{{ g.etichetta }}</span><span class="num">{{ soloRimborsi(g) ? 'Rimborso ' : '' }}€ {{ totaleGiorno(g) | number: '1.2-2' }}</span></div>
@@ -154,7 +154,7 @@ type Voce = VoceInsieme;
         @if (vista().compatti.length) {
           <div class="card lista compatti">
             @for (g of vista().compatti; track g.data) {
-              <button type="button" class="giorno" [class.aperto]="aperti().has(g.data)" [attr.aria-expanded]="aperti().has(g.data)"
+              <button type="button" class="giorno" [class.aperto]="aperto(g.data)" [attr.aria-expanded]="aperto(g.data)"
                       (click)="alternaGiorno(g.data)">
                 <span class="quando">{{ g.etichetta }}</span>
                 <span class="pallini" aria-hidden="true">
@@ -165,7 +165,7 @@ type Voce = VoceInsieme;
                 <span class="num imp">{{ soloRimborsi(g) ? 'Rimborso ' : '' }}€ {{ totaleGiorno(g) | number: '1.2-2' }}</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
               </button>
-              @if (aperti().has(g.data)) {
+              @if (aperto(g.data)) {
                 <div class="dentro"><ng-container *ngTemplateOutlet="elenco; context: { $implicit: g }" /></div>
               }
             }
@@ -201,7 +201,9 @@ type Voce = VoceInsieme;
                   </span>
                   <span class="importi num">
                     <b>€ {{ v.s.condivisa!.totale | number: '1.2-2' }}</b>
-                    <small>@if (v.s.condivisa!.divisione === 'tutta') { tutta tua } @else { tua metà € {{ v.s.importo | number: '1.2-2' }} }</small>
+                    <!-- Effetto sul saldo: quanto mi deve l'altra persona (ho pagato io) o quanto devo io -->
+                    @let e = effetto(v.s);
+                    <small [class.pos]="e > 0" [class.neg]="e < 0">{{ e > 0 ? 'ti deve' : 'devi' }} € {{ (e < 0 ? -e : e) | number: '1.2-2' }}</small>
                   </span>
                 </button>
                 <button type="button" class="x" aria-label="Elimina spesa" (click)="eliminaSpesa(v.s)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg></button>
@@ -264,7 +266,7 @@ type Voce = VoceInsieme;
                     <span class="titolo">{{ v.r.nota || 'Acquisto per ' + (v.r.da === 'io' ? altro() : 'te') }}</span>
                     <small>@if (nuova(v.r)) { <i class="nuova-tag">nuova</i> }@if (v.r.rata) { <i class="rata">Rata {{ v.r.rata.n }}/{{ v.r.rata.di }}</i> }{{ v.r.da === 'io' ? 'per ' + altro() : 'da ' + altro() }}</small>
                   </span>
-                  <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b><small>{{ soloInsieme() ? 'solo nel saldo' : 'non nel tuo mese' }}</small></span>
+                  <span class="importi num"><b>€ {{ v.r.importo | number: '1.2-2' }}</b><small [class.pos]="v.r.da === 'io'" [class.neg]="v.r.da !== 'io'">{{ v.r.da === 'io' ? 'ti deve' : 'devi' }} € {{ v.r.importo | number: '1.2-2' }}</small></span>
                   <button type="button" class="x" aria-label="Elimina acquisto" (click)="eliminaSaldo(v.r)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.5h10L18 7M9 7V4.5h6V7" /></svg></button>
                 </div>
               } @else {
@@ -394,6 +396,8 @@ type Voce = VoceInsieme;
     .importi{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;white-space:nowrap}
     .importi b{font-weight:650}
     .importi small{font-size:0.7188rem;color:var(--muted)}
+    .importi small.pos{color:color-mix(in srgb,var(--pos) 70%,var(--muted))}
+    .importi small.neg{color:color-mix(in srgb,var(--neg) 70%,var(--muted))}
     .rimborso .titolo{color:var(--muted)}
     /* Aggiunta dall'altra persona e non ancora vista */
     .nuova-tag{font-style:normal;font-weight:700;font-size:0.6563rem;padding:1px 6px;border-radius:999px;margin-right:6px;
@@ -575,17 +579,19 @@ export class InsiemeComponent {
       : { data: v.data, importo: v.r.tipo === 'acquisto' ? v.r.importo : 0 }, dataNumerica));
   /** Con un filtro attivo si vedono tutti i giorni aperti. */
   vista = computed(() => vistaGiorni(this.giorni(), this.filtroAttivo(), this.tuttoIlMese()));
-  /** "Mostra tutto il mese" e giorni compatti aperti a mano: si richiudono cambiando mese. */
+  /** "Mostra tutto il mese" e giorni compatti aperti o chiusi a mano: si azzerano cambiando mese. */
   tuttoIlMese = linkedSignal<string, boolean>({ source: this.mese, computation: () => false });
-  aperti = linkedSignal<string, Set<string>>({ source: this.mese, computation: () => new Set() });
+  alternati = linkedSignal<string, Set<string>>({ source: this.mese, computation: () => new Set() });
+  /** I primi due giorni sono aperti finché non si chiudono a mano, gli altri chiusi finché non si aprono. */
+  aperto = (data: string) => this.vista().apertiDiBase.has(data) !== this.alternati().has(data);
   alternaGiorno(data: string) {
-    const nuovi = new Set(this.aperti());
-    if (!nuovi.delete(data)) {
-      nuovi.add(data);
-    } else if (this.giorni().find(g => g.data === data)?.voci.some(v => v.tipo === 'spesa' && v.s.id === this.bozza()?.id)) {
+    const chiude = this.aperto(data);
+    const nuovi = new Set(this.alternati());
+    if (!nuovi.delete(data)) nuovi.add(data);
+    if (chiude && this.giorni().find(g => g.data === data)?.voci.some(v => v.tipo === 'spesa' && v.s.id === this.bozza()?.id)) {
       this.bozza.set(null);
     }
-    this.aperti.set(nuovi);
+    this.alternati.set(nuovi);
   }
 
   // ---- Modifica di una spesa in comune (come nel Mese) ----
@@ -603,6 +609,9 @@ export class InsiemeComponent {
   }
   /** Divisione valida: "tutta per me" solo se ha pagato l'altra persona; altrimenti a metà. */
   private divisione = (c: Condivisa) => (c.pagatoDa === 'altro' && c.divisione === 'tutta' ? 'tutta' : 'meta');
+  /** Quanto la spesa sposta il saldo (come in calcolaSaldo): positivo = l'altra persona mi deve, negativo = devo io. */
+  effetto = (s: Spesa) =>
+    s.condivisa!.pagatoDa === 'io' ? Math.round((s.condivisa!.totale - s.importo) * 100) / 100 : -s.importo;
   quotaBozza = (b: Spesa) => quotaMia(Number(b.condivisa!.totale) || 0, b.condivisa!.pagatoDa, this.divisione(b.condivisa!));
   /** Le rate possono avere date future; le spese normali no. */
   valida = (b: Spesa) => b.condivisa!.totale > 0 && !!b.data && (!!b.rata || b.data <= this.periodo.oggi()) && !!b.categoria;

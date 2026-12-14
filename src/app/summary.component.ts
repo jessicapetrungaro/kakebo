@@ -112,7 +112,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
 
       </section>
 
-      <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati; col filtro si vedono tutti aperti.
+      <!-- SPESE DEL MESE: in evidenza oggi (o ieri), gli altri giorni compattati (i primi due giorni aperti); col filtro si vedono tutti aperti.
            Senza titolo: sopra la lista il "+" per aggiungere (a sinistra) e il bottone del filtro (a destra; pieno, col numero,
            quando è attivo), che non c'è se nel mese non ci sono spese -->
       <section class="blocco fade" style="animation-delay:.08s">
@@ -135,7 +135,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
         @if (vista().compatti.length) {
           <div class="card lista compatti">
             @for (g of vista().compatti; track g.data) {
-              <button type="button" class="giorno" [class.aperto]="aperti().has(g.data)" [attr.aria-expanded]="aperti().has(g.data)"
+              <button type="button" class="giorno" [class.aperto]="aperto(g.data)" [attr.aria-expanded]="aperto(g.data)"
                       (click)="alternaGiorno(g.data)">
                 <span class="quando">{{ g.etichetta }}</span>
                 <span class="pallini" aria-hidden="true">
@@ -145,7 +145,7 @@ import { FILTRO_VUOTO, FiltroSpese, filtraSpese, filtriAttivi } from './filtro-s
                 <span class="num imp">€ {{ g.totale | number: '1.2-2' }}</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
               </button>
-              @if (aperti().has(g.data)) {
+              @if (aperto(g.data)) {
                 <div class="dentro"><ng-container *ngTemplateOutlet="elenco; context: { $implicit: g }" /></div>
               }
             }
@@ -460,21 +460,23 @@ export class SummaryComponent {
   });
   /**
    * In evidenza le spese di oggi o, se oggi non ce ne sono, quelle di ieri; gli altri giorni
-   * sono righe compatte da aprire. Si vedono solo gli ultimi 7 giorni con spese, gli altri
+   * sono righe compatte da aprire (le prime aperte, così i primi due giorni si vedono interi).
+   * Si vedono solo gli ultimi 7 giorni con spese, gli altri
    * con "Mostra tutto il mese". Con un filtro attivo si vedono tutti i giorni aperti.
    */
   vista = computed(() => vistaGiorni(this.giorni(), this.filtroAttivo(), this.tuttoIlMese()));
   /** "Mostra tutto il mese": si richiude cambiando mese. */
   tuttoIlMese = linkedSignal<string, boolean>({ source: this.chiave, computation: () => false });
-  /** Giorni compatti aperti a mano: si richiudono cambiando mese. */
-  aperti = linkedSignal<string, Set<string>>({ source: this.chiave, computation: () => new Set() });
+  /** Giorni compatti aperti o chiusi a mano: si azzerano cambiando mese. */
+  alternati = linkedSignal<string, Set<string>>({ source: this.chiave, computation: () => new Set() });
+  /** I primi due giorni sono aperti finché non si chiudono a mano, gli altri chiusi finché non si aprono. */
+  aperto = (data: string) => this.vista().apertiDiBase.has(data) !== this.alternati().has(data);
   alternaGiorno(data: string) {
-    const nuovi = new Set(this.aperti());
-    if (nuovi.has(data)) {
-      nuovi.delete(data);
-      if (this.giorni().find(g => g.data === data)?.voci.some(s => s.id === this.bozza()?.id)) this.bozza.set(null);
-    } else nuovi.add(data);
-    this.aperti.set(nuovi);
+    const chiude = this.aperto(data);
+    const nuovi = new Set(this.alternati());
+    if (!nuovi.delete(data)) nuovi.add(data);
+    if (chiude && this.giorni().find(g => g.data === data)?.voci.some(s => s.id === this.bozza()?.id)) this.bozza.set(null);
+    this.alternati.set(nuovi);
   }
 
   bozza = signal<Spesa | null>(null);

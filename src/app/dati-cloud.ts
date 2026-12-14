@@ -8,7 +8,8 @@ import { categorie, datiMesi, datiUtente, modificheInAttesa, sincronizzato } fro
 import { condivisione, coppia } from './coppia';
 import { saldoVersoCloud, spesaVersoCloud } from './comune';
 import { Tema, applicaTema, colori, coloriDallAccount, modalita, modalitaValida, nomePartner, nomeUtente,
-         salvaModalita, salvaNomePartner, salvaNomeUtente, seguiPreferenze, faseFatta, tema } from './utente';
+         preferenzeDellAccount, salvaModalita, salvaNomePartner, salvaNomeUtente, seguiPreferenze, faseFatta,
+         tema } from './utente';
 
 // Dati dell'account su Firestore (struttura in ./personale): li ascolta, li scrive e al primo accesso sposta
 // sull'account i dati salvati sul telefono dalla versione precedente dell'app.
@@ -65,6 +66,8 @@ export function avvia() {
     sincronizzato.set(false);
     modificheInAttesa.set(false);
     uid = u?.uid;
+    // Dopo aver cambiato uid: le preferenze tolte non si scrivono sull'account di prima
+    if (u) preferenzeDellAccount(u.uid);
     if (u) ascolta(u.uid);
   });
 }

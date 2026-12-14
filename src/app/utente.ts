@@ -19,7 +19,9 @@ export const CHIAVI_LOCALI = { nome: 'kakebo-nome', vista: 'kakebo-periodo', tem
   /** Come feste, per il tema di Capodanno (dal 31 dicembre). */
   capodanno: 'kakebo-capodanno',
   /** Colori scelti prima del tema delle feste, da rimettere quando le feste finiscono. */
-  coloriPrima: 'kakebo-colori-prima' } as const;
+  coloriPrima: 'kakebo-colori-prima',
+  /** Uid dell'account a cui appartengono nome, partner e modalità salvati sul telefono (vedi preferenzeDellAccount). */
+  account: 'kakebo-account' } as const;
 
 // Nome, partner, tema, colori e modalità vengono salvati anche sull'account (vedi dati-cloud.ts); sul telefono restano
 // per applicare subito tema e colori all'apertura, prima ancora dell'accesso.
@@ -28,7 +30,7 @@ let alCambio: (() => void) | undefined;
 export function seguiPreferenze(fn: () => void) { alCambio = fn; }
 
 /** Da aggiornare a ogni pubblicazione: compare in Impostazioni → Info. */
-export const VERSIONE_APP = '2.14.0';
+export const VERSIONE_APP = '2.14.1';
 
 // ---------- Nome ----------
 export const nomeUtente = signal(localStorage.getItem(CHIAVI_LOCALI.nome) ?? '');
@@ -183,4 +185,21 @@ export function salvaModalita(m: Modalita) {
   localStorage.setItem(CHIAVI_LOCALI.modalita, m);
   modalita.set(m);
   alCambio?.();
+}
+
+// ---------- Cambio di account ----------
+/**
+ * Chiamata quando entra un account. Nome, partner e modalità sul telefono sono dell'ultimo account entrato:
+ * se entra un account diverso si tolgono, così non finiscono nelle sue preferenze (le sue arrivano dall'account).
+ * Tema e colori restano: sono l'aspetto del telefono. Senza uid salvato (versioni fino alla 2.14) le preferenze
+ * restano a chi entra. Non avvisa alCambio: le preferenze del nuovo account si scrivono al primo allineamento.
+ */
+export function preferenzeDellAccount(uid: string) {
+  const prima = localStorage.getItem(CHIAVI_LOCALI.account);
+  localStorage.setItem(CHIAVI_LOCALI.account, uid);
+  if (prima === null || prima === uid) return;
+  for (const k of [CHIAVI_LOCALI.nome, CHIAVI_LOCALI.partner, CHIAVI_LOCALI.modalita]) localStorage.removeItem(k);
+  nomeUtente.set('');
+  nomePartner.set('');
+  modalita.set(null);
 }

@@ -18,6 +18,7 @@ App per gestire le spese personali e quelle in comune, basata sul metodo Kakebo.
 npm start          # ng serve su http://localhost:4200
 npm run build      # build di produzione in dist/ (con service worker)
 npm test           # Vitest
+npm run test:regole  # test di firestore.rules (regole/firestore.spec.ts) contro l'emulatore: serve Java 21+
 npm run deploy     # pubblica su GitHub Pages (angular-cli-ghpages, baseHref /kakebo/)
 ```
 

@@ -37,10 +37,11 @@ import { AvvisoComponent, DatiAvviso } from './avviso.component';
       <app-accesso [stato]="s" [anteprima]="true" (entra)="accessoFinto()" (chiudi)="simulazione.set(null)" />
     } @else if (!modalita() || rivediModalita()) {
       <!-- Prima apertura (anche per gli account già esistenti): come usare l'app. Gli admin la rivedono dal pannello Prove -->
-      <app-modalita [invito]="apertaDaInvito" (scelta)="scegliModalita($event)" />
+      <!-- @defer: la scelta e la guida si vedono una volta sola, il loro codice si scarica a parte solo quando servono -->
+      @defer (on immediate) { <app-modalita [invito]="apertaDaInvito" (scelta)="scegliModalita($event)" /> }
     } @else if (intro(); as m) {
       <!-- Subito dopo la scelta: guida animata di come si usa la modalità scelta -->
-      <app-intro [modalita]="m" (fine)="fineIntro()" />
+      @defer (on immediate) { <app-intro [modalita]="m" (fine)="fineIntro()" /> }
     } @else {
     <!-- Menu in cima alla pagina: scorre via con il contenuto, quindi non copre mai nulla -->
     <nav class="menu" aria-label="Sezioni" [style.--n]="voci().length">
@@ -67,11 +68,18 @@ import { AvvisoComponent, DatiAvviso } from './avviso.component';
       <section class="vista" [hidden]="tab() !== 'mese'"><app-summary (aggiungi)="apriAggiungi()" /></section>
       <section class="vista" [hidden]="tab() !== 'insieme'"><app-insieme (aggiungi)="apriAggiungi(true)" /></section>
       <!-- Storico: in Solo Insieme quello delle spese in comune; in Insieme e Mese si sceglie con lo switch nella prima card (scelta-storico) -->
+      <!-- Storico e Impostazioni non si vedono all'apertura: il loro codice si scarica a parte (@defer), appena il
+           telefono è libero (on idle) o subito se si apre prima il tab. Poi restano montate come le altre -->
       <section class="vista" [hidden]="tab() !== 'storico'">
-        @if (modalita() === 'insieme' || storicoInsieme()) { <app-storico-insieme (apriMese)="apriInsieme($event)" /> }
-        @else { <app-storico (modifica)="vai('mese')" /> }
+        @if (modalita() === 'insieme' || storicoInsieme()) {
+          @defer (on idle; when tab() === 'storico') { <app-storico-insieme (apriMese)="apriInsieme($event)" /> }
+        } @else {
+          @defer (on idle; when tab() === 'storico') { <app-storico (modifica)="vai('mese')" /> }
+        }
       </section>
-      <section class="vista" [hidden]="tab() !== 'impostazioni'"><app-impostazioni /></section>
+      <section class="vista" [hidden]="tab() !== 'impostazioni'">
+        @defer (on idle; when tab() === 'impostazioni') { <app-impostazioni /> }
+      </section>
       <!-- Aggiungi spesa: fuori dal menu, si apre dal bottone della Home, dal "+" del Mese o da Insieme (già "in comune") -->
       <section class="vista" [hidden]="tab() !== 'aggiungi'"><app-add-expense [comune]="aggiunta().comune" (salvata)="chiudiAggiungi()" /></section>
     </main>

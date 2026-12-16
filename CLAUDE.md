@@ -21,7 +21,7 @@ npm test           # Vitest
 npm run deploy     # pubblica su GitHub Pages (angular-cli-ghpages, baseHref /kakebo/)
 ```
 
-Budget di build: iniziale 500 kB warning / 1 MB errore; stile per componente 8 kB warning / 12 kB errore (gli stili inline dei componenti grandi sono vicini al limite).
+Budget di build: iniziale 800 kB warning / 1 MB errore; stile per componente 12 kB warning / 16 kB errore (gli stili inline di Mese e Insieme superano già i 10 kB). Storico, Storico Insieme, Impostazioni, scelta della modalità e guida sono in `@defer` in `app.ts`: il loro codice si scarica a parte e non pesa sull'avvio. Per restare fuori dal bundle iniziale non vanno importati (classi o funzioni) da file caricati subito.
 
 ## Struttura
 

@@ -1,0 +1,1 @@
+import{n as z,t as q}from"./chunk-DEzARnhu.js";import"./main-QCLKJYYO.js";export{q as ModalitaComponent};
